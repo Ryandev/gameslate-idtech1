@@ -1,7 +1,7 @@
 {
   "id": "idtech1",
   "name": "idTech 1 (Doom, via dsda-doom)",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "sdkApi": 3,
   "games": [
     {
@@ -14,6 +14,12 @@
             "~/.local/share/Steam/steamapps/common/Ultimate Doom/rerelease",
             "~/.steam/steam/steamapps/common/Ultimate Doom/rerelease"
           ]
+        }
+      ],
+      "builds": [
+        {
+          "id": "4c82b6ce72a4173179c49c6b13538376fe92e3e4",
+          "name": "dsda-doom"
         }
       ]
     }
