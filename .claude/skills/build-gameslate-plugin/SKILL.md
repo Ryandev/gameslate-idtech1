@@ -118,6 +118,14 @@ every player confirm the update. The core (and `validate`) refuses live code tha
 the manifest doesn't list. A manifest without `builds` still loads, with a permission naming only
 the game; declare them anyway, since that leniency is for releases built before 0.3.21.
 
+Read each name from the build itself, never from memory. An N64 ROM's name is its header's own
+title (bytes `0x20`-`0x33`, trimmed), which often differs from the box: `STARFOX64`,
+`CASTLEVANIA2`, `Silicon Valley`. For a revision you have no ROM of (one the decomp builds but
+nobody has dumped here), use the decomp's own name for that ROM and say so in the commit. And
+`validate` checks only one way (every build the code matches is listed): add a test that the
+manifest lists no build that no source matches, since a stray build still asks every player
+(gameslate-n64's `plugin/manifest.test.ts`).
+
 **Memory is read only from games launched through GameSlate.** The core reads a process only
 when it descends from a `gameslate run --` launch wrapper that is connected to the daemon
 (Steam launch options `~/.local/bin/gameslate run -- %command%`, or `n64-gameslate` for
@@ -346,6 +354,50 @@ Every image of a game uses one format. In the sandbox:
   declare downloads.
 - **Data licensing:** ship the extractor, never its output. Textures, models and renders are
   built on the player's machine and never committed.
+
+### WebAssembly for hot loops (sdk 0.3.22)
+
+QuickJS interprets: a tight pixel or decompression loop runs 20–150× slower than in V8 (the
+core's palette-to-RGBA demonstration: 1330 ms against 10 ms for 16 M pixels). When a build is
+slow, move the loop into a WebAssembly module the plugin bundles:
+
+- **Build it in the plugin repo, with a toolchain the repo owns,** into `plugin/wasm/<name>.wasm`
+  (a `yarn build:wasm` script, run before `yarn build`). Commit the source; git-ignore
+  `plugin/wasm/` and have CI and the release build it, so the shipped binary is the one the
+  source makes. The folder holds built modules only: anything else fails the build. `gameslate-plugin build` copies every `wasm/*.wasm`
+  beside `live.js`, refuses one that isn't valid WebAssembly, and lists each in the manifest's
+  `wasm` with its sha256. Up to 4 modules, 8 MB each.
+- **Imports: `env.memory` and the sandbox's capabilities only.** The core refuses a module that
+  imports anything else (WASI, `env.abort`, a global or a table) or defines its own memory. Link
+  so the memory is imported:
+  - Rust: `--target wasm32-unknown-unknown`, `-C link-arg=--import-memory`, no `std` I/O; import
+    capabilities in an `extern "C"` block under `#[link(wasm_import_module = "gameslate")]`
+    (`fn input_read(handle: i32, offset: i64, length: i32, ptr: i32);`).
+  - C (clang): `--target=wasm32 -nostdlib -Wl,--no-entry -Wl,--export-dynamic
+    -Wl,--import-memory`; declare `__attribute__((import_module("gameslate"),
+    import_name("input_read")))`.
+  - AssemblyScript: `--importMemory --runtime stub --use abort=` (its default `env.abort` import
+    is refused); `@external("gameslate", "input_read") declare function input_read(...)`.
+- **Capabilities:** asset code's modules may import `gameslate.input_read(handle: i32, offset:
+  i64, length: i32, ptr: i32)`, which reads an input range (64 MB at most) straight into the
+  module's memory; the handle is `InputFile.handle`. Live code's modules import nothing.
+- **Memory:** the core creates it with a maximum of 1 GB (asset code) or 16 MB (live code), or
+  the module's own smaller maximum. `memory.grow` past it returns -1. Declare a starting size
+  (`--initial-memory`) big enough for your buffers, or grow it yourself.
+- **Calling it:** `wasmModule('<name>.wasm')` from `@gameslate/sdk/plugin` gives `call(fn,
+  ...numbers)`, `write(ptr, bytes)`, `read(ptr, length)` (at most 64 MB, 16 MB in live code) and
+  `memoryBytes()`. Only numbers cross
+  (i32/f32/f64 arguments; an i64 result comes back as a number). Each call costs about 0.5 ms (a
+  watchdog guards it), so call once per buffer or per asset, never per pixel. Big inputs: let
+  the module read them with `input_read` instead of `write`-ing them through the interpreter.
+- **Budget:** a call shares the guest call's time budget; a module still running at the deadline
+  is stopped mid-loop and the sandbox switches off (the asset fails, the next gets a fresh one).
+- **Licence:** the module's source is code like any other: port only MIT/BSD/CC0 code into it
+  (see "Read the decomp's licence" under Pitfalls). Compilers drop the `/*! Derived from … */`
+  header, so the notice that ships is the repo's `THIRD_PARTY_NOTICES.md` (copied into every
+  build): list the ported source and every crate or C library linked into the module there
+  (`cargo about` can generate it). A game's own native library (a proprietary
+  decompressor DLL) can't be loaded this way.
 
 ### Registry data: what the plugin commits
 
@@ -994,8 +1046,11 @@ the plugin repos) in the same change as the fix. The next game should not have t
   drums" in "four rooms", where the game has five cabinets you open and burn with timed mines,
   and a dish "console" where you stick a mine on the dish. Write each fact from a walkthrough
   (a GameFAQs FAQ, often mirrored as PDFs on video-games-museum.com; the Wayback Machine serves
-  pages that refuse fetches; StrategyWiki answers 403), in your own words, and name it in the
-  commit. Add a test, gated on the local labels file, that fails when a hint holds a label whole,
+  pages that refuse fetches; StrategyWiki answers 403; zeldadungeon.net blocks automated fetches
+  behind a bot challenge, but Zelda Wiki serves wikitext at
+  `https://zeldawiki.wiki/wiki/<Page>?action=raw`, following a `#REDIRECT` stub to its target),
+  in your own words, and name it in the commit. Add a test, gated on the local labels file, that
+  fails when a hint holds a label whole,
   a quoted multi-word piece of one, or a five-word run of one; pin its matcher on made-up labels
   so it runs everywhere (TS2, 2026-12-05).
 - **Fact-check every level's hints, not only the one caught.** The other nine TS2 levels were
