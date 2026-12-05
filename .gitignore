@@ -7,3 +7,5 @@ dist/
 *.wad
 *.WAD
 freedoom*/
+# yarn build --release release: the zip and published manifest the release workflow uploads
+release/

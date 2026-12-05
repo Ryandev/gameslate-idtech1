@@ -28,6 +28,8 @@ function hashOf(o: AssetOutput): string {
             return sha(o.data);
         case 'image':
             return sha(o.pixels);
+        case 'notes':
+            return sha(o.json);
     }
 }
 
