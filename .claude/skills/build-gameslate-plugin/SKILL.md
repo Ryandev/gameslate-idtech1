@@ -701,6 +701,107 @@ the plugin repos) in the same change as the fix. The next game should not have t
 - **Take level and map ids from the decomp's enums, not the ROM's tables.** Diddy Kong Racing's
   `include/asset_enums.h` names all 65 level headers (`ASSET_LEVEL_*`), and `addresses` copies
   them as constants: the place table is then source code, with nothing game-derived committed.
+- **Find a ROM's script table by the command that loads it.** Super Mario 64's level-script
+  segment isn't named in any header: scan the ROM on 4-byte steps for the load command's bytes
+  and require every hit to agree, so another ROM fails loud instead of reading hand-copied
+  linker numbers. Read a variable-length stream (SM64 collision, whose special-object records
+  vary by a table in the game's code) only as far as you need, and record what that leaves out
+  as a gap (its water boxes). When one place spans several levels (the Bowser arenas share
+  their course), fold the level into `roomId` (level × 8 + area) and test that each level's
+  rooms appear on its own place only. A level script's start position is a free projection
+  check: a live read at the level start must equal it (SM64, 2026-12-05).
+- **A table no symbol names: find it by its shape, strictly.** Diddy Kong Racing's asset lookup
+  table is found by its layout; require exactly one match and that its sections end past the
+  table, or a count word followed by zeros passes as a table of empty sections. Follow the
+  decomp's spawn call to the object map it really spawns (`track_spawn_objects(…, 0)` reads
+  `unkBA`, not `collectables`), and check the header width (`sizeof(uintptr_t)` words put
+  entries at byte 16). Water batches are often flagged no-collision: keep them by the water
+  render flag or surface type, or the lakes vanish. Before trusting a decomp function's flag
+  test, count each category (surface type × flags) over the ROM: that census showed DKR's lakes
+  are water-render batches flagged no-collision, and its `UNK_F` "water" a hidden height cap,
+  which a fix drawn from the functions alone would have got wrong. Every start the ROM gives makes a
+  projection check for every track: measure the height gap first (DKR's is 0–50, Smokey starts
+  in the air) (DKR, 2026-12-05).
+- **Detect a ROM's byte order from its first word, never its extension.** A `.v64` file can hold
+  z64 bytes (BK, 2026-12-05).
+- **Rare's indicator-byte streams** (`file_isNextByteExpected`): copy the held-back byte
+  exactly; a list's indicator may be missing when its count is 0; a count can be narrower than
+  its byte (6 bits in BK's setup files), so refuse larger values. offsetof can't pin a
+  bitfield: confirm it by disassembling the accessor (`llvm-objdump -d`) and place it relative
+  to a pinned neighbouring field (BK, 2026-12-05).
+- **Exit pins: read the spawn function first.** Some exits never place the player (BK's 0x65),
+  some use hard-coded positions (0x80 and up): neither gets a pin. Keep duplicate exit nodes
+  with unique ids (a `Map` keeps the last, not the one the game uses). Many exits drop the
+  player in from above: check every exit lands over a drawn floor in plan, and most on the
+  ground, not ±N units for all. The player's wall and ceiling queries pass through water, so
+  draw only water faces that point up (BK, 2026-12-05).
+- **Draw links the game makes, never links you guess.** Mario Party's first map joined board
+  chains to the nearest space within 500 units and drew the joins as paths; a fork could show a
+  road the board doesn't have, and a link it didn't find looked like a dead end. Read the joins
+  from the board code; where you can't, mark the loose end "not read" rather than drawing or
+  hiding it (fail-loud, MP1 review, 2026-12-05).
+- **Reusing a sibling game's decoder: compare the routines instruction by instruction.** Walk
+  both ROMs' functions to `jr ra`; if only `lui`/`addiu` address halves and `jal` targets differ,
+  it's the same algorithm (decoding thousands of files only shows it doesn't crash). Move the
+  shared decoder out of the first game's folder so no pack imports another. A table only asm
+  names can be pinned by scanning the ROM for `jal <fn>` and the `addiu a1,zero,imm` beside it
+  (MP1, 2026-12-05).
+- **Bound a map by every place the game can put a player**, not just what's drawn: invisible
+  event spots and the standoff of a waiting player (MP1's ±60, from a table in `.data`).
+- **An asset-table entry of size 0 means "missing".** Its offset points at the next entry's
+  data, so following it reads another level (two of Conker's levels showed the same spawns).
+  Return null, with a regression test whose size-0 entry points at real data (Conker,
+  2026-12-05).
+- **Collision from display lists: port the game's walker exactly**, quirks included: Conker's
+  G_VTX fills slots from `first` up to `count`, not `first + count`; G_TRI1 slots are 7 bits,
+  G_TRI2/TRI4 5 bits. Prove each with a golden only the right width passes, and set the bits a
+  neighbouring field's wrong mask would pick up, or mask mutations survive. Check the game's
+  array sizes against the data (`verts[31]` against 32-vertex loads) and say which reading
+  you take.
+- **Band a painter's-order drawing by height, not by colour runs.** A layer per run of one
+  colour made 324 layers on one Conker level and passed the 99-layer cap on DK64's Jungle
+  Japes; a fixed number of height bands, each drawn water, then ground, then hazard, don't
+  blow up.
+- **A game's "no data" fallback is rarely a fact about the level.** Conker's spawn fallback
+  reads the first record of a block every level shares: refuse the level instead, and show by
+  census that no supported level hits it. Likewise check where water lives (props and zones,
+  not the mesh's materials) before claiming it's drawn, and when walls are resolved in
+  hand-written asm, say the wall threshold is a drawing choice.
+- **Code that follows a decomp's routines step by step is derived from it**, even with no lines
+  copied: give each such file the `/*! Derived from … */` header so the notice ships in the
+  bundle. A notices test that checks wording must slice out that decomp's own section, or
+  another section's "Derived from it:" hides the mutation (Conker review, 2026-12-05).
+- **`listAssets` stays cheap** by reading only the asset table, through word-aligned windows
+  converted per window to big-endian (z64/v64/n64), never the whole ROM.
+- **A decomp's copy of a standard library is not the decomp's to license.** DK64's decomp
+  (CC0) reconstructs gzip 1.2.4 (GPL) for its boot loader; a header reader written from it
+  carried gzip's flag names and step order into MIT code. Read standard formats from their
+  RFC, reuse the repo's licensed inflater, and when an agent has already read the GPL copy, have
+  a fresh agent rewrite it from a prose spec. A census of the ROM keeps that spec small: every
+  DK64 stream has FLG 0 or FNAME, so accept those and throw on the rest (DK64 review,
+  2026-12-05).
+- **Classify triangles on the stored integers, before scaling.** Dividing first turns an exact
+  zero cross product into rounding noise, so edge-on faces slip into the floors (DK64).
+- **Check a known-wet map before trusting the floors for water.** DK64 keeps water as rectangles
+  in the map file, apart from the collision mesh. Asset tables can redirect one entry to
+  another's data (bit 31 in DK64): follow redirects with a hop limit, and test a loop.
+- **Confirm a sine table's period from the disassembly** (4096 steps in DK64) before setting a
+  heading offset and sign, and test the arrow against the direction of movement.
+- **ROM-gated tests assert structure, not ROM counts or ids.** "Which spawns have no floor" or
+  "216 maps have files" read from the ROM are derived data; instead assert bounds and shapes,
+  such as the unreadable map ids forming one run at the end (DK64 review).
+- **A place that covers several maps can't get a drawing.** DK64's live reader groups 95
+  unnamed maps as a world's "elsewhere"; plan for one place per map when a game has unnamed
+  maps.
+- **Keep exploration tests out of a shared tree.** A `*.scratch.test.ts` broke another agent's
+  check: explore from the scratchpad.
+- **Mirror modes: draw the course as built.** `roomId` means a room to shared code (layer
+  choice, actor filters, AI prompts: "I'm in Room 1"), so never use it for a mode. Where the
+  game mirrors its world (Mario Kart 64's Extra cups), the reader negates x and the heading
+  back; where it mirrors only the screen (DKR), positions already fit the map as built. Showing
+  a mirrored map would need a contract field, not a second layer per race (DKR review,
+  2026-12-05). A new `map_2d` goes in the source's capabilities, `registry-specs.ts` and the
+  manifest together, or the support step refuses `map.status: partial`.
 - **Dump the real "empty" record before you write the empty check.** A review asked for Wave Race
   64's "no ground" to be "all eight header words zero"; Port Blue's header has zero extents but
   still names an 8 x 6 grid, so that check would have thrown on a real course. Match the empty
@@ -1071,6 +1172,21 @@ the plugin repos) in the same change as the fix. The next game should not have t
   "exit" may be the player's start position, so check it. A pin whose object appears only on
   some difficulties gets `hiddenWhen`, built from the setup entry's per-difficulty flags
   (TS2, 2026-12-05).
+- **Name an actor from its code, and check its params first.** Six of Ship of Harkinian's chest
+  labels named the wrong item, and a dozen actor labels named the wrong character (an OoT
+  "Grog", a "Gerudo Fighter" that the code calls a thief). Take a chest's item from the decomp's
+  get-item enum, and an actor's name from its overlay Description or, without one, its Navi
+  enemy id (`NAVI_ENEMY_*`) and the type enum in its header; the `case`s in Init show where an
+  NPC stands. One actor id can be several characters (a father and his five sons, Goron types)
+  and its params can pick the variant (Keese types 0–1 are on fire): read the enum before
+  writing a params-based label, and pin each id to its enum name in a test (SoH, 2026-12-05).
+- **Give a pin status from an item only when owning it proves the pin.** An item that's sold,
+  consumed, burnt or traded on (a Deku Shield, Magic Beans, Bombchus, the Odd Mushroom) doesn't
+  show which chest it came from: use the chest's own flag, or leave the pin untracked. Check
+  how the game hands the item over before writing a "Chest" rule (OoT's Fire Arrows lie free at
+  Lake Hylia, Zelda gives the Light Arrows, MM's Link starts with his sword), and test that
+  every rule's label is one the pin-label table can produce: a rule no pin matches does
+  nothing and nothing reports it (SoH, 2026-12-05).
 - **Invented hints name the wrong tool, place and method.** Perfect Dark's hints were wrong on
   almost every mission: a Data Uplink on cleaning robots (two consoles start them), Mining
   Explosives on a hangar door (a technician's key card), a security "booth" with biometrics, a
