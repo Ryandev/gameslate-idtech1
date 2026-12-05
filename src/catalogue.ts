@@ -1,0 +1,119 @@
+import type { Catalogue, CatalogueChip, CatalogueCounter, CatalogueItem } from '@gameslate/sdk';
+import { EMPTY_CATALOGUE } from './empty-catalogue.js';
+
+/*
+ * Doom / Doom II via dsda-doom. Item ids match decode.ts (key cards in card_t order, weapons in
+ * weapontype_t order). Maps and their pins come from the player's own WAD (tools/extract.ts).
+ */
+/* Doom has a keycard and a skull key per colour (either opens that colour's doors); the short
+ * names tell the two apart in the inventory grid. */
+const KEYS: CatalogueItem[] = [
+    { id: 'blue_keycard', label: 'Blue Keycard', category: 'key', short: 'Blue card' },
+    { id: 'yellow_keycard', label: 'Yellow Keycard', category: 'key', short: 'Yellow card' },
+    { id: 'red_keycard', label: 'Red Keycard', category: 'key', short: 'Red card' },
+    { id: 'blue_skull', label: 'Blue Skull Key', category: 'key', short: 'Blue skull' },
+    { id: 'yellow_skull', label: 'Yellow Skull Key', category: 'key', short: 'Yellow skull' },
+    { id: 'red_skull', label: 'Red Skull Key', category: 'key', short: 'Red skull' },
+];
+
+const WEAPONS: CatalogueItem[] = [
+    { id: 'fist', label: 'Fist', category: 'weapon', short: 'Fist' },
+    { id: 'chainsaw', label: 'Chainsaw', category: 'weapon', short: 'Saw' },
+    { id: 'pistol', label: 'Pistol', category: 'weapon', short: 'Pistol' },
+    { id: 'shotgun', label: 'Shotgun', category: 'weapon', short: 'Shotgun' },
+    { id: 'super_shotgun', label: 'Super Shotgun', category: 'weapon', short: 'SSG' },
+    { id: 'chaingun', label: 'Chaingun', category: 'weapon', short: 'Chaingun' },
+    { id: 'rocket_launcher', label: 'Rocket Launcher', category: 'weapon', short: 'Rockets' },
+    { id: 'plasma_rifle', label: 'Plasma Rifle', category: 'weapon', short: 'Plasma' },
+    { id: 'bfg9000', label: 'BFG 9000', category: 'weapon', short: 'BFG' },
+];
+
+const BACKPACK: CatalogueItem = { id: 'backpack', label: 'Backpack', category: 'gear' };
+
+const COUNTERS: CatalogueCounter[] = [
+    /* Doom's own HUD numbers: 100 is 100%, up to 200 with the megasphere */
+    { id: 'health', label: 'Health', role: 'health', format: 'percent', max: 100 },
+    { id: 'armor', label: 'Armor', role: 'armor', format: 'percent', max: 100 },
+    { id: 'kills', label: 'Kills', max: 'killsTotal' },
+    { id: 'killsTotal', label: 'Monsters' },
+    { id: 'items', label: 'Items', max: 'itemsTotal' },
+    { id: 'itemsTotal', label: 'Items in level' },
+    { id: 'secrets', label: 'Secrets', max: 'secretsTotal' },
+    { id: 'secretsTotal', label: 'Secrets in level' },
+    { id: 'secretsLeft', label: 'Secrets left' },
+    { id: 'levelSeconds', label: 'Level time (s)' },
+    { id: 'bullets', label: 'Bullets', max: 'bulletsMax' },
+    { id: 'bulletsMax', label: 'Bullet capacity' },
+    { id: 'shells', label: 'Shells', max: 'shellsMax' },
+    { id: 'shellsMax', label: 'Shell capacity' },
+    { id: 'rockets', label: 'Rockets', max: 'rocketsMax' },
+    { id: 'rocketsMax', label: 'Rocket capacity' },
+    { id: 'cells', label: 'Cells', max: 'cellsMax' },
+    { id: 'cellsMax', label: 'Cell capacity' },
+];
+
+const KEY_CHIPS: CatalogueChip[] = KEYS.map(k => ({
+    id: `use_${k.id}`,
+    label: `Where's the ${k.label} door?`,
+    prompt: `I have the ${k.label} in {location}. Where is the door it opens?`,
+    when: { has: k.id },
+}));
+
+const CHIPS: CatalogueChip[] = [
+    {
+        id: 'secrets_left',
+        label: 'Secrets left ({counter:secretsLeft})',
+        prompt: 'Give me a gentle hint towards one of the {counter:secretsLeft} secrets I have not found in {location}, without spoiling all of them.',
+        when: { counter: 'secretsLeft', gte: 1 },
+    },
+    {
+        id: 'find_exit',
+        label: 'Where is the exit?',
+        prompt: 'Where is the exit of {location}, and what do I need to reach it?',
+    },
+    ...KEY_CHIPS,
+];
+
+export const catalogue: Catalogue = {
+    ...EMPTY_CATALOGUE,
+    items: [...KEYS, ...WEAPONS, BACKPACK],
+    counters: COUNTERS,
+    flagSets: ['secrets'],
+    inventoryLayouts: [
+        {
+            kind: 'slotGrid',
+            id: 'weapons',
+            title: 'Weapons',
+            columns: 3,
+            slots: WEAPONS.map(w => w.id),
+        },
+        { kind: 'slotGrid', id: 'keys', title: 'Keys', columns: 3, slots: KEYS.map(k => k.id) },
+        {
+            kind: 'counters',
+            id: 'ammo',
+            title: 'Ammo',
+            counters: ['bullets', 'shells', 'rockets', 'cells'],
+        },
+        {
+            kind: 'counters',
+            id: 'level',
+            title: 'This level',
+            counters: ['kills', 'items', 'secrets'],
+        },
+    ],
+    chips: CHIPS,
+    /* Map pin categories (tools/pins.ts tags each pickup); the small stuff starts hidden. */
+    pinCategories: [
+        { id: 'secrets', label: 'Secrets', shownByDefault: true, icon: 'secret' },
+        { id: 'doors', label: 'Doors', shownByDefault: true, icon: 'door' },
+        { id: 'switches', label: 'Switches', shownByDefault: true, icon: 'switch' },
+        { id: 'keys', label: 'Keys', shownByDefault: true, icon: 'key' },
+        { id: 'weapons', label: 'Weapons', shownByDefault: true, icon: 'weapon' },
+        { id: 'powerups', label: 'Power-ups', shownByDefault: true, icon: 'powerup' },
+        { id: 'health', label: 'Health', shownByDefault: true, icon: 'health' },
+        { id: 'armor', label: 'Armor', shownByDefault: true, icon: 'armor' },
+        { id: 'ammo', label: 'Ammo boxes', shownByDefault: true, icon: 'ammo' },
+        { id: 'ammo_small', label: 'Single ammo', shownByDefault: false, icon: 'ammo' },
+        { id: 'bonuses', label: 'Health & armor bonuses', shownByDefault: false, icon: 'bonus' },
+    ],
+};

@@ -1,0 +1,119 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { packViewsFor, type AssetOutput, type GameState, type InputFile } from '@gameslate/sdk';
+import { buildPlugin } from '@gameslate/sdk/build';
+import {
+    AssetSandbox,
+    InputSet,
+    inspectPlugin,
+    loadQuickJs,
+    readPluginManifest,
+    type InspectedPlugin,
+} from '@gameslate/sdk/host';
+import { beforeAll, describe, expect, it } from 'vitest';
+import doomPack from '../src/pack.js';
+import { doomPlugin } from '../src/source.js';
+import { doomAssetExtractor } from '../src/tools/assets.js';
+import { buildWad, squareRoomLumps } from '../src/tools/synthetic-wad.js';
+import { DSDA_0_30_1 as O } from '../src/offsets.js';
+import { HEAD, IMP, fakeDoom } from '../src/fake-dsda.js';
+
+/*
+ * The plugin as the core runs it: built with the sdk's builder, checked and loaded by the sdk's
+ * host (the core's own sandbox), and compared with the same code run natively.
+ */
+
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'idtech1-sandbox-'));
+let plugin: InspectedPlugin;
+
+beforeAll(async () => {
+    await buildPlugin({
+        srcDir: path.resolve(__dirname),
+        outDir: out,
+        testedWith: ['test'],
+    });
+    const read = readPluginManifest(out);
+    if ('problem' in read) throw new Error(read.problem);
+    const inspected = inspectPlugin(await loadQuickJs(), out, read.manifest, {
+        coreVersion: 'test',
+        log: () => {},
+    });
+    if (typeof inspected === 'string') throw new Error(inspected);
+    plugin = inspected;
+}, 60_000);
+
+const withoutClock = (s: GameState | null | undefined) =>
+    s ? { ...s, provenance: { ...s.provenance, asOf: 0 } } : s;
+
+describe('in the sandbox', () => {
+    it('is accepted by the core, with no warnings', () => {
+        expect(plugin.live.sources.map(s => s.gameId)).toEqual(['doom']);
+        expect(plugin.assets?.games).toEqual(['doom']);
+        expect(plugin.warnings).toEqual([]);
+        /* Doom's registry entry (plugin/registry) ships in the build */
+        expect(plugin.registryGames).toEqual(['doom']);
+    });
+
+    it('decodes dsda-doom exactly as natively, poll after poll', () => {
+        const cmd = ['/g/dsda-doom', '-iwad', '/s/doom2.wad', '-file', '/s/nerve.wad'];
+        const a = fakeDoom();
+        const b = fakeDoom();
+        const boxed = plugin.live.sources[0]?.createSession(a.memory(cmd));
+        const native = doomPlugin.createSession(b.memory(cmd));
+        const first = boxed?.poll();
+        expect(first?.locationId).toBe('nerve.map01');
+        expect(withoutClock(first)).toEqual(withoutClock(native?.poll()));
+        for (const mem of [a, b]) mem.at(IMP + BigInt(O.thinker.next), 8).writeBigUInt64LE(HEAD);
+        const second = boxed?.poll();
+        expect(withoutClock(second)).toEqual(withoutClock(native?.poll()));
+        const pack = plugin.live.packs[0];
+        expect(pack && second && packViewsFor(pack, second)).toEqual(
+            second && packViewsFor(doomPack, second),
+        );
+    });
+
+    it('extracts a map exactly as natively', async () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idtech1-wad-'));
+        const wadFile = path.join(dir, 'doom2.wad');
+        const wad = buildWad(
+            [
+                { name: 'PLAYPAL', data: Buffer.alloc(768, 90) },
+                ...squareRoomLumps([
+                    { x: 128, y: 128, type: 1 },
+                    { x: 64, y: 64, type: 2011 },
+                ]),
+            ],
+            'IWAD',
+        );
+        fs.writeFileSync(wadFile, wad);
+        const inputs = new InputSet([wadFile]);
+        const boxed = new AssetSandbox(await loadQuickJs(), {
+            name: 'idtech1',
+            code: plugin.assets?.code ?? '',
+            inputs,
+            log: () => {},
+        });
+        const native = doomAssetExtractor();
+        const input: InputFile = { name: 'doom2.wad', size: wad.length, read: (o, l) => wad.subarray(o, o + l) };
+        const nativeList = native.listAssets([input], 'files');
+        expect(boxed.list('doom', 'files')).toEqual(nativeList);
+        for (const { id } of nativeList.assets) {
+            const fromBox = boxed.build('doom', id);
+            const fromNative = native.buildAsset(id, [input]);
+            const wire = fromNative.map((o: AssetOutput) =>
+                o.kind === 'mesh' ? { ...o, data: [...o.data] } : o.kind === 'image' ? { ...o, pixels: [...o.pixels] } : o,
+            );
+            const boxedWire = fromBox.outputs.map(o =>
+                o.kind === 'mesh'
+                    ? { ...o, data: [...(fromBox.binaries[o.data] ?? [])] }
+                    : o.kind === 'image'
+                      ? { ...o, pixels: [...(fromBox.binaries[o.pixels] ?? [])] }
+                      : o,
+            );
+            expect(boxedWire).toEqual(wire);
+        }
+        boxed.dispose();
+        inputs.close();
+    }, 60_000);
+});

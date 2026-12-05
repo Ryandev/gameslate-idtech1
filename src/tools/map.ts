@@ -1,0 +1,83 @@
+/* One Doom map → its floorplan SVG and registry LocationMeta (one layer, pins as landmarks). */
+import type { FloorplanDrawing, LocalManifest, MapLandmark } from '@gameslate/sdk';
+import type { Level } from './level.js';
+import { levelToLandmarks } from './pins.js';
+import { sectorEdges } from './sectors.js';
+import { levelToDrawing, projectionAffine, projectionFor } from './svg.js';
+
+const MIN_LANDMARKS = 3;
+const HYSTERESIS_MS = 500;
+/*
+ * The web draws the player arrow (pointing up at 0°) rotated clockwise by
+ * headingSign·heading + headingOffsetDeg. Doom angles are counter-clockwise from east, so east (0)
+ * must rotate 90° and north (90) 0°.
+ */
+const HEADING_SIGN = -1;
+const HEADING_OFFSET_DEG = 90;
+
+export type DoomLocation = LocalManifest['locations'][string];
+
+/* The schema needs three landmarks per layer; tiny maps get bbox-corner calibration pins. */
+function padWithCalibration(level: Level, landmarks: MapLandmark[]): MapLandmark[] {
+    const xs = level.vertices.map(v => v.x);
+    const ys = level.vertices.map(v => v.y);
+    const corners: [number, number][] = [
+        [Math.min(...xs), Math.max(...ys)],
+        [Math.max(...xs), Math.max(...ys)],
+        [Math.min(...xs), Math.min(...ys)],
+        [Math.max(...xs), Math.min(...ys)],
+    ];
+    const missing = Math.max(0, MIN_LANDMARKS - landmarks.length);
+    const calibration = corners.slice(0, missing).map(([x, y], i): MapLandmark => ({
+        id: `calib_${i}`,
+        label: 'Map corner',
+        world: [x, 0, y],
+        kind: 'calibration',
+    }));
+    return [...landmarks, ...calibration];
+}
+
+/** `E1M1` → Episode 1; MAPxx maps belong to Doom II-style IWADs. */
+export function actFor(mapName: string): string | undefined {
+    const episode = /^E(\d)M\d+$/.exec(mapName)?.[1];
+    if (episode) return `Episode ${episode}`;
+    return /^MAP\d+$/.test(mapName) ? 'Doom II' : undefined;
+}
+
+/**
+ * `id` is the map's location id (campaign-scoped, campaigns.ts) and `act` groups it in the
+ * location list (the campaign, else the episode).
+ */
+export function levelToLocation(
+    level: Level,
+    opts: { id: string; title?: string | undefined; act?: string | undefined },
+): { drawing: FloorplanDrawing; location: DoomLocation } {
+    if (level.vertices.length === 0) throw new Error(`${level.name}: map has no vertices`);
+    const { id } = opts;
+    const name = opts.title ?? level.name;
+    const edges = sectorEdges(level);
+    const projection = projectionFor(level.vertices);
+    const act = opts.act ?? actFor(level.name);
+    const location: DoomLocation = {
+        name,
+        ...(act ? { act } : {}),
+        map: {
+            viewBox: [projection.width, projection.height],
+            hysteresisMs: HYSTERESIS_MS,
+            layers: [
+                {
+                    id,
+                    name,
+                    priority: 1,
+                    rooms: [],
+                    svg: `maps/${id}.svg`,
+                    affine: projectionAffine(projection),
+                    headingOffsetDeg: HEADING_OFFSET_DEG,
+                    headingSign: HEADING_SIGN,
+                    landmarks: padWithCalibration(level, levelToLandmarks(level, edges)),
+                },
+            ],
+        },
+    };
+    return { drawing: levelToDrawing(level, edges, projection), location };
+}

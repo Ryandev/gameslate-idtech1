@@ -1,0 +1,28 @@
+{
+  "name": "gameslate-idtech1",
+  "version": "0.2.0",
+  "private": true,
+  "description": "GameSlate plugin for idTech 1 games: Doom, read live from dsda-doom, with maps built from the player's own WADs.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "yarn@4.14.1",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "gameslate-plugin build plugin --out dist/idtech1 --tested-with 2.3.0",
+    "golden": "FREEDOOM2_WAD=$(node scripts/fetch-freedoom.mjs) vitest run src/tools/freedoom.golden.test.ts",
+    "check": "yarn typecheck && yarn test && yarn build && yarn validate",
+    "golden:update": "UPDATE_GOLDEN=1 FREEDOOM2_WAD=$(node scripts/fetch-freedoom.mjs) vitest run src/tools/freedoom.golden.test.ts",
+    "validate": "gameslate-plugin validate dist/idtech1 --core-version 2.3.0"
+  },
+  "dependencies": {
+    "@gameslate/sdk": "^0.3.17",
+    "earcut": "3.0.1"
+  },
+  "devDependencies": {
+    "@types/earcut": "3.0.0",
+    "@types/node": "^22.10.0",
+    "typescript": "~5.7.0",
+    "vitest": "~2.1.8"
+  }
+}

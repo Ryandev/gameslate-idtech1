@@ -1,0 +1,176 @@
+import type { GamePhase, GameState } from '@gameslate/sdk';
+import { campaignMapId } from './campaigns.js';
+import { itemFlags, liveEnemies, presentItems, type RawThing } from './things.js';
+import { DSDA_0_30_1 as O } from './offsets.js';
+
+/* What the memory source reads each tick, already split into plain fields (see source.ts). */
+export interface DoomRawSnapshot {
+    timestamp: number;
+    /** The WAD set being played (campaigns.ts); null when the port found its IWAD by itself. */
+    campaign: string | null;
+    gamestate: number;
+    gamemode: number;
+    menuActive: number;
+    /** non-zero while a demo plays: the title screen's attract loop, not the player */
+    demoPlayback: number;
+    skill: number;
+    episode: number;
+    map: number;
+    levelTimeTics: number;
+    /** player->mo->health while in a level; player->health between levels */
+    health: number;
+    armor: number;
+    cards: readonly number[];
+    backpack: number;
+    readyWeapon: number;
+    weaponOwned: readonly number[];
+    ammo: readonly number[];
+    maxAmmo: readonly number[];
+    kills: number;
+    items: number;
+    secrets: number;
+    totalKills: number;
+    totalItems: number;
+    totalSecrets: number;
+    /** null when the player has no map object (menus, intermission) */
+    mobj: { x: number; y: number; z: number; angle: number } | null;
+    /** sector_t.flags for every sector of the current map */
+    sectorFlags: readonly number[];
+    /** the level's live map objects (things.ts) */
+    things: readonly RawThing[];
+    /** present-flags of every placed item seen since this level started */
+    itemsSeen: readonly string[];
+}
+
+export const DOOM_SKILLS = ['itytd', 'hntr', 'hmp', 'uv', 'nm'] as const;
+export const DOOM_SKILL_LABELS: Record<(typeof DOOM_SKILLS)[number], string> = {
+    itytd: "I'm Too Young To Die",
+    hntr: 'Hey, Not Too Rough',
+    hmp: 'Hurt Me Plenty',
+    uv: 'Ultra-Violence',
+    nm: 'Nightmare!',
+};
+export const DOOM_KEY_IDS = [
+    'blue_keycard',
+    'yellow_keycard',
+    'red_keycard',
+    'blue_skull',
+    'yellow_skull',
+    'red_skull',
+] as const;
+/* weapontype_t order */
+export const DOOM_WEAPON_IDS = [
+    'fist',
+    'pistol',
+    'shotgun',
+    'chaingun',
+    'rocket_launcher',
+    'plasma_rifle',
+    'bfg9000',
+    'chainsaw',
+    'super_shotgun',
+] as const;
+/* ammotype_t order */
+const AMMO = ['bullets', 'shells', 'cells', 'rockets'] as const;
+
+const FIXED_ONE = 65536;
+const ANGLE_FULL = 2 ** 32;
+const TICS_PER_SECOND = 35;
+
+/** The map's lump name: `MAP01` (Doom II-style IWADs) or `E1M1`. */
+export function mapNameFor(gamemode: number, episode: number, map: number): string {
+    return gamemode === O.gamemode.commercial
+        ? `MAP${String(map).padStart(2, '0')}`
+        : `E${episode}M${map}`;
+}
+
+/*
+ * Without -iwad the port picked an IWAD itself; its game mode still says which family it is,
+ * which is the stock IWAD's campaign (a TNT/Plutonia auto-pick would show Doom II's maps).
+ */
+const campaignOrDefault = (raw: DoomRawSnapshot) =>
+    raw.campaign ?? (raw.gamemode === O.gamemode.commercial ? 'doom2' : 'doom');
+
+/** The location id: the map within its campaign (`plutonia.map01`). */
+export function mapIdFor(raw: DoomRawSnapshot): string {
+    return campaignMapId(campaignOrDefault(raw), mapNameFor(raw.gamemode, raw.episode, raw.map));
+}
+
+function phaseFor(raw: DoomRawSnapshot): GamePhase {
+    /* the title screen plays real levels as demos: that's the title, not the player in a level */
+    if (raw.demoPlayback) return 'title';
+    switch (raw.gamestate) {
+        case O.gamestate.level:
+            return raw.menuActive !== O.menu.inactive ? 'paused' : 'in_stage';
+        case O.gamestate.intermission:
+        case O.gamestate.finale:
+            return 'cutscene';
+        default:
+            return 'title';
+    }
+}
+
+/** Little-endian bitset over sector indices: bit set = a secret sector the player has found. */
+export function foundSecretsBitset(sectorFlags: readonly number[]): number[] {
+    const bytes = Array<number>(Math.ceil(sectorFlags.length / 8)).fill(0);
+    sectorFlags.forEach((flags, i) => {
+        const found = (flags & O.secf.wasSecret) !== 0 && (flags & O.secf.secret) === 0;
+        if (found) bytes[i >> 3] = (bytes[i >> 3] ?? 0) | (1 << (i & 7));
+    });
+    return bytes;
+}
+
+function ownedIds(flags: readonly number[], ids: readonly string[]): string[] {
+    return ids.filter((_, i) => (flags[i] ?? 0) !== 0);
+}
+
+function counters(raw: DoomRawSnapshot): Record<string, number> {
+    const out: Record<string, number> = {
+        health: raw.health,
+        armor: raw.armor,
+        kills: raw.kills,
+        killsTotal: raw.totalKills,
+        items: raw.items,
+        itemsTotal: raw.totalItems,
+        secrets: raw.secrets,
+        secretsTotal: raw.totalSecrets,
+        secretsLeft: Math.max(0, raw.totalSecrets - raw.secrets),
+        levelSeconds: Math.floor(raw.levelTimeTics / TICS_PER_SECOND),
+    };
+    AMMO.forEach((name, i) => {
+        out[name] = raw.ammo[i] ?? 0;
+        out[`${name}Max`] = raw.maxAmmo[i] ?? 0;
+    });
+    return out;
+}
+
+export function decodeDoomSnapshot(raw: DoomRawSnapshot): GameState {
+    const m = raw.mobj;
+    const weapons = ownedIds(raw.weaponOwned, DOOM_WEAPON_IDS);
+    const skill = DOOM_SKILLS[raw.skill];
+    return {
+        phase: phaseFor(raw),
+        provenance: { source: 'ram', asOf: raw.timestamp, frame: raw.levelTimeTics },
+        locationId: mapIdFor(raw),
+        ...(skill ? { difficulty: skill } : {}),
+        position: m
+            ? {
+                  x: m.x / FIXED_ONE,
+                  y: m.z / FIXED_ONE,
+                  z: m.y / FIXED_ONE,
+                  headingDeg: ((m.angle >>> 0) / ANGLE_FULL) * 360,
+              }
+            : null,
+        counters: counters(raw),
+        flagSets: { secrets: foundSecretsBitset(raw.sectorFlags) },
+        inventory: [
+            ...ownedIds(raw.cards, DOOM_KEY_IDS),
+            ...weapons,
+            ...(raw.backpack ? ['backpack'] : []),
+        ],
+        equipped: DOOM_WEAPON_IDS[raw.readyWeapon] ?? null,
+        objectives: {},
+        flags: itemFlags(new Set(raw.itemsSeen), presentItems(raw.things)),
+        ...(raw.gamestate === O.gamestate.level ? { enemies: liveEnemies(raw.things) } : {}),
+    };
+}

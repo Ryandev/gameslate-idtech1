@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { DSDA_0_30_1 as O } from './offsets.js';
+import { doomPlugin } from './source.js';
+import { HEAD, IMP, fakeDoom } from './fake-dsda.js';
+
+describe('dsda-doom source', () => {
+    it('reads the player, level stats and found secrets', () => {
+        const session = doomPlugin.createSession(fakeDoom().memory());
+        const state = session?.poll();
+        expect(state).toMatchObject({
+            phase: 'in_stage',
+            locationId: 'doom2.map01',
+            difficulty: 'hmp',
+            position: { x: -64, y: 0, z: 128, headingDeg: 180 },
+            equipped: 'super_shotgun',
+            inventory: ['red_keycard', 'super_shotgun'],
+            flagSets: { secrets: [0b010] },
+        });
+        expect(state?.counters).toMatchObject({
+            health: 73,
+            armor: 100,
+            kills: 5,
+            killsTotal: 19,
+            secrets: 2,
+            secretsTotal: 5,
+            levelSeconds: 20,
+        });
+    });
+
+    it('scopes the map id by the campaign on its command line', () => {
+        const memory = fakeDoom().memory([
+            '/home/p/Games/Doom/dsda-doom',
+            '-iwad',
+            '/steam/rerelease/doom2.wad',
+            '-file',
+            '/steam/rerelease/nerve.wad',
+        ]);
+        expect(doomPlugin.createSession(memory)?.poll()?.locationId).toBe('nerve.map01');
+    });
+
+    it('streams live monsters, and marks a placed item collected once it leaves the level', () => {
+        const mem = fakeDoom();
+        const session = doomPlugin.createSession(mem.memory());
+        const first = session?.poll();
+        expect(first?.enemies).toEqual([
+            { id: 'mobj_a00000', label: 'Imp', x: 320, y: 0, z: -128, headingDeg: 0 },
+        ]);
+        expect(first?.flags).toEqual({ item_64_96_2011: true });
+        /* the player picks it up: the engine unlinks the Stimpack */
+        mem.at(IMP + BigInt(O.thinker.next), 8).writeBigUInt64LE(HEAD);
+        expect(session?.poll()?.flags).toEqual({ item_64_96_2011: false });
+    });
+
+    it('refuses to start without the symbol table', () => {
+        const mem = fakeDoom();
+        mem.symbols.delete('players');
+        expect(doomPlugin.createSession(mem.memory())).toBeNull();
+    });
+
+    it('drops a poll whose memory read fails instead of inventing state', () => {
+        const mem = fakeDoom();
+        const reader = mem.memory();
+        const session = doomPlugin.createSession({ ...reader, read: () => null });
+        expect(session?.poll()).toBeNull();
+    });
+
+    it('only attaches to the pinned dsda-doom 0.30.1 build', () => {
+        expect([...doomPlugin.supportedBuildIds.keys()]).toEqual([
+            '4c82b6ce72a4173179c49c6b13538376fe92e3e4',
+        ]);
+    });
+});
+
+describe("Steam's DOOM + DOOM II", () => {
+    it('names the KEX re-release as unreadable, with what to do instead', () => {
+        const kex = doomPlugin.unsupportedExecutables?.find(u => u.executable === 'doom.exe');
+        expect(kex?.reason).toMatch(/dsda-doom/);
+    });
+});

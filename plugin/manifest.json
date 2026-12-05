@@ -1,0 +1,21 @@
+{
+  "id": "idtech1",
+  "name": "idTech 1 (Doom, via dsda-doom)",
+  "version": "0.2.0",
+  "sdkApi": 3,
+  "games": [
+    {
+      "id": "doom",
+      "title": "Doom",
+      "inputs": [
+        {
+          "label": "Steam DOOM + DOOM II (all nine campaigns)",
+          "folders": [
+            "~/.local/share/Steam/steamapps/common/Ultimate Doom/rerelease",
+            "~/.steam/steam/steamapps/common/Ultimate Doom/rerelease"
+          ]
+        }
+      ]
+    }
+  ]
+}

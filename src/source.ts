@@ -1,0 +1,227 @@
+import type { GameMemory, GamePlugin, PluginSession } from '@gameslate/sdk/plugin';
+import { seqlockSample } from '@gameslate/sdk/plugin';
+import type { Bytes, GameState } from '@gameslate/sdk';
+import { campaignForWads, wadsFromCommandLine } from './campaigns.js';
+import type { DoomRawSnapshot } from './decode.js';
+import { presentItems, readThings } from './things.js';
+
+/** What a session remembers about the current level. */
+interface LevelMemo {
+    campaign: string | null;
+    secretSectors: number[];
+    /** present-flags of placed items seen since the level started (so a taken item reads "gone") */
+    itemsSeen: Set<string>;
+}
+import { decodeDoomSnapshot } from './decode.js';
+import { DSDA_0_30_1 as O } from './offsets.js';
+
+/* Reads dsda-doom's globals (offsets.ts) into a DoomRawSnapshot each poll. */
+
+const PLAYER_READ_BYTES = O.player.secretcount + 4;
+const MOBJ_READ_BYTES = O.mobj.health + 4;
+const POINTER_FLOOR = 0x10000n;
+
+type SymbolName = (typeof O.symbols)[number];
+
+/* A read that fails mid-frame (map change, process exiting) drops that poll, nothing more. */
+class ReadFailed extends Error {}
+
+class DsdaMemory {
+    constructor(
+        private readonly reader: GameMemory,
+        private readonly addrs: ReadonlyMap<SymbolName, bigint>,
+    ) {}
+
+    static open(reader: GameMemory): DsdaMemory | null {
+        const addrs = new Map<SymbolName, bigint>();
+        for (const name of O.symbols) {
+            const addr = reader.resolveSymbol(name);
+            if (addr === null) return null;
+            addrs.set(name, addr);
+        }
+        return new DsdaMemory(reader, addrs);
+    }
+
+    addr(name: SymbolName): bigint {
+        const a = this.addrs.get(name);
+        if (a === undefined) throw new Error(`unresolved symbol ${name}`);
+        return a;
+    }
+
+    bytes(addr: bigint, length: number): Bytes {
+        const buf = this.reader.read(addr, length);
+        if (!buf) throw new ReadFailed(`read ${length} bytes at 0x${addr.toString(16)}`);
+        return buf;
+    }
+
+    i32(name: SymbolName): number {
+        return this.bytes(this.addr(name), 4).readInt32LE(0);
+    }
+
+    ptr(name: SymbolName): bigint | null {
+        const p = this.bytes(this.addr(name), 8).readBigUInt64LE(0);
+        return p > POINTER_FLOOR ? p : null;
+    }
+
+    refresh(): void {
+        this.reader.refreshMappings();
+    }
+}
+
+function ints(buf: Bytes, offset: number, count: number): number[] {
+    return Array.from({ length: count }, (_, i) => buf.readInt32LE(offset + i * 4));
+}
+
+/** Indices of the map's secret sectors; SECF_WASSECRET is set on each at level load. */
+function findSecretSectors(mem: DsdaMemory): number[] {
+    const base = mem.ptr('sectors');
+    const count = mem.i32('numsectors');
+    if (base === null || count <= 0) return [];
+    const buf = mem.bytes(base, count * O.sector.sizeof);
+    const out: number[] = [];
+    for (let i = 0; i < count; i++) {
+        if (buf.readUInt32LE(i * O.sector.sizeof + O.sector.flags) & O.secf.wasSecret) out.push(i);
+    }
+    return out;
+}
+
+function readSectorFlags(mem: DsdaMemory, secretSectors: readonly number[]): number[] {
+    const base = mem.ptr('sectors');
+    const flags = Array<number>(Math.max(0, mem.i32('numsectors'))).fill(0);
+    if (base === null) return flags;
+    for (const i of secretSectors) {
+        flags[i] = mem
+            .bytes(base + BigInt(i * O.sector.sizeof + O.sector.flags), 4)
+            .readUInt32LE(0);
+    }
+    return flags;
+}
+
+interface Mobj {
+    x: number;
+    y: number;
+    z: number;
+    angle: number;
+    health: number;
+}
+
+function readMobj(mem: DsdaMemory, player: Bytes): Mobj | null {
+    const mo = player.readBigUInt64LE(O.player.mo);
+    if (mo <= POINTER_FLOOR) return null;
+    const buf = mem.bytes(mo, MOBJ_READ_BYTES);
+    return {
+        x: buf.readInt32LE(O.mobj.x),
+        y: buf.readInt32LE(O.mobj.y),
+        z: buf.readInt32LE(O.mobj.z),
+        angle: buf.readUInt32LE(O.mobj.angle),
+        health: buf.readInt32LE(O.mobj.health),
+    };
+}
+
+function readPlayer(mem: DsdaMemory, player: Bytes) {
+    const mobj = readMobj(mem, player);
+    return {
+        health: mobj ? mobj.health : player.readInt32LE(O.player.health),
+        armor: player.readInt32LE(O.player.armorpoints),
+        cards: ints(player, O.player.cards, O.counts.cards),
+        backpack: player.readInt32LE(O.player.backpack),
+        readyWeapon: player.readInt32LE(O.player.readyweapon),
+        weaponOwned: ints(player, O.player.weaponowned, O.counts.weapons),
+        ammo: ints(player, O.player.ammo, O.counts.ammo),
+        maxAmmo: ints(player, O.player.maxammo, O.counts.ammo),
+        kills: player.readInt32LE(O.player.killcount),
+        items: player.readInt32LE(O.player.itemcount),
+        secrets: player.readInt32LE(O.player.secretcount),
+        mobj: mobj && { x: mobj.x, y: mobj.y, z: mobj.z, angle: mobj.angle },
+    };
+}
+
+function readSnapshot(mem: DsdaMemory, level: LevelMemo, levelTimeTics: number): DoomRawSnapshot {
+    const { campaign, secretSectors, itemsSeen } = level;
+    const things = mem.i32('gamestate') === O.gamestate.level ? readThings(mem) : [];
+    for (const key of presentItems(things)) itemsSeen.add(key);
+    const playerAddr = mem.addr('players') + BigInt(mem.i32('consoleplayer') * O.player.sizeof);
+    return {
+        timestamp: Date.now(),
+        campaign,
+        gamestate: mem.i32('gamestate'),
+        gamemode: mem.i32('gamemode'),
+        menuActive: mem.i32('menuactive'),
+        demoPlayback: mem.i32('demoplayback'),
+        skill: mem.i32('gameskill'),
+        episode: mem.i32('gameepisode'),
+        map: mem.i32('gamemap'),
+        totalKills: mem.i32('totalkills'),
+        totalItems: mem.i32('totalitems'),
+        totalSecrets: mem.i32('totalsecret'),
+        levelTimeTics,
+        ...readPlayer(mem, mem.bytes(playerAddr, PLAYER_READ_BYTES)),
+        sectorFlags: readSectorFlags(mem, secretSectors),
+        things,
+        itemsSeen: [...itemsSeen],
+    };
+}
+
+function orNullOnReadFailure<T>(read: () => T): T | null {
+    try {
+        return read();
+    } catch (e) {
+        if (e instanceof ReadFailed) return null;
+        throw e;
+    }
+}
+
+function createSession(reader: GameMemory): PluginSession | null {
+    const mem = DsdaMemory.open(reader);
+    if (!mem) return null;
+    const wads = wadsFromCommandLine(reader.commandLine);
+    const campaign = wads.length > 0 ? campaignForWads(wads) : null;
+    let mapKey = '';
+    const level: LevelMemo = { campaign, secretSectors: [], itemsSeen: new Set() };
+    const poll = (): GameState | null => {
+        mem.refresh();
+        const key = `${mem.i32('gameepisode')}/${mem.i32('gamemap')}/${mem.ptr('sectors')}`;
+        if (key !== mapKey) {
+            level.secretSectors = findSecretSectors(mem);
+            level.itemsSeen = new Set();
+            mapKey = key;
+        }
+        const sampled = seqlockSample(
+            () => mem.i32('leveltime'),
+            () => readSnapshot(mem, level, mem.i32('leveltime')),
+        );
+        return sampled ? decodeDoomSnapshot(sampled.value) : null;
+    };
+    return {
+        poll: () => orNullOnReadFailure(poll),
+        close: () => undefined,
+    };
+}
+
+export const doomPlugin: GamePlugin = {
+    gameId: 'doom',
+    stateSchemaVersion: 1,
+    capabilities: ['location', 'map_2d', 'inventory', 'stats', 'chat_chips'],
+    /*
+     * dsda-doom v0.30.1 at commit 8ed581ad (the commit offsets.ts was probed against), built on the
+     * PC in an Arch container with its symbol table (RelWithDebInfo). Any other build refuses to
+     * attach (memory-offsets.md).
+     */
+    supportedBuildIds: new Map([
+        ['4c82b6ce72a4173179c49c6b13538376fe92e3e4', { region: 'dsda-doom 0.30.1' }],
+    ]),
+    executableHints: ['dsda-doom'],
+    unsupportedExecutables: [
+        {
+            /* Steam's DOOM + DOOM II launches the KEX re-release under Proton */
+            executable: 'doom.exe',
+            reason: "DOOM + DOOM II (the KEX re-release) is closed source, so GameSlate can't read it. Play the same WADs in dsda-doom instead.",
+        },
+        {
+            /* Steam's DOOM 64 is the same closed-source KEX engine */
+            executable: 'DOOM64_x64.exe',
+            reason: "DOOM 64 (the KEX release) is closed source, so GameSlate can't read it.",
+        },
+    ],
+    createSession,
+};

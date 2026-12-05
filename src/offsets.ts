@@ -1,0 +1,95 @@
+/*
+ * dsda-doom v0.30.1 (commit 8ed581ad5c868b4dba1c39eb21d29e4ddbed9fad), x86-64 Linux.
+ * Every value printed by tools/probe-offsets.c compiled against that commit's headers
+ * (gcc 13.3, -m64): offsetof/sizeof of the real structs, and the enum values.
+ *
+ * Globals are resolved by symbol name, so the binary must keep its symbol table (a self-built
+ * or distro build that isn't stripped). The build id is pinned in plugin.ts once installed.
+ */
+export const DSDA_0_30_1 = {
+    symbols: [
+        'players',
+        'consoleplayer',
+        'gamestate',
+        'gamemode',
+        'gameskill',
+        'gameepisode',
+        'gamemap',
+        'leveltime',
+        'totalkills',
+        'totalitems',
+        'totalsecret',
+        'sectors',
+        'numsectors',
+        'menuactive',
+        /* dboolean (int): non-zero while a demo plays (the title screen's attract demos) */
+        'demoplayback',
+        /* thinker_t thinkerclasscap[th_all + 1]; the all-thinkers list is thinkerclasscap[th_all] */
+        'thinkerclasscap',
+        /* a thinker whose function is P_MobjThinker is a map object (mobj_t) */
+        'P_MobjThinker',
+    ],
+    player: {
+        sizeof: 0x318,
+        mo: 0x0,
+        playerstate: 0x8,
+        health: 0x2c,
+        armorpoints: 0x30,
+        armortype: 0x40,
+        powers: 0x44,
+        /* dboolean (int) cards[NUMCARDS=11]; Doom uses the first 6 */
+        cards: 0x74,
+        backpack: 0xa0,
+        readyweapon: 0xc4,
+        /* dboolean weaponowned[NUMWEAPONS=9] */
+        weaponowned: 0xcc,
+        /* int ammo[NUMAMMO=6]; Doom uses the first 4 */
+        ammo: 0xf0,
+        maxammo: 0x108,
+        killcount: 0x130,
+        itemcount: 0x134,
+        secretcount: 0x138,
+    },
+    mobj: {
+        /* fixed_t (16.16) */
+        x: 0x30,
+        y: 0x34,
+        z: 0x38,
+        /* angle_t: full circle = 2^32, 0 = east, counter-clockwise */
+        angle: 0x50,
+        /* mobjtype_t (4 bytes) */
+        type: 0x9c,
+        /* mobjinfo_t *info */
+        info: 0xa0,
+        /* uint_64_t flags */
+        flags: 0xb8,
+        health: 0xc4,
+        /* mapthing_t spawnpoint (at 0xec): fixed_t x (+0x4), y (+0x8), short type (+0x12) */
+        spawnX: 0xf0,
+        spawnY: 0xf4,
+        spawnType: 0xfe,
+        /* bytes read per mobj: everything above */
+        readBytes: 0x100,
+    },
+    /* thinker_t: prev, next, function (think_t, a function pointer), … sizeof 0x30 */
+    thinker: { sizeof: 0x30, next: 0x8, function: 0x10, classAll: 4 },
+    /* mobjinfo_t: int doomednum first (the THINGS type number) */
+    mobjinfo: { doomednum: 0x0 },
+    /* p_mobj.h mobj flags */
+    mf: { special: 0x1n, corpse: 0x100000n, countKill: 0x400000n, countItem: 0x800000n },
+    sector: {
+        sizeof: 0x158,
+        flags: 0x4,
+        special: 0x106,
+        floorheight: 0x8,
+    },
+    /* r_defs.h: SECF_SECRET is cleared when found; SECF_WASSECRET marks it was one */
+    secf: { secret: 0x40, wasSecret: 0x80 },
+    /* menuactive_t (4 bytes): non-zero while a menu is open */
+    menu: { inactive: 0 },
+    /* gamestate_t (4 bytes) */
+    gamestate: { level: 0, intermission: 1, finale: 2, demoscreen: 3 },
+    /* GameMode_t (4 bytes) */
+    gamemode: { shareware: 0, registered: 1, commercial: 2, retail: 3 },
+    counts: { cards: 6, weapons: 9, ammo: 4, powers: 6 },
+} as const;

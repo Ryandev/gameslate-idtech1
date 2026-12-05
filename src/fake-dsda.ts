@@ -1,0 +1,137 @@
+import { Bytes } from '@gameslate/sdk';
+import type { GameMemory } from '@gameslate/sdk/plugin';
+import { DSDA_0_30_1 as O } from './offsets.js';
+
+/* A fake dsda-doom process: globals, one player, its mobj and three sectors, laid out per offsets.ts. */
+const BASE = 0x400000n;
+const PLAYERS = 0x500000n;
+const MOBJ = 0x600000n;
+const SECTORS = 0x700000n;
+const THINKERS = 0x800000n;
+const MOBJ_THINKER_FN = 0x900000n;
+export const IMP = 0xa00000n;
+const STIMPACK = 0xa01000n;
+const INFO_IMP = 0xb00000n;
+const INFO_STIMPACK = 0xb00100n;
+export const HEAD = THINKERS + BigInt(O.thinker.classAll * O.thinker.sizeof);
+
+export class FakeMemory {
+    private readonly regions: Array<{ at: bigint; buf: Buffer }> = [];
+    readonly symbols = new Map<string, bigint>();
+
+    region(at: bigint, size: number): Buffer {
+        const buf = Buffer.alloc(size);
+        this.regions.push({ at, buf });
+        return buf;
+    }
+
+    global(name: string, value: number | bigint): void {
+        const at = BASE + BigInt(this.symbols.size * 16);
+        const buf = this.region(at, 8);
+        if (typeof value === 'bigint') buf.writeBigUInt64LE(value);
+        else buf.writeInt32LE(value);
+        this.symbols.set(name, at);
+    }
+
+    /** The live bytes at an address inside a region (writes change what the game "has"). */
+    at(address: bigint, length: number): Buffer {
+        const r = this.regions.find(
+            x => address >= x.at && address + BigInt(length) <= x.at + BigInt(x.buf.length),
+        );
+        if (!r) throw new Error(`nothing at 0x${address.toString(16)}`);
+        const start = Number(address - r.at);
+        return r.buf.subarray(start, start + length);
+    }
+
+    /** The game's memory as the core hands it to the plugin (a copy per read, as the core's). */
+    memory(commandLine: readonly string[] = []): GameMemory {
+        return {
+            /* the build source.ts verified: the core only starts a session for a verified build */
+            buildId: '4c82b6ce72a4173179c49c6b13538376fe92e3e4',
+            commandLine,
+            moduleBase: 0n,
+            refreshMappings: () => undefined,
+            isValidRange: () => true,
+            resolveSymbol: name => this.symbols.get(name) ?? null,
+            read: (address, length) => {
+                const r = this.regions.find(
+                    x => address >= x.at && address + BigInt(length) <= x.at + BigInt(x.buf.length),
+                );
+                if (!r) return null;
+                const start = Number(address - r.at);
+                return new Bytes(Uint8Array.from(r.buf.subarray(start, start + length)));
+            },
+        };
+    }
+}
+
+export function fakeDoom(): FakeMemory {
+    const mem = new FakeMemory();
+    mem.global('players', 0);
+    mem.symbols.set('players', PLAYERS);
+    const globals: Record<string, number> = {
+        consoleplayer: 0,
+        gamestate: O.gamestate.level,
+        gamemode: O.gamemode.commercial,
+        gameskill: 2,
+        gameepisode: 1,
+        gamemap: 1,
+        leveltime: 700,
+        totalkills: 19,
+        totalitems: 9,
+        totalsecret: 5,
+        numsectors: 3,
+        menuactive: 0,
+        demoplayback: 0,
+    };
+    for (const [name, v] of Object.entries(globals)) mem.global(name, v);
+    mem.global('sectors', SECTORS);
+
+    const player = mem.region(PLAYERS, O.player.sizeof);
+    player.writeBigUInt64LE(MOBJ, O.player.mo);
+    player.writeInt32LE(100, O.player.armorpoints);
+    player.writeInt32LE(1, O.player.cards + 2 * 4);
+    player.writeInt32LE(1, O.player.weaponowned + 8 * 4);
+    player.writeInt32LE(8, O.player.readyweapon);
+    player.writeInt32LE(5, O.player.killcount);
+    player.writeInt32LE(2, O.player.secretcount);
+
+    const mobj = mem.region(MOBJ, O.mobj.health + 4);
+    mobj.writeInt32LE(-64 * 65536, O.mobj.x);
+    mobj.writeInt32LE(128 * 65536, O.mobj.y);
+    mobj.writeUInt32LE(0x80000000, O.mobj.angle);
+    mobj.writeInt32LE(73, O.mobj.health);
+
+    const sectors = mem.region(SECTORS, 3 * O.sector.sizeof);
+    sectors.writeUInt32LE(O.secf.wasSecret, 1 * O.sector.sizeof + O.sector.flags);
+    sectors.writeUInt32LE(O.secf.wasSecret | O.secf.secret, 2 * O.sector.sizeof + O.sector.flags);
+    addThings(mem);
+    return mem;
+}
+
+/* The all-thinkers list: head → a live Imp → a Stimpack placed at (64, 96) → head. */
+function addThings(mem: FakeMemory): void {
+    mem.symbols.set('thinkerclasscap', THINKERS);
+    mem.symbols.set('P_MobjThinker', MOBJ_THINKER_FN);
+    const classes = mem.region(THINKERS, (O.thinker.classAll + 1) * O.thinker.sizeof);
+    classes.writeBigUInt64LE(IMP, O.thinker.classAll * O.thinker.sizeof + O.thinker.next);
+    const mobj = (at: bigint, next: bigint, info: bigint) => {
+        const b = mem.region(at, O.mobj.readBytes);
+        b.writeBigUInt64LE(next, O.thinker.next);
+        b.writeBigUInt64LE(MOBJ_THINKER_FN, O.thinker.function);
+        b.writeBigUInt64LE(info, O.mobj.info);
+        return b;
+    };
+    const imp = mobj(IMP, STIMPACK, INFO_IMP);
+    imp.writeInt32LE(320 * 65536, O.mobj.x);
+    imp.writeInt32LE(-128 * 65536, O.mobj.y);
+    imp.writeBigUInt64LE(O.mf.countKill, O.mobj.flags);
+    imp.writeInt32LE(60, O.mobj.health);
+    const stim = mobj(STIMPACK, HEAD, INFO_STIMPACK);
+    stim.writeBigUInt64LE(O.mf.special, O.mobj.flags);
+    stim.writeInt32LE(64 * 65536, O.mobj.spawnX);
+    stim.writeInt32LE(96 * 65536, O.mobj.spawnY);
+    stim.writeInt16LE(2011, O.mobj.spawnType);
+    mem.region(INFO_IMP, 4).writeInt32LE(3001, 0);
+    mem.region(INFO_STIMPACK, 4).writeInt32LE(2011, 0);
+}

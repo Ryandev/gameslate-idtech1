@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "gameId": "doom",
+  "requiresStateSchema": 1,
+  "title": "Doom / Doom II",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "stats",
+    "chat_chips"
+  ],
+  "difficulties": {
+    "itytd": {
+      "label": "I'm Too Young To Die",
+      "rank": 0
+    },
+    "hntr": {
+      "label": "Hey, Not Too Rough",
+      "rank": 1
+    },
+    "hmp": {
+      "label": "Hurt Me Plenty",
+      "rank": 2
+    },
+    "uv": {
+      "label": "Ultra-Violence",
+      "rank": 3
+    },
+    "nm": {
+      "label": "Nightmare!",
+      "rank": 4
+    }
+  },
+  "locations": {},
+  "items": {
+    "blue_keycard": {
+      "name": "Blue Keycard",
+      "category": "key"
+    },
+    "yellow_keycard": {
+      "name": "Yellow Keycard",
+      "category": "key"
+    },
+    "red_keycard": {
+      "name": "Red Keycard",
+      "category": "key"
+    },
+    "blue_skull": {
+      "name": "Blue Skull Key",
+      "category": "key"
+    },
+    "yellow_skull": {
+      "name": "Yellow Skull Key",
+      "category": "key"
+    },
+    "red_skull": {
+      "name": "Red Skull Key",
+      "category": "key"
+    },
+    "fist": {
+      "name": "Fist",
+      "category": "weapon"
+    },
+    "chainsaw": {
+      "name": "Chainsaw",
+      "category": "weapon"
+    },
+    "pistol": {
+      "name": "Pistol",
+      "category": "weapon"
+    },
+    "shotgun": {
+      "name": "Shotgun",
+      "category": "weapon"
+    },
+    "super_shotgun": {
+      "name": "Super Shotgun",
+      "category": "weapon"
+    },
+    "chaingun": {
+      "name": "Chaingun",
+      "category": "weapon"
+    },
+    "rocket_launcher": {
+      "name": "Rocket Launcher",
+      "category": "weapon"
+    },
+    "plasma_rifle": {
+      "name": "Plasma Rifle",
+      "category": "weapon"
+    },
+    "bfg9000": {
+      "name": "BFG 9000",
+      "category": "weapon"
+    },
+    "backpack": {
+      "name": "Backpack",
+      "category": "gear"
+    }
+  }
+}
