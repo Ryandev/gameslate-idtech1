@@ -22,7 +22,7 @@ sandbox, validates what it returns and owns the UI.
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Doom (idTech 1)](src/README.md) | `4c82b6ce…` (live) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading), enemies (dots) | exits, items, auto-hide, wayfind, notes | items (full)+gear; no missions | chips, wayfind UI |
+| [Doom (idTech 1)](src/README.md) | `4c82b6ce…` (live) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading), enemies (dots) | exits, items, POIs, auto-hide, wayfind, notes | items (full)+gear; no missions | chips, wayfind UI |
 
 <!-- gameslate:support-table:end -->
 
