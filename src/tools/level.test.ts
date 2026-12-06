@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getSectorAt, parseLinedefs, parseThings, readLevel, unsupportedReason } from './level.js';
+import { getFloor, getSectorAt, parseLinedefs, parseThings, readLevel, unsupportedReason } from './level.js';
 import { buildWad, int16s, sectorRecords, sidedefs, squareRoomLumps } from './synthetic-wad.js';
 import { findMaps, readWad, type WadMap } from './wad.js';
 
@@ -197,6 +197,14 @@ describe('ZDoom extended nodes (XNOD)', () => {
                 return b;
             }),
         ).toThrow(/hold 9 segs, but 8 follow/);
+    });
+});
+
+describe('getFloor', () => {
+    it("reads a sector's floor and throws on a sector the level lacks", () => {
+        const level = readLevel(twoRoomMap());
+        expect(getFloor(level, 0)).toBe(level.sectors[0]?.floor);
+        expect(() => getFloor(level, level.sectors.length)).toThrow(/no sector #2/);
     });
 });
 

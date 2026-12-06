@@ -5,7 +5,7 @@
  * compass (north is +y).
  */
 import { extent, type MapLandmark } from '@gameslate/sdk';
-import { NO_SIDE, getSectorAt, type Level, type Linedef, type Vertex } from './level.js';
+import { NO_SIDE, getFloor, getSectorAt, type Level, type Linedef, type Vertex } from './level.js';
 import { ML_SECRET, lineTrigger, type Activation, type LineTrigger } from './specials.js';
 import { distance } from './distance.js';
 
@@ -144,14 +144,13 @@ function teleportersInto(c: SecretCtx): string[] {
 
 function heightSentence(c: SecretCtx): string | undefined {
     const { level } = c;
-    const floor = level.sectors[c.sector]?.floor;
-    if (floor === undefined) return undefined;
+    const floor = getFloor(level, c.sector);
     const around: number[] = [];
     for (const line of level.linedefs) {
         const sides = sidesOf(level, line);
         if (!sides.includes(c.sector)) continue;
         for (const s of sides)
-            if (s !== undefined && s !== c.sector) around.push(level.sectors[s]?.floor ?? floor);
+            if (s !== undefined && s !== c.sector) around.push(getFloor(level, s));
     }
     if (around.length === 0) return undefined;
     const heights = extent(around, 'neighbouring floor heights');
