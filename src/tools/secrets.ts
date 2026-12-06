@@ -4,7 +4,7 @@
  * ordinary door, a switch or line elsewhere, a lift, a teleporter). Plain sentences, Doom's
  * compass (north is +y).
  */
-import type { MapLandmark } from '@gameslate/sdk';
+import { extent, type MapLandmark } from '@gameslate/sdk';
 import { NO_SIDE, getSectorAt, type Level, type Linedef, type Vertex } from './level.js';
 import { ML_SECRET, lineTrigger, type Activation, type LineTrigger } from './specials.js';
 import { distance } from './distance.js';
@@ -74,21 +74,23 @@ interface SecretCtx {
  * manual door on its lines; hidden when that line shows as plain wall on the automap. */
 function doorsInto(c: SecretCtx): string[] {
     const { level } = c;
-    const out = new Set<string>();
+    const beside = new Set<number>();
     for (const line of level.linedefs) {
         const sides = sidesOf(level, line);
         if (!sides.includes(c.sector)) continue;
         const other = sides.find(s => s !== undefined && s !== c.sector);
-        if (other === undefined) continue;
-        for (const door of level.linedefs) {
-            const t = lineTrigger(door.special);
-            if (t?.activation !== 'door' || !sidesOf(level, door).includes(other)) continue;
-            out.add(
-                door.flags & ML_SECRET
-                    ? 'Through a hidden door: it looks like a plain wall; press Use on it.'
-                    : 'Through a door (press Use).',
-            );
-        }
+        if (other !== undefined) beside.add(other);
+    }
+    const out = new Set<string>();
+    for (const door of level.linedefs) {
+        const t = lineTrigger(door.special);
+        if (t?.activation !== 'door') continue;
+        if (!sidesOf(level, door).some(s => s !== undefined && beside.has(s))) continue;
+        out.add(
+            door.flags & ML_SECRET
+                ? 'Through a hidden door: it looks like a plain wall; press Use on it.'
+                : 'Through a door (press Use).',
+        );
     }
     /* a door seen from both sides: if either face is hidden, that's what the player needs to know */
     const hidden = [...out].find(d => d.startsWith('Through a hidden door'));
@@ -152,11 +154,12 @@ function heightSentence(c: SecretCtx): string | undefined {
             if (s !== undefined && s !== c.sector) around.push(level.sectors[s]?.floor ?? floor);
     }
     if (around.length === 0) return undefined;
-    const diff = floor - Math.min(...around);
-    const lowest = floor - Math.max(...around);
+    const heights = extent(around, 'neighbouring floor heights');
+    const diff = floor - heights.min;
+    const lowest = floor - heights.max;
     if (lowest >= NOTABLE_HEIGHT)
         return `It's a raised area, ${lowest} units above everything around it.`;
-    if (diff <= -NOTABLE_HEIGHT && floor < Math.min(...around))
+    if (diff <= -NOTABLE_HEIGHT && floor < heights.min)
         return `It's sunken, below the floor around it.`;
     return undefined;
 }

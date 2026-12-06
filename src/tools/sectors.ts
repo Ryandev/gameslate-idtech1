@@ -1,4 +1,5 @@
 /* Sector outlines from linedef sides: closed loops for floor fills, interior points for pins. */
+import { extent } from '@gameslate/sdk';
 import { sideSector, type Level, type Vertex } from './level.js';
 
 export interface Edge {
@@ -100,8 +101,7 @@ function pieceByPiecePoint(edges: Edge[]): Vertex | undefined {
 function widestSpanPoint(edges: Edge[]): Vertex | undefined {
     const ys = edges.flatMap(e => [e.from.y, e.to.y]);
     if (ys.length === 0) return undefined;
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
+    const { min: minY, max: maxY } = extent(ys, 'sector edge y values');
     let best: { x: number; y: number; width: number } | undefined;
     for (const f of SCANLINE_FRACTIONS) {
         const y = minY + (maxY - minY) * f + SCANLINE_NUDGE;

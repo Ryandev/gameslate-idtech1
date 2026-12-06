@@ -1,5 +1,10 @@
 /* One Doom map → its floorplan SVG and registry LocationMeta (one layer, pins as landmarks). */
-import type { FloorplanDrawing, LocalManifest, MapLandmark } from '@gameslate/sdk';
+import {
+    extent,
+    type FloorplanDrawing,
+    type LocalManifest,
+    type MapLandmark,
+} from '@gameslate/sdk';
 import type { Level } from './level.js';
 import { levelToLandmarks } from './pins.js';
 import { sectorEdges } from './sectors.js';
@@ -19,13 +24,13 @@ export type DoomLocation = LocalManifest['locations'][string];
 
 /* The schema needs three landmarks per layer; tiny maps get bbox-corner calibration pins. */
 function padWithCalibration(level: Level, landmarks: MapLandmark[]): MapLandmark[] {
-    const xs = level.vertices.map(v => v.x);
-    const ys = level.vertices.map(v => v.y);
+    const x = extent(level.vertices.map(v => v.x), 'vertex x values');
+    const y = extent(level.vertices.map(v => v.y), 'vertex y values');
     const corners: [number, number][] = [
-        [Math.min(...xs), Math.max(...ys)],
-        [Math.max(...xs), Math.max(...ys)],
-        [Math.min(...xs), Math.min(...ys)],
-        [Math.max(...xs), Math.min(...ys)],
+        [x.min, y.max],
+        [x.max, y.max],
+        [x.min, y.min],
+        [x.max, y.min],
     ];
     const missing = Math.max(0, MIN_LANDMARKS - landmarks.length);
     const calibration = corners.slice(0, missing).map(([x, y], i): MapLandmark => ({

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readLevel } from './level.js';
 import { describeSecret, relativeTo } from './secrets.js';
 import { lineTrigger } from './specials.js';
-import { buildWad, squareRoomLumps } from './synthetic-wad.js';
+import { buildWad, int16s, squareRoomLumps, twoRoomsLumps } from './synthetic-wad.js';
 import { findMaps, readWad } from './wad.js';
 
 const pin = (label: string, x: number, y: number) => ({
@@ -46,5 +46,58 @@ describe('describeSecret', () => {
         expect(text).toBe(
             "Secret 1 of 1 on this map (sector 0). It's about 10 m north of the Blue Keycard.",
         );
+    });
+});
+
+describe('describeSecret beside more lines than a call takes arguments', () => {
+    /* The sandbox refuses a call of more than 65535 arguments; Node overflows its stack here. */
+    const MANY_LINES = 300_000;
+
+    it('still says the secret is sunken', () => {
+        const lumps = twoRoomsLumps({ floor: 64 }).map(l =>
+            l.name === 'LINEDEFS' && l.data
+                ? {
+                      ...l,
+                      data: Buffer.concat([
+                          l.data,
+                          int16s(
+                              Array.from({ length: MANY_LINES }, () => [2, 3, 4, 0, 0, 3, 4]),
+                              true,
+                          ),
+                      ]),
+                  }
+                : l,
+        );
+        const [map] = findMaps(readWad(buildWad(lumps), 'test'));
+        if (!map) throw new Error('no map');
+        const text = describeSecret(
+            readLevel(map),
+            { sector: 0, ordinal: 1, total: 1, point: { x: 64, y: 64 } },
+            [],
+        );
+        expect(text).toContain("It's sunken, below the floor around it.");
+    });
+});
+
+describe('describeSecret through a door', () => {
+    const ML_SECRET = 0x20;
+    const TWO_SIDED = 0x4;
+    const MANUAL_DOOR = 1;
+    it.each([
+        [TWO_SIDED, 'Through a door (press Use).'],
+        [
+            TWO_SIDED | ML_SECRET,
+            'Through a hidden door: it looks like a plain wall; press Use on it.',
+        ],
+    ])('line flags %i', (flags, sentence) => {
+        const lumps = twoRoomsLumps({ floor: 0 }, { flags, special: MANUAL_DOOR });
+        const [map] = findMaps(readWad(buildWad(lumps), 'test'));
+        if (!map) throw new Error('no map');
+        const text = describeSecret(
+            readLevel(map),
+            { sector: 1, ordinal: 1, total: 1, point: { x: 192, y: 64 } },
+            [],
+        );
+        expect(text).toContain(sentence);
     });
 });

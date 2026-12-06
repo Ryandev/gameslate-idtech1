@@ -1,5 +1,5 @@
 /* Automap-style floorplan, styled like the registry's schematic floorplans (dark, cyan walls). */
-import type { FloorplanDrawing, FloorplanLayer } from '@gameslate/sdk';
+import { extent, type FloorplanDrawing, type FloorplanLayer } from '@gameslate/sdk';
 import { sideSector, type Level, type Linedef, type Vertex } from './level.js';
 import { edgesToLoops, type Edge } from './sectors.js';
 import { isSecretSector, lineRole, ML_DONTDRAW, ML_SECRET, type KeyColour } from './specials.js';
@@ -37,12 +37,12 @@ export interface Projection {
 }
 
 export function projectionFor(vertices: Vertex[]): Projection {
-    const xs = vertices.map(v => v.x);
-    const ys = vertices.map(v => v.y);
-    const minX = Math.min(...xs);
-    const maxY = Math.max(...ys);
-    const spanX = Math.max(1, Math.max(...xs) - minX);
-    const spanY = Math.max(1, maxY - Math.min(...ys));
+    const x = extent(vertices.map(v => v.x), 'vertex x values');
+    const y = extent(vertices.map(v => v.y), 'vertex y values');
+    const minX = x.min;
+    const maxY = y.max;
+    const spanX = Math.max(1, x.max - minX);
+    const spanY = Math.max(1, maxY - y.min);
     const scale = (VIEW_WIDTH - 2 * PADDING) / spanX;
     return { scale, minX, maxY, width: VIEW_WIDTH, height: Math.ceil(spanY * scale + 2 * PADDING) };
 }

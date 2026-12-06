@@ -9,7 +9,7 @@ import { readLevel } from './level.js';
 import { levelToLocation } from './map.js';
 import { secretCollectedBy, skillGate } from './pins.js';
 import { interiorPoint } from './sectors.js';
-import { buildWad, squareRoomLumps, type RoomThing } from './synthetic-wad.js';
+import { buildWad, int16s, squareRoomLumps, type RoomThing } from './synthetic-wad.js';
 import { findMaps, readWad } from './wad.js';
 
 const ALL_SKILLS = 0x7;
@@ -204,5 +204,43 @@ describe('pin categories', () => {
         const declared = new Set((catalogue.pinCategories ?? []).map(c => c.id));
         const { PICKUP_CATEGORIES } = await import('./pins.js');
         expect([...PICKUP_CATEGORIES].filter(c => !declared.has(c))).toEqual([]);
+    });
+});
+
+/* The sandbox refuses a call of over 65535 arguments; Node overflows its stack at this size. */
+const MANY = 300_000;
+
+describe('interiorPoint on a sector with more edges than a call takes arguments', () => {
+    it('finds the middle of a 150,000-sided polygon', () => {
+        const sides = MANY / 2;
+        const pts = Array.from({ length: sides }, (_, i) => ({
+            x: 1000 * Math.cos((2 * Math.PI * i) / sides),
+            y: 1000 * Math.sin((2 * Math.PI * i) / sides),
+        }));
+        const edges = pts.map((from, i) => ({ from, to: pts[(i + 1) % sides] ?? from }));
+        const p = interiorPoint(edges);
+        expect(Math.abs(p?.x ?? Infinity)).toBeLessThan(1);
+        expect(Math.abs(p?.y ?? Infinity)).toBeLessThan(1);
+    });
+});
+
+describe('levelToLocation on a map with more vertices than a call takes arguments', () => {
+    it('frames the map on every vertex', () => {
+        const SPAN = 60_000;
+        const extra = Array.from({ length: MANY }, (_, i) => [(i % SPAN) - SPAN / 2, 0]);
+        const lumps = squareRoomLumps([{ x: 128, y: 128, type: 1 }]).map(l =>
+            l.name === 'VERTEXES' && l.data
+                ? { ...l, data: Buffer.concat([l.data, int16s(extra)]) }
+                : l,
+        );
+        const [map] = findMaps(readWad(buildWad(lumps), 'test'));
+        if (!map) throw new Error('no map');
+        const { location } = levelToLocation(readLevel(map), { id: 'test.big' });
+        const layer = location.map?.layers[0];
+        /* scale = (width - 2 * padding) / x span; x runs from -30000 to 29999 */
+        const scale = (1000 - 2 * 24) / (SPAN - 1);
+        expect(layer?.affine[0]).toBeCloseTo(scale);
+        expect(layer?.affine[2]).toBeCloseTo(24 + scale * (SPAN / 2));
+        expect(layer?.landmarks.find(l => l.id === 'calib_0')?.world).toEqual([-SPAN / 2, 0, 256]);
     });
 });

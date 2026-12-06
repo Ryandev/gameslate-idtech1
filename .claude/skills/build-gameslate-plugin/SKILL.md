@@ -173,6 +173,25 @@ A decomp that generates headers at build time (Paper Mario's `item_enum.h`) need
 list them in `"stubHeaders"` and the probe gets empty ones (a layout that really needs one still
 fails to compile). Constants come back signed.
 
+A struct the decomp declares only inside a `.c` file (Donkey Kong 64's `CollisionStaticTri` in
+`src/global/6AD90_collision.c`) can't be included, and its layout must still come from `offsetof`,
+not from typing it in. Name the file and the types instead:
+`"sourceTypes": [{ "file": "src/global/6AD90_collision.c", "types": ["CollisionStaticTri"] }]`.
+A type is a typedef's `Name` (`typedef struct|union|enum [Tag] { … } Name;`) or a tagged
+`struct|union|enum Tag` (`enum SurfaceKind { … };`, whose values `constants` can then name). At
+probe time the run lifts each declaration out of the file into the probe, after the `includes`
+(which must declare what it uses, such as `s16`), in the order listed. The spec holds only names,
+so no decomp code reaches the repo, whatever its licence. It fails naming the file and the type
+when the file doesn't declare it exactly once at file scope, and when the preprocessor shapes it
+(it sits in an `#if` region, or holds a directive): the probe's macros aren't the file's, so the
+layout could change without a word. A macro the `.c` defines for itself (an array length) fails
+the compile. Not lifted: several declarators or a pointer one (`} A, *APtr;`), an attribute after
+the brace (a packed struct must never lose it), `typedef const struct`. A forward
+`typedef struct Tag Name;` with a separate `struct Tag { … };` is lifted as `struct Tag`, and
+`offsets` and `sizes` name it that way too (`struct Tag.field`). The probe's temp file holds the
+lifted text and is removed after the compile; clang's errors echo it too, so don't quote them in
+commits or issues.
+
 **Always list `"expectSizes"`** for the structs you read, from the decomp's `// size = 0x…`
 comments or a symbol's `size:` over its count: the run fails if the probe disagrees. And compile
 the probe in the C standard the game was built with (`-std=gnu89` for IDO and KMC GCC games):
@@ -793,6 +812,56 @@ the plugin repos) in the same change as the fix. The next game should not have t
 - **A place that covers several maps can't get a drawing.** DK64's live reader groups 95
   unnamed maps as a world's "elsewhere"; plan for one place per map when a game has unnamed
   maps.
+- **A place name is a stated fact: two written sources, or the id.** Name a map only as far as
+  two written sources agree (decomp code or tables, a survey note, a recorded live run), cite both
+  beside the name, and otherwise name it by id ("map 0x38") while the live read supplies context.
+  Uncited player knowledge isn't a source: 33 of 44 names in DK64's first pass didn't survive
+  this. Slug unnamed places by id alone (`map-0c`), so a later name or ruling never changes a
+  slug; and a decomp's `.data` tables copied from the ROM (DK64's map → world table) are the
+  publisher's data, read live, not committed (DK64 review, 2026-12-05).
+- **A counter declared only for `describeState` also reaches the AI.** Shared code puts every
+  declared counter the state carries into LIVE_STATE (`readableCountersFor`): DK64's world counter
+  told the model the main menu was "a shop". Send such a counter only where its value means
+  something to the model, and throw in `describeState` where it must be present.
+- **The 65535-argument limit.** The core's QuickJS sandbox refuses a call of more than 65535
+  arguments; Node allows far more, so `Math.min(...xs)`, `out.push(...items)` and
+  `String.fromCharCode(...bytes)` over map-sized data pass vitest and throw in the sandbox (DK64's
+  Frantic Factory, 2026-12-06). `gameslate-plugin build` (sdk >= 0.3.25) reads your own code (what
+  `live.ts` and `assets.ts` bundle, not `node_modules`) and refuses, naming file:line, a spread
+  argument to any call or `new`, and `x.apply(t, list)`, `x['apply'](t, list)`,
+  `Function.prototype.apply.call(f, t, list)`, `Reflect.apply` and `Reflect.construct` unless the
+  list is an array literal without spreads; a file it can't parse fails too. Fold with
+  `extent(values, 'corner xs')` (it throws on no values or a non-finite one, so a bad frame fails
+  loud) and append with `append(into, items)`, both from `@gameslate/sdk`. When the length is fixed,
+  prefer plain arguments (`f(p[0], p[1], p[2])`). Otherwise put `/* spread-ok: <why it stays small>
+  */` on the line directly above the statement (a function, class, `export default` or class
+  property counts); it covers only calls that start on that statement's first line, never a loop
+  body or a multi-line arrow's body below, and the build refuses an empty reason or a marker that
+  marks nothing. Decode text in chunks of at most 0x2000 bytes (marked) or by loop. Dependencies
+  aren't checked: if one handles map-sized arrays, test a big input in the sandbox
+  (`@gameslate/sdk/host`). After a change that grows the geometry, run `gameslate extract-assets
+  <game> --input <rom> --out-dir <scratch>` (the core's `dist/gameslate.mjs` with
+  `GAMESLATE_PLUGINS_DIR=<plugin>/dist`).
+- **Follow every source the floor or water query asks.** DK64's floor query merges the map mesh,
+  placed models and actor boxes; Conker's water height comes from water props, trigger-zone
+  volumes and surface type 8 at once. Port the game's query, not one of its sources, and say in
+  Known Gaps which sources are built at run time (animated bones, actor floors, scripted water)
+  and so aren't drawn.
+- **A trigger volume isn't a surface.** Port its contains-test exactly (Conker's
+  `zone_isOutside`: thresholds, integer truncation, rotation order), draw the floors it holds as
+  water rather than its outline, check whether overlaps resolve last-wins or highest-wins, and
+  check any pre-filter the caller applies (a bounds box that rotates when the test doesn't).
+  Recolour floors under water as water, so a band painter can't hide a pond under ground of the
+  same band.
+- **Prove a rotation's sign at a non-90° angle, axes combined.** A 90° turn or one axis lets a
+  sign error through, and a ROM check over mostly unrotated objects can't see it: derive order and
+  sign from the game's matrix chain (row vectors, `guMtxCatF` is a × b), pin per-axis goldens,
+  order goldens and an independent matrix oracle. Use the SDK's documented conventions, not the
+  decomp's copy of libultra, which is Nintendo's code.
+- **Read the spawn function before blaming a spawn with no floor.** DK64's "nothing under"
+  spawns were doorway walk-ins (the kong walks 50 units along its yaw): test the walk's end over
+  a floor instead of raising a cap.
+- **Padded record files:** accept a zero tail shorter than one record, refuse anything else.
 - **Keep exploration tests out of a shared tree.** A `*.scratch.test.ts` broke another agent's
   check: explore from the scratchpad.
 - **Mirror modes: draw the course as built.** `roomId` means a room to shared code (layer
