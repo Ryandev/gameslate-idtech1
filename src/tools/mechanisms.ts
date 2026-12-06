@@ -4,7 +4,7 @@
  * what opens a door elsewhere, and what a switch opens and where.
  */
 import type { MapLandmark } from '@gameslate/sdk';
-import { NO_SIDE, getSectorAt, type Level, type Linedef, type Vertex } from './level.js';
+import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef, type Vertex } from './level.js';
 import { relativeTo } from './secrets.js';
 import { interiorPoint, type Edge } from './sectors.js';
 import {
@@ -69,7 +69,7 @@ function keyOf(line: Linedef): Exclude<KeyColour, 'any'> | undefined {
 const midpoint = (a: Vertex, b: Vertex): Vertex => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 function floorAt(level: Level, p: Vertex): number {
-    return level.sectors[getSectorAt(level, p.x, p.y)]?.floor ?? 0;
+    return getSector(level, getSectorAt(level, p.x, p.y)).floor;
 }
 
 interface DoorInfo {
@@ -164,7 +164,7 @@ function doorPins(level: Level, edges: Edge[][], named: readonly MapLandmark[]):
         pins.push({
             id: `door_${sector}`,
             label: doorLabel(level, sector, info),
-            world: [point.x, level.sectors[sector]?.floor ?? 0, point.y],
+            world: [point.x, getSector(level, sector).floor, point.y],
             kind: 'poi',
             category: 'doors',
             ...(info.key ? { tint: KEY_TINT[info.key] } : {}),

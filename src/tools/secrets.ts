@@ -5,7 +5,7 @@
  * compass (north is +y).
  */
 import { extent, type MapLandmark } from '@gameslate/sdk';
-import { NO_SIDE, getFloor, getSectorAt, type Level, type Linedef, type Vertex } from './level.js';
+import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef, type Vertex } from './level.js';
 import { ML_SECRET, lineTrigger, type Activation, type LineTrigger } from './specials.js';
 import { distance } from './distance.js';
 
@@ -101,7 +101,7 @@ function doorsInto(c: SecretCtx): string[] {
 function remoteTriggers(c: SecretCtx): string[] {
     const { level } = c;
     const tags = new Set<number>();
-    const tagOf = (s: number | undefined) => (s === undefined ? 0 : (level.sectors[s]?.tag ?? 0));
+    const tagOf = (s: number | undefined) => (s === undefined ? 0 : getSector(level, s).tag);
     if (tagOf(c.sector)) tags.add(tagOf(c.sector));
     for (const line of level.linedefs) {
         const sides = sidesOf(level, line);
@@ -126,7 +126,7 @@ function remoteTriggers(c: SecretCtx): string[] {
 /* A teleporter whose destination stands in the secret. */
 function teleportersInto(c: SecretCtx): string[] {
     const { level } = c;
-    const tag = level.sectors[c.sector]?.tag ?? 0;
+    const { tag } = getSector(level, c.sector);
     const lands = level.things.some(
         t => t.type === TELEPORT_DESTINATION && getSectorAt(level, t.x, t.y) === c.sector,
     );
@@ -144,13 +144,13 @@ function teleportersInto(c: SecretCtx): string[] {
 
 function heightSentence(c: SecretCtx): string | undefined {
     const { level } = c;
-    const floor = getFloor(level, c.sector);
+    const { floor } = getSector(level, c.sector);
     const around: number[] = [];
     for (const line of level.linedefs) {
         const sides = sidesOf(level, line);
         if (!sides.includes(c.sector)) continue;
         for (const s of sides)
-            if (s !== undefined && s !== c.sector) around.push(getFloor(level, s));
+            if (s !== undefined && s !== c.sector) around.push(getSector(level, s).floor);
     }
     if (around.length === 0) return undefined;
     const heights = extent(around, 'neighbouring floor heights');

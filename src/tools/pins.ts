@@ -1,6 +1,6 @@
 /* Map pins (registry landmarks) from THINGS, exit lines and secret sectors. */
 import type { Condition, LandmarkKind, MapLandmark } from '@gameslate/sdk';
-import { getFloor, getSectorAt, sideSector, type Level, type Vertex } from './level.js';
+import { getSector, getSectorAt, sideSector, type Level, type Vertex } from './level.js';
 import { interiorPoint, type Edge } from './sectors.js';
 import { linkPins } from './links.js';
 import { mechanismPins } from './mechanisms.js';
@@ -97,7 +97,7 @@ function pickedUp(thing: { x: number; y: number; type: number }): Condition {
 }
 
 function worldAt(level: Level, p: Vertex, sector: number): [number, number, number] {
-    return [p.x, getFloor(level, sector), p.y];
+    return [p.x, getSector(level, sector).floor, p.y];
 }
 
 function playerStart(level: Level): MapLandmark[] {

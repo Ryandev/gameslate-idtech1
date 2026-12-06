@@ -330,14 +330,15 @@ export function sideSector(level: Level, linedef: Linedef, side: number): number
     return sidedef === NO_SIDE ? undefined : level.sideSectors[sidedef];
 }
 
-/** R_PointInSubsector, then the sector of the subsector's first seg: what the engine does. */
-/** A sector's floor height; throws on an index the level doesn't have. */
-export function getFloor(level: Level, sector: number): number {
-    const floor = level.sectors[sector]?.floor;
-    if (floor === undefined) throw new Error(`${level.name}: no sector #${sector}`);
-    return floor;
+/** A sector by index; throws on an index the level doesn't have (readLevel checks every
+ * reference, so only a hand-built level can miss). */
+export function getSector(level: Level, index: number): Sector {
+    const sector = level.sectors[index];
+    if (!sector) throw new Error(`${level.name}: no sector #${index}`);
+    return sector;
 }
 
+/** R_PointInSubsector, then the sector of the subsector's first seg: what the engine does. */
 export function getSectorAt(level: Level, x: number, y: number): number {
     let subsector = 0;
     if (level.nodes.length > 0) {

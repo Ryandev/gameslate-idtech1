@@ -6,7 +6,7 @@
  * walk-over teleporters link to their destination; damaging floors cost more to cross.
  */
 import type { Condition, NavGraph, NavLink } from '@gameslate/sdk';
-import { NO_SIDE, getSectorAt, type Level, type Linedef } from './level.js';
+import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef } from './level.js';
 import { edgesToLoops, sectorEdges } from './sectors.js';
 import { lineRole, lineTrigger, type KeyColour } from './specials.js';
 
@@ -151,7 +151,7 @@ function teleportLinks(level: Level): NavLink[] {
         const dest = level.things.find(
             t =>
                 t.type === TELEPORT_DESTINATION &&
-                level.sectors[getSectorAt(level, t.x, t.y)]?.tag === line.tag,
+                getSector(level, getSectorAt(level, t.x, t.y)).tag === line.tag,
         );
         if (front === undefined || !ends || !dest) continue;
         links.push({
