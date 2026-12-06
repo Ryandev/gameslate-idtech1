@@ -144,10 +144,7 @@ function counters(raw: DoomRawSnapshot): Record<string, number> {
     return out;
 }
 
-/*
- * What the player holds. On the title the player struct holds an attract demo's loadout (or
- * the last one's), not the player's, so the caller leaves it out there: "not read", not "nothing".
- */
+/* What the player holds: keys, weapons and the backpack. */
 function heldItems(raw: DoomRawSnapshot): Pick<GameState, 'inventory' | 'equipped'> {
     return {
         inventory: [
@@ -159,28 +156,42 @@ function heldItems(raw: DoomRawSnapshot): Pick<GameState, 'inventory' | 'equippe
     };
 }
 
+/*
+ * What the player's run reads: the marine's numbers, the map's secrets, items and monsters. On
+ * the title these are an attract demo's, not the player's, so the caller leaves them out there.
+ */
+function runFields(
+    raw: DoomRawSnapshot,
+): Pick<GameState, 'counters' | 'flagSets' | 'inventory' | 'equipped' | 'flags' | 'enemies'> {
+    return {
+        counters: counters(raw),
+        flagSets: { secrets: foundSecretsBitset(raw.sectorFlags) },
+        ...heldItems(raw),
+        flags: itemFlags(new Set(raw.itemsSeen), presentItems(raw.things)),
+        ...(raw.gamestate === O.gamestate.level ? { enemies: liveEnemies(raw.things) } : {}),
+    };
+}
+
 export function decodeDoomSnapshot(raw: DoomRawSnapshot): GameState {
     const m = raw.mobj;
     const skill = DOOM_SKILLS[raw.skill];
     const phase = phaseFor(raw);
+    const isDemo = phase === 'title';
     return {
         phase,
         provenance: { source: 'ram', asOf: raw.timestamp, frame: raw.levelTimeTics },
         locationId: mapIdFor(raw),
         ...(skill ? { difficulty: skill } : {}),
-        position: m
-            ? {
-                  x: m.x / FIXED_ONE,
-                  y: m.z / FIXED_ONE,
-                  z: m.y / FIXED_ONE,
-                  headingDeg: ((m.angle >>> 0) / ANGLE_FULL) * 360,
-              }
-            : null,
-        counters: counters(raw),
-        flagSets: { secrets: foundSecretsBitset(raw.sectorFlags) },
-        ...(phase === 'title' ? {} : heldItems(raw)),
+        position:
+            m && !isDemo
+                ? {
+                      x: m.x / FIXED_ONE,
+                      y: m.z / FIXED_ONE,
+                      z: m.y / FIXED_ONE,
+                      headingDeg: ((m.angle >>> 0) / ANGLE_FULL) * 360,
+                  }
+                : null,
         objectives: {},
-        flags: itemFlags(new Set(raw.itemsSeen), presentItems(raw.things)),
-        ...(raw.gamestate === O.gamestate.level ? { enemies: liveEnemies(raw.things) } : {}),
+        ...(isDemo ? { flags: {} } : runFields(raw)),
     };
 }

@@ -1,4 +1,4 @@
-import { createEvaluationContext, evaluate, getActiveChips } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, getActiveChips, readCounter } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import type { DoomRawSnapshot } from './decode.js';
 import { decodeDoomSnapshot, foundSecretsBitset, mapIdFor } from './decode.js';
@@ -67,15 +67,27 @@ describe('the title screen demo', () => {
         expect(decodeDoomSnapshot(raw()).phase).toBe('in_stage');
     });
 
-    /* The player struct holds the demo's loadout there, not the player's: unread, not empty */
+    /* The player struct and the level there are the demo's, not the player's: unread, not empty */
     it.each([{ demoPlayback: 1 }, { gamestate: O.gamestate.demoscreen }])(
-        '%o leaves the inventory and the weapon out',
+        '%o leaves out everything the demo marine and its level read',
         over => {
             const s = decodeDoomSnapshot(raw(over));
-            expect(s).not.toHaveProperty('inventory');
-            expect(s).not.toHaveProperty('equipped');
+            for (const field of ['inventory', 'equipped', 'counters', 'flagSets', 'enemies']) {
+                expect(s).not.toHaveProperty(field);
+            }
+            expect(s.flags).toEqual({});
+            expect(s.position).toBeNull();
+            expect(readCounter(s, 'health')).toBeUndefined();
         },
     );
+
+    it('reads the same snapshot as the player when no demo plays', () => {
+        const s = decodeDoomSnapshot(raw());
+        expect(s.counters).toMatchObject({ health: 87, armor: 50, shells: 12, kills: 10 });
+        expect(s.flagSets).toHaveProperty('secrets');
+        expect(s).toHaveProperty('enemies');
+        expect(s.position).not.toBeNull();
+    });
 
     it('reads a held key as unknown there, not as missing', () => {
         const s = decodeDoomSnapshot(raw({ demoPlayback: 1 }));
