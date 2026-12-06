@@ -47,12 +47,19 @@ function actFor(campaignTitle: string | undefined, mapName: string): string | un
     return episode ? `${campaignTitle} · Episode ${episode}` : campaignTitle;
 }
 
+/* Files the core hands in beside the player's (`registry/manifest.json`, `downloads/<id>`). */
+const CORE_INPUT_FOLDERS = ['registry/', 'downloads/'];
+const isPlayerFile = (f: InputFile): boolean => !CORE_INPUT_FOLDERS.some(p => f.name.startsWith(p));
+
 /**
  * The campaigns in the player's files: WADs picked one by one are one campaign (an IWAD and its
  * mods, in that order); in a folder, each known campaign whose WADs are all there.
  */
 function groupCampaigns(files: readonly InputFile[], pick: InputPick): InputFile[][] {
-    if (pick === 'files') return files.length ? [[...files]] : [];
+    if (pick === 'files') {
+        const wads = files.filter(isPlayerFile);
+        return wads.length ? [wads] : [];
+    }
     const byName = new Map(files.map(f => [f.name.toLowerCase(), f]));
     return DOOM_CAMPAIGNS.flatMap(c => {
         const set = c.wads.map(w => byName.get(w));
