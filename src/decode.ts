@@ -144,12 +144,27 @@ function counters(raw: DoomRawSnapshot): Record<string, number> {
     return out;
 }
 
+/*
+ * What the player holds. On the title the player struct holds an attract demo's loadout (or
+ * the last one's), not the player's, so the caller leaves it out there: "not read", not "nothing".
+ */
+function heldItems(raw: DoomRawSnapshot): Pick<GameState, 'inventory' | 'equipped'> {
+    return {
+        inventory: [
+            ...ownedIds(raw.cards, DOOM_KEY_IDS),
+            ...ownedIds(raw.weaponOwned, DOOM_WEAPON_IDS),
+            ...(raw.backpack ? ['backpack'] : []),
+        ],
+        equipped: DOOM_WEAPON_IDS[raw.readyWeapon] ?? null,
+    };
+}
+
 export function decodeDoomSnapshot(raw: DoomRawSnapshot): GameState {
     const m = raw.mobj;
-    const weapons = ownedIds(raw.weaponOwned, DOOM_WEAPON_IDS);
     const skill = DOOM_SKILLS[raw.skill];
+    const phase = phaseFor(raw);
     return {
-        phase: phaseFor(raw),
+        phase,
         provenance: { source: 'ram', asOf: raw.timestamp, frame: raw.levelTimeTics },
         locationId: mapIdFor(raw),
         ...(skill ? { difficulty: skill } : {}),
@@ -163,12 +178,7 @@ export function decodeDoomSnapshot(raw: DoomRawSnapshot): GameState {
             : null,
         counters: counters(raw),
         flagSets: { secrets: foundSecretsBitset(raw.sectorFlags) },
-        inventory: [
-            ...ownedIds(raw.cards, DOOM_KEY_IDS),
-            ...weapons,
-            ...(raw.backpack ? ['backpack'] : []),
-        ],
-        equipped: DOOM_WEAPON_IDS[raw.readyWeapon] ?? null,
+        ...(phase === 'title' ? {} : heldItems(raw)),
         objectives: {},
         flags: itemFlags(new Set(raw.itemsSeen), presentItems(raw.things)),
         ...(raw.gamestate === O.gamestate.level ? { enemies: liveEnemies(raw.things) } : {}),

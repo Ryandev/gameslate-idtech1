@@ -66,6 +66,30 @@ describe('the title screen demo', () => {
         expect(decodeDoomSnapshot(raw({ demoPlayback: 1 })).phase).toBe('title');
         expect(decodeDoomSnapshot(raw()).phase).toBe('in_stage');
     });
+
+    /* The player struct holds the demo's loadout there, not the player's: unread, not empty */
+    it.each([{ demoPlayback: 1 }, { gamestate: O.gamestate.demoscreen }])(
+        '%o leaves the inventory and the weapon out',
+        over => {
+            const s = decodeDoomSnapshot(raw(over));
+            expect(s).not.toHaveProperty('inventory');
+            expect(s).not.toHaveProperty('equipped');
+        },
+    );
+
+    it('reads a held key as unknown there, not as missing', () => {
+        const s = decodeDoomSnapshot(raw({ demoPlayback: 1 }));
+        const ctx = createEvaluationContext(pack.catalogue, s);
+        expect(evaluate({ has: 'blue_keycard' }, s, ctx)).toBe('unknown');
+    });
+
+    it.each([
+        { gamestate: O.gamestate.intermission },
+        { gamestate: O.gamestate.level, menuActive: 1 },
+    ])(
+        '%o still reads what the player holds',
+        over => expect(decodeDoomSnapshot(raw(over)).inventory).toContain('blue_keycard'),
+    );
 });
 
 describe('decodeDoomSnapshot', () => {
@@ -147,9 +171,9 @@ describe('doom pack', () => {
         const all = decodeDoomSnapshot(
             raw({ cards: Array(6).fill(1), weaponOwned: Array(9).fill(1), backpack: 1 }),
         );
-        expect(
-            pack.catalogue.items.map(i => i.id).filter(id => !all.inventory.includes(id)),
-        ).toEqual([]);
+        const held = all.inventory;
+        if (!held) throw new Error('a player in a level has an inventory');
+        expect(pack.catalogue.items.map(i => i.id).filter(id => !held.includes(id))).toEqual([]);
     });
 
     it('every catalogue counter is emitted', () => {

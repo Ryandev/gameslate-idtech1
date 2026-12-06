@@ -17,7 +17,7 @@
     "support": "gameslate-plugin support src --built dist/idtech1"
   },
   "dependencies": {
-    "@gameslate/sdk": "^0.3.34",
+    "@gameslate/sdk": "^0.3.35",
     "earcut": "3.0.1"
   },
   "devDependencies": {

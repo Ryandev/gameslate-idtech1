@@ -72,6 +72,7 @@ panels:
 ## Limitations
 
 - **Not tracked:** an item picked up before GameSlate attached to the level shows as not tracked, not collected: the live source marks an item pin collected only once it has seen that item in the level and then seen it gone (`itemFlags`, `src/things.ts`).
+- **Not tracked:** on the title screen and its attract demos the inventory and the held weapon read "Not tracked": the player struct holds the demo's loadout there, not the player's (`heldItems`, `src/decode.ts`).
 - **Not tracked:** door and switch pins never show as opened or pressed: they carry no `collectedBy` (`src/tools/mechanisms.ts`).
 - **Not shown:** items dropped during play (a zombie's clip, a shotgun guy's shotgun) have no pins: pins come from the map's placed THINGS only.
 - **Not shown:** multiplayer-only items, and items placed on no single-player skill, have no pins (`skillGate`, `src/tools/pins.ts`).
