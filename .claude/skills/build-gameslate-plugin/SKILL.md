@@ -51,6 +51,10 @@ Each manifest game has:
 - optional `inputs[]`, only for asset extractors: a `label`, the `folders` under `~` where the
   player's files usually are, and `subfolders` whose files count too, such as a port's `mods/`.
   Hidden folders are refused except under `~/.var/app`, `~/.local/share` and `~/.steam`.
+  Every game your assets module extracts needs them: the app offers Build only for a game with
+  input folders. Super Mario 64, Diddy Kong Racing, Banjo-Kazooie, Conker and Donkey Kong 64 had
+  extractors but no inputs, so players couldn't build their maps (2026-12-06). A manifest test
+  that walks `assets.extractors` catches it (gameslate-n64's `plugin/manifest.test.ts`).
 
 The build fills in the code files' hashes. Never edit those by hand.
 
@@ -344,8 +348,38 @@ Anything with a place to move through, a track or a board still gets one.
 
 - `listAssets(inputs, pick)` must be cheap: name what can be built.
 - `buildAsset(id, inputs)` returns outputs in the SDK's shapes: floorplan, location, nav, mesh
-  (GS3D), image, and notes (the text of one JSON object, written as `notes/<id>.json` for a
-  pack's `localSource`, e.g. `{ file: 'notes/check-notes.json', key: 'collectibleSets.gs' }`).
+  (GS3D), image, notes (the text of one JSON object, written as `notes/<id>.json` for a
+  pack's `localSource`, e.g. `{ file: 'notes/check-notes.json', key: 'collectibleSets.gs' }`),
+  and labels (below).
+
+**Mission titles that are the game's text** (sdk 0.3.31). Commit the catalogue's missions with
+numbered titles (`{ id: 'bob.1', title: 'Star 1', … }`) and have one asset return the real names
+read from the player's files:
+
+```ts
+{ kind: 'labels', id: 'star-names', missions: { 'bob.1': '…', 'bob.2': '…' } }
+```
+
+Keys are the catalogue's mission ids; each title is one line of 1 to 200 characters, at most
+5000 per output. The core writes `labels/<id>.json`, and the daemon puts the labels over the
+titles it serves, so the Missions panel shows them after a build with no change to the pack.
+
+- **For the AI**, name a mission with the context's `missionTitle(id)` (the label, else the
+  committed title), never from a table of names of your own. The core always passes the
+  context; your own tests may not, so default it:
+  `describeState: (state, context = noLabelsContext(catalogue)) => [...]`.
+- **Build label ids and catalogue ids from one table.** Labels naming a mission the pack doesn't
+  have are never applied: the pack serves its committed titles and the app shows a banner naming
+  the labels file and asking for a rebuild.
+- **Renaming or dropping a mission id needs players to rebuild** the game's assets (the cog's
+  Build button). Until they do, their old labels are refused as above. Say so in the release
+  notes.
+- **Labels need a core with sdk 0.3.31 or later** (core 2.3.0 doesn't have them). An older core
+  refuses the whole result of an asset that returns one, maps included, so return labels from
+  an asset of their own, never one that also builds maps or locations.
+- Objective labels of a registry location aren't missions: return them as the `objectives` of a
+  `location` output, which merges over the registry's numbered ones (it replaces the whole list,
+  so carry each objective's difficulty fields too).
 
 Images have a `purpose` (`atlas`, `map`, `icon`, `actor`, which picks the folder) and an `encoding`:
 
@@ -583,7 +617,8 @@ collected: a `collectedBy`, a `chestFlag` or `gsFlag`, or a pack `pinRules` entr
 vehicles, signposts and shops; required from sdk 0.3.29). A pin with no `kind` takes the one the
 map draws it as (`effectiveLandmarkKind`): calibration for a `ref_` id, else objective with a
 `requiresObjective`, else entry when `spoilerFree`, else poi. A pack rule matching on `kind`
-sees only a kind the pin states, so it misses kind-less pins. `npc`, `enemy`, `entry` and
+sees that effective kind too, in the app and the support check, so `match: { kind: 'poi' }`
+covers kind-less poi pins. `npc`, `enemy`, `entry` and
 `note` pins have no pins flag. The other three, `autoHideCollected`, `customNotes` and
 `wayfinding`, are map features, not kinds of pin. The support check refuses
 `pointsOfInterest: false` when the built plugin's registry has such a poi pin; otherwise the
@@ -595,8 +630,22 @@ Mario Party 3 filed them under `collectiblesOrItems` and Body Harvest under `obj
 1. `## Builds & Asset Extraction`
 2. `## Map`
 3. `## Vitals, Inventory, Missions & Reference`
-4. `## Known Gaps`
+4. `## Limitations`
 5. `## Verification`
+
+`## Limitations` is written for the player: what they'll see that is incomplete or can be wrong,
+with the developer detail (the reason, the address, the decomp symbol) after the player sentence
+in the same bullet. Every top-level bullet starts with one of `**Not tracked:**` (shown, but its
+done or collected state isn't read; give counts and say which), `**Not shown:**` (in the game,
+nowhere in the app), `**Can be wrong:**` (when it misreads, and what the player sees) or
+`**Not supported:**` (builds, regions, modes, menus), in that order; leave out a label with
+nothing under it. Nested bullets are fine. The support check refuses an empty section, an
+unknown label and labels out of order; a game with nothing to say writes
+`- **Not supported:** nothing known beyond the builds listed above.` Take the facts from the
+code, not memory: pin categories and landmark kinds with no `collectedBy` (or one only some pins
+get), missions and counters with no condition the state can satisfy, the caveats in `## Map` and
+`## Vitals...`, and `supportedBuildIds` and the frontmatter's `false`/`none` entries. Until
+0.3.32 this section was `## Known Gaps`, free-form (the maintainer, 2026-12-06).
 
 Keep `<!-- gameslate:support-table:start -->` … `<!-- gameslate:support-table:end -->` in the
 repo's top-level `README.md` and run:
@@ -683,6 +732,14 @@ the plugin repos) in the same change as the fix. The next game should not have t
 - **Check each RE address note against a snapshot before using it.** DOOM64-RE's notes were right
   for `gamemap` and `players[]`, but its `totalkills`/`totalitems`/`totalsecret` addresses read 0
   all through MAP01, a level full of monsters. One note being right says nothing about the next.
+- **A wrong RE address is found where the code writes the value.** Doom 64's real totals were in
+  the functions that count them: `P_SpawnMobj` loads `lui 0x8006; addiu 0x3398`, then `lw`,
+  `addiu 1`, `sw` under its `MF_COUNTKILL` test. A ~40-line Python decoder of `lui`/`addiu`/`lw`/
+  `sw` over a snapshot's `rdram.bin` at the RE's function address is enough when no disassembler
+  is installed. Then check the value against the level's own data (THINGS on the snapshot's skill
+  gave 55 kills, as RAM did). A neighbour the RE does place right (`end_time`, just before) backs
+  it up. Key per-level flags and flag sets by the level (`map-01-…`), so another level's map pins
+  read unknown, not this level's state.
 - **Don't take a threshold from a game message without reading its condition.** Doom 64's
   "medikit that you REALLY need" tests health after the medikit is added, so it never shows; a
   chip citing it as "the game's own 25" cited a bug. A health chip also wants `gte: 1`: a dead
@@ -778,6 +835,13 @@ the plugin repos) in the same change as the fix. The next game should not have t
   And `1 << (marker->id + 6)` for a Jinjo is a shift by 96..100, which MIPS `sllv` takes mod 32
   (C calls it undefined): read the compiled shift with `objdump -dr` before mapping a value to a
   bit (BK, 2026-12-06).
+- **A switch's bit is not its effect's, and not every progress bit stays set.** Banjo-Kazooie's
+  lair water switch sets its "pressed" bit when hit, but the water level's bit only at the map
+  change that ends its cutscene (`func_802D6114`), and the third level's bit is cleared again
+  after 30 seconds or on leaving its rooms; a world's entrance bit is set when its lobby next
+  loads, after an unnamed bit (0x28 + world) its opening cutscene sets. Show the effect's bit,
+  grep every writer of it (clears included) before calling it progress, and check the order
+  across a TAS replay's snapshots (BK, 2026-12-06).
 - **Exit pins: read the spawn function first.** Some exits never place the player (BK's 0x65),
   some use hard-coded positions (0x80 and up): neither gets a pin. Keep duplicate exit nodes
   with unique ids (a `Map` keeps the last, not the one the game uses). Many exits drop the
@@ -847,8 +911,9 @@ the plugin repos) in the same change as the fix. The next game should not have t
   beside the name, and otherwise name it by id ("map 0x38") while the live read supplies context.
   Uncited player knowledge isn't a source: 33 of 44 names in DK64's first pass didn't survive
   this. Slug unnamed places by id alone (`map-0c`), so a later name or ruling never changes a
-  slug; and a decomp's `.data` tables copied from the ROM (DK64's map → world table) are the
-  publisher's data, read live, not committed (DK64 review, 2026-12-05).
+  slug; and a decomp's `.data` tables copied from the ROM: those that only map ids (DK64's map → world,
+  Conker's scene → task) may be committed with a ROM-gated test, but gameplay values (start cash,
+  prices) are read live, not committed (`data-licensing.md`, decided 2026-12-06).
 - **A counter declared only for `describeState` also reaches the AI.** Shared code puts every
   declared counter the state carries into LIVE_STATE (`readableCountersFor`): DK64's world counter
   told the model the main menu was "a shop". Send such a counter only where its value means
@@ -962,6 +1027,96 @@ the plugin repos) in the same change as the fix. The next game should not have t
   fact behind one is missing: a Doom secret with no pin to place it by dropped its "where"
   sentence, so a two-sentence card showed how it opens. A sentence ends at `.`, `?` or `!`
   before a space.
+- **A collected state that lasts one visit lives in the spawn list, not the save.** SM64 keeps
+  no save bit for a red coin or a secret: collecting one deactivates it, and the unload marks
+  its macro list entry in RAM (`RESPAWN_INFO_DONT_RESPAWN` in the params word's high byte) until
+  the area reloads. Read it through the game's pointer to the *current* area's list (check the
+  area's own index against the one the reader reports, else untracked), name the flag by room
+  and position (the same point in another area is another coin), test the whole byte, not a
+  bit of it, and tie the preset ids the reader keeps to the extractor's behaviours in a ROM
+  test. Leave a pin with no such record uncollected and say so (gameslate-n64, 2026-12-06).
+- **A "gone this visit" mark is "collected" only for objects that leave no other way.** SM64
+  marks any deactivated object's spawn entry the same, whatever deactivated it: a sliding or
+  hidden 1-up that flickers away uncollected, a spawner that goes once the player is near, an
+  init that deletes a 1-up before a key is held. Before giving a pin `collectedBy` from such a
+  mark, read every place the object's behaviour deactivates it; keep one table of the kinds that
+  count, shared by the reader and the pins, and add what else must hold (`{ all: [taken,
+  keyFlag] }`, from save flags that are absent before a file is chosen, never from an inventory
+  that reads empty there). Objects placed by level-script commands keep their mark too, in another list (SM64's
+  `SpawnInfo.behaviorArg`): read every list the area spawns from (gameslate-n64, 2026-12-06).
+- **A place's save bit can sit in a neighbour's byte.** SM64 keeps course c's cannon in bit 7
+  of `courseStars[c]`, the byte after course c's own stars (`save_file_is_cannon_unlocked`), so
+  indexing it like the stars reads the course before's cannon. Copy the game's own getter's
+  index, and table-test the neighbour's bit reading "closed" (gameslate-n64, 2026-12-06).
+- **Save bits that run across maps need a game-wide index.** DK64 numbers a coloured banana's
+  bit as 0x320 plus every counted model of the worlds before its own, of the maps before its own
+  in that world and of its setup before it (a lobby counts as DK Isles); balloons count from
+  0x26B across every map's actor list. Read every map's setup once per extractor, pass the index
+  in (a hand-made ROM test passes an empty one), and census it on the ROM: the bits must run
+  unbroken up to the game's own total (`gModelCountTotal`, 1700). It costs: the sandbox build
+  went from 13 s to 60 s, one index per builder thread (gameslate-n64, 2026-12-06).
+- **Bits a game reads as words aren't byte-addressed flags.** DK64's model bits go through
+  `eepromReadBitfield` as big-endian u32s, so bit *n* is byte `(n >> 5) * 4 + 3 - ((n & 31) >> 3)`
+  of the slot, while its file flags are byte `n >> 3`. Give each its own helper and test a bit in
+  each byte of a word.
+- **Find a packed segment's data member, then prove the split.** DK64's global segment is two
+  gzip members back to back (code, then data); take the one gzip magic inside it as the second
+  member and refuse it unless the two trailers' ISIZEs add up to bss − vram. The data then sits at
+  vram + the code's size, and the code never needs inflating.
+- **A save item as a mission step is its slot bit, not `has`.** Off a file the inventory is `[]`,
+  so `{ has }` reads "to do" where the truth is unknown; a `{ bit }` on the streamed slot is
+  unknown until a file is loaded. And a pin helper must spread its spec into the landmark: a
+  `category: spec.category` fails the pin-categories scan, which accepts only a literal or
+  `PIN_CATEGORIES.<key>`.
+- **Colour floors from the game's own textures, not shades of one hue.** Walk the area's geo
+  layout for the display lists it draws in place, run them (vertices, triangles, the texture
+  and light state), give each texture its alpha-weighted mean colour, and draw each up-facing
+  drawn triangle over the collision floor it lies on (within a few dozen units: decals sit just
+  above). Keep the height bands (drawn low to high, darker below), let a hazard (lava, water,
+  gas) override a texture, and merge colours into a small palette by covered area: a drawing
+  holds at most 100 layers. Skip translucent layers (decals and shadows blend over the ground:
+  BoB's shadow discs, intensity 0 with soft alpha, came out as opaque black squares), carry
+  uniform scales (`GEO_SCALE`) down to the vertices and refuse a moved list rather than drop it,
+  and give a texture with nothing opaque no colour. Levels built from objects get only a fallback
+  colour until their models are run too. Render before and after to the scratchpad and look
+  (SM64, 2026-12-06).
+- **Game text is read from the ROM, never committed.** Act, objective and menu names live in the
+  ROM: read them on the player's PC from the game's own table and charset (SM64's
+  `seg2_act_name_table`), number them in committed code ("Star 4"), use made-up names in tests,
+  and let a ROM test check counts only (the maintainer's call, 2026-12-06).
+- **Read the spawner's test, not just its mask.** SM64's plain `OBJECT` writes acts 0x1F, which
+  `level_cmd_place_object` treats as "every act" (`|| acts == 0x1F`), so a plain bit test hid
+  act-6 objects. Mirror the game's masks on parameters too (`& 0x1F` on SM64's star index).
+- **Rebuild a scene graph's nesting as the engine does.** An opened node's children hang under the
+  last node made at that depth (a stack per depth, like SM64's `gCurGraphNodeList`), not under the
+  last command read, and an unbalanced close throws.
+- **A chapter or scene menu is not one file's progress.** Conker's Chapters menu lists the best
+  save the EEPROM scan found, and outside a slot the task bits belong to the chosen scene: gate
+  progress on the save slot in use (gameslate-n64, 2026-12-06).
+- **An array behind a pointer that moves:** read the pointer on each side of the bytes and read
+  again if it moved (Conker's `script_reallocTaskDoneBits`).
+- **Show the HUD's number, not the stored counter.** Read the HUD's draw function: Conker's cash is
+  scaled during the lava race and offset in cutscenes, and the "Heist" gap a README named was
+  really the race.
+- **Save bits that count across maps need a game-wide index.** DK64's coloured bananas and coins
+  take one bit each in a run that counts every map before this one, so the extractor reads every
+  map's setup once per builder (a build went from 13 s to 60 s). Pin the run against the game's
+  own total (`gModelCountTotal`) in a ROM test.
+- **Bits a game reads as big-endian words are not byte-addressed flags.** DK64's
+  `eepromReadBitfield` takes bit n lowest-first inside a big-endian u32: build the test buffer the
+  way that function reads it, cite the line, and don't test the formula against itself.
+- **Find a packed segment's data member by its one gzip magic, then prove the split** with the
+  members' ISIZE sum against the segment's size (DK64's global data).
+- **A save item as a mission step is its slot bit, not `has`.** Off a file the inventory is `[]`,
+  so `has` reads "not done"; a `{ bit }` on the streamed slot reads unknown.
+- **A pin helper spreads its spec** (`...spec`), never `category: spec.category` by hand, or the
+  pin-categories scan can't see the category (gameslate-n64, 2026-12-06).
+- **Labels from the same ROM as the maps want a lazy cache per table.** SM64's `star-names` asset
+  built the level table too until each table was read on first use: a labels-only asset parsed
+  every level script, and a test ROM holding only the act-name table couldn't be built.
+- **A ROM table's length comes from its declared size,** not the gap to the next symbol; check the
+  gap is rows × stride exactly. And give hubs one meaning everywhere: DK64's lobbies are DK Isles
+  for the save grid, so the chips must say so too.
 - **An "exit" node may be where the player arrives, not what sends them on.** Banjo-Kazooie's
   numbered entrance markers are arrival spots; the ways out are separate trigger boxes whose
   destination comes from the warp function table the box's id selects. Read the code that fires
@@ -993,7 +1148,7 @@ the plugin repos) in the same change as the fix. The next game should not have t
 - **Follow every source the floor or water query asks.** DK64's floor query merges the map mesh,
   placed models and actor boxes; Conker's water height comes from water props, trigger-zone
   volumes and surface type 8 at once. Port the game's query, not one of its sources, and say in
-  Known Gaps which sources are built at run time (animated bones, actor floors, scripted water)
+  Limitations which sources are built at run time (animated bones, actor floors, scripted water)
   and so aren't drawn.
 - **A trigger volume isn't a surface.** Port its contains-test exactly (Conker's
   `zone_isOutside`: thresholds, integer truncation, rotation order), draw the floors it holds as
@@ -1257,7 +1412,7 @@ the plugin repos) in the same change as the fix. The next game should not have t
   real hole it looks like (2026-12-05).
 - **`position` needs a heading.** The sdk's position requires `headingDeg` (0.3.14). An actor
   with no heading in memory can't be the position; send it as an `enemies`/`npcs` dot and say so
-  in Known Gaps rather than inventing an angle (2026-12-05).
+  in Limitations rather than inventing an angle (2026-12-05).
 - **Changing a README's frontmatter changes the root support table.** Run
   `gameslate-plugin support plugin --built dist/<repo> --write` after editing `npcs`, `enemies` or
   capabilities, or the check refuses (2026-12-05).
@@ -1320,7 +1475,8 @@ the plugin repos) in the same change as the fix. The next game should not have t
 - **Keep game text out of committed tables.** A builder that copies objective labels from the
   game's language files into a committed table or manifest commits the publisher's text. Commit
   ids only ("Objective 1", or the bank and entry number), and join the real labels by id from a
-  file on the player's PC or an asset extractor. Then grep your hint prose for quoted game strings:
+  file on the player's PC or an asset extractor (a `labels` output for mission titles, a
+  `location` output's `objectives` for a place's objectives: §5). Then grep your hint prose for quoted game strings:
   Perfect Dark's hints quoted an objective verbatim, and MM's objective labels carried the boss
   title cards (2026-12-05).
 - **A floorplan drawing is not an SVG.** It has no text, no fill opacity, and fills and strokes are
@@ -1442,3 +1598,72 @@ the plugin repos) in the same change as the fix. The next game should not have t
   barn defence starts at 2 AM; the invasion actor runs from `CLOCK_TIME(2, 30)`. Check timings and
   rewards in the decomp (the Oceanside Spider House's wallet is chosen by the day it's paid out),
   then name a walkthrough that agrees (2026-12-05).
+- **Stream a game's bitset word as `flagSets` bytes, low byte first, and check its numbering in a
+  replay.** Body Harvest tests mission m as `word & (1 << m)` (the decomp's three-line bit helper
+  says the order; read it, don't assume). Streamed as the word's bytes from its low end, mission
+  m is `{ bit: { set, index: m >> 3, mask: 1 << (m & 7) } }`, and one helper builds both the
+  stream and the pins' conditions. Then read the word across a TAS replay's snapshots: no bit
+  should ever be set at or past the level's count (Greece's 23 missions never set bit 23), which
+  shows the bits number the same things the pins do. Read the word only in modes where it's the
+  current level's (each level clears it before loading; the frontend keeps the last one's). In
+  loading and cutscenes, hold the last word read in play, and drop it when the level changes or the
+  frontend shows. Otherwise a finished target comes back on every load screen. With nothing held,
+  a `hiddenWhen` reads unknown and the pin shows. Build an expected bitset in a test from a list
+  of bits, not from `toString(2)`: that string puts the highest bit first, and a README
+  misnumbered two bits this way (gameslate-n64, 2026-12-06).
+- **Find when a save bit is written before you document a "saved at stage end" gap.** Kirby 64's
+  README said a shard showed only once the stage saved on exit; the pickup routine calls the save
+  helper (`func_800B9CB4`) at once, so the bits are live mid-visit. When the decomp leaves the
+  helper as asm, disassemble it from the ROM (`llvm-objcopy-18 -I binary -O elf32-tradbigmips` on
+  the slice, then `llvm-objdump-18 -d --adjust-vma=<vram>`), find its callers by searching the ROM
+  for its `jal` word (`0x0C000000 | (addr & 0x0FFFFFFF) >> 2`, word-aligned), and watch the bytes
+  change mid-stage across a TAS replay's snapshots. The routine is the publisher's code: keep the
+  listing in your scratchpad, never in a repo or worktree, and take from it only addresses, offsets
+  and bit numbering, as from an unlicensed decomp (data-licensing.md). A spawn's save index can name the bit as well
+  as the stage (Kirby's `saveToEeprom` is stage ordinal × 3 + bit): census it on the ROM so a pin
+  never guesses a bit (gameslate-n64, 2026-12-06).
+- **When placed spawns fall short of the game's count, the code spawns the rest.** Kirby 64's
+  entity lists place 49 of its 66 shards; the other 17 come from code. Search the ROM for `jal`s
+  to the spawn routine (Kirby's `func_800FCD14`: 11 callers) and to the save helper, and read
+  each caller's save-index argument: an instruction immediate (Adeleine, the minibosses' drop) or
+  a table row the routine indexes (the enemy-wave rooms' ovl18 table, row = the room entity's
+  id). Read those values from the ROM in the extractor, checking each instruction word's top
+  half, and census the total: every index once (gameslate-n64, 2026-12-06).
+- **A spawn-list mark can mean "out", not "gone".** Yoshi's Story writes -1 over a placed
+  entry's word when its actor spawns and writes the word back when the actor leaves the screen,
+  so -1 covers a live actor as well as an eaten fruit. Eaten is -1 with no live, unkilled actor
+  pointing back at the entry (`Actor + 0x1D8`). The game spawns before it writes -1 and writes
+  the word back before it kills, so read the list, then the pool, then the list again, and call
+  an entry gone only when both lists say -1: read once, a melon coming on or going off screen
+  flickers eaten. Count an actor that is spawned but not yet listed as holding its entry. When the
+  object's behaviour is an overlay the decomp leaves unsplit, take its ROM range from the unit
+  header and scan it for `jal`s into main. That lists every way out: Yoshi's fruit overlay has
+  one of its own, which writes the word back, and eating it is Yoshi's code (gameslate-n64,
+  2026-12-06).
+- **An entry's holder can be another object's child, in another pool.** Yoshi's Story's Shy Guys
+  and bubbles spawn the melon they hold and share their entry with it, or hand it over when the
+  melon is taken, and that melon lives in one of the actor manager's sub-pools, not the main
+  actor pool. A reader that scans only the main pool calls the entry eaten while the melon is
+  still out. Scan every pool an actor can live in, and stream nothing when one can't be read. A
+  holder that spawns its prize with no entry leaves no record at all: pin it with no collected
+  state and say so in Limitations. And a prize still attached as its holder's child dies with it:
+  a kill that takes the children and puts no entry back leaves "out, no actor" for a prize
+  nobody took. Track a holder only when every way it ends (its overlay's kills and the main
+  code's) leaves its prize free or puts the entry back; Yoshi's Shy Guys didn't pass, the
+  objects that spawn a free melon and then kill themselves did (gameslate-n64, 2026-12-06).
+- **"Freed" is "taken" only when every other way to free the object leaves a mark.** GoldenEye
+  frees body armour and an untagged gun when Bond takes it (`objFree` sets `obj->prop` to NULL),
+  and frees a destroyed object, a detonated mine and a recycled projectile the same way. Those go
+  through `RUNTIMEBITFLAG_REMOVE`, which `objFree` never clears, so taken is "prop NULL without
+  REMOVE", or "prop parented to Bond's" for what the game hands him (keys, tagged objects). List
+  every caller of the free routine and of the flag's setters before trusting the split, and say
+  in Limitations which frees leave no mark (a crate freed with its gun inside). "No object" is
+  also "never set up": find a field the setup writes with the object and the free leaves alone
+  (GoldenEye's `obj->model`) and give no flag without it. And list who reuses a freed record:
+  GoldenEye's `weaponCreate`, out of slots, writes a new weapon over a setup record, so tell a
+  reused record by the fields the setup gave it (model number, pad), keep taken taken for the
+  visit, and forget it when the stage unloads. Pin only what the
+  pickup routine accepts: GoldenEye's map pinned 44 `PROPFLAG_UNCOLLECTABLE` grenades, the
+  stages' scripted explosions, as Hand Grenades. Offsets the probe gives for a struct that
+  `inherits` another are short by the parent's size (clang drops the member): add it, and check
+  the result in the compiled code (gameslate-n64, 2026-12-06).

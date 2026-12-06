@@ -30,6 +30,8 @@ function hashOf(o: AssetOutput): string {
             return sha(o.pixels);
         case 'notes':
             return sha(o.json);
+        case 'labels':
+            return sha(JSON.stringify(o.missions));
     }
 }
 

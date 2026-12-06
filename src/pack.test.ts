@@ -51,7 +51,7 @@ describe('doom pack', () => {
             '## Builds & Asset Extraction',
             '## Map',
             '## Vitals, Inventory, Missions & Reference',
-            '## Known Gaps',
+            '## Limitations',
             '## Verification',
         ]) {
             const idx = body.indexOf(heading);

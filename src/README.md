@@ -69,9 +69,17 @@ panels:
 - **Inventory**: 3×3 Weapons grid (with active weapon `equipped`), 3×2 Keycards & Skull Keys grid, Ammo counters (`bullets`, `shells`, `rockets`, `cells` vs max), Backpack, and level ratios.
 - **AI**: Live level/health/secret facts, dynamic key-door & remaining-secrets chips, and wayfind routing.
 
-## Known Gaps
+## Limitations
 
-- GZDoom / Chocolate Doom / Crispy Doom and Windows builds of `dsda-doom` are not yet probed (only `dsda-doom` 0.30.1 Linux x64).
+- **Not tracked:** an item picked up before GameSlate attached to the level shows as not tracked, not collected: the live source marks an item pin collected only once it has seen that item in the level and then seen it gone (`itemFlags`, `src/things.ts`).
+- **Not tracked:** door and switch pins never show as opened or pressed: they carry no `collectedBy` (`src/tools/mechanisms.ts`).
+- **Not shown:** items dropped during play (a zombie's clip, a shotgun guy's shotgun) have no pins: pins come from the map's placed THINGS only.
+- **Not shown:** multiplayer-only items, and items placed on no single-player skill, have no pins (`skillGate`, `src/tools/pins.ts`).
+- **Not shown:** the map doesn't name the room or sector the player is in, and shows no other players in co-op or deathmatch (front matter: `roomOrFloor: false`, `rivalsOrPlayers: none`).
+- **Not shown:** there are no missions, reference pages or timelines, and the AI has no curated hints for Doom (`hints.json` is empty); the level's kill, item and secret ratios stand in for progress.
+- **Can be wrong:** when dsda-doom picks its IWAD by itself (no `-iwad` on the command line) and that IWAD is TNT or Plutonia, the map shows Doom II's level of the same number: without the file name the game mode only tells Doom II-style from Doom-style (`campaignOrDefault`, `src/decode.ts`).
+- **Not supported:** GZDoom, Chocolate Doom, Crispy Doom and Windows builds of `dsda-doom` are not yet probed; only `dsda-doom` 0.30.1 on Linux x64 is read.
+- **Not supported:** the closed-source KEX re-release (`doom.exe`) can't be read; GameSlate says so and points to `dsda-doom`.
 
 ## Verification
 
