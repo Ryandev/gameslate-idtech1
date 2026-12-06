@@ -575,7 +575,22 @@ Every game ships a `<game>/README.md` (`plugin/<game-id>/README.md` in a multi-g
 `@gameslate/sdk`'s `GameSupportSchema` (pinned `builds` + verification tier; `map` status,
 `assetSource`, `geometry`, `layers`, `controls`, live `player`/`actors`, `pins`; and `panels` for
 vitals, inventory, missions, reference, timelines, and AI) followed by the five required headings
-in order:
+in order. Four `map.pins` flags each name a kind of pin, so set the one that fits rather than
+the nearest: `exits` (`kind: 'exit'` pins), `collectiblesOrItems` (pins the app can mark
+collected: a `collectedBy`, a `chestFlag` or `gsFlag`, or a pack `pinRules` entry with a
+`collectedBy` that matches the pin), `objectives` (`kind: 'objective'` pins) and
+`pointsOfInterest` (`kind: 'poi'` pins with none of those and no `requiresObjective`, such as
+vehicles, signposts and shops; required from sdk 0.3.29). A pin with no `kind` takes the one the
+map draws it as (`effectiveLandmarkKind`): calibration for a `ref_` id, else objective with a
+`requiresObjective`, else entry when `spoilerFree`, else poi. A pack rule matching on `kind`
+sees only a kind the pin states, so it misses kind-less pins. `npc`, `enemy`, `entry` and
+`note` pins have no pins flag. The other three, `autoHideCollected`, `customNotes` and
+`wayfinding`, are map features, not kinds of pin. The support check refuses
+`pointsOfInterest: false` when the built plugin's registry has such a poi pin; otherwise the
+flags are self-declared, because pins extracted on the player's PC never reach the built plugin.
+Until 0.3.29 there was no flag for plain points of interest, and
+Mario Party 3 filed them under `collectiblesOrItems` and Body Harvest under `objectives`
+(2026-12-06). The headings:
 
 1. `## Builds & Asset Extraction`
 2. `## Map`
@@ -756,6 +771,13 @@ the plugin repos) in the same change as the fix. The next game should not have t
   its byte (6 bits in BK's setup files), so refuse larger values. offsetof can't pin a
   bitfield: confirm it by disassembling the accessor (`llvm-objdump -d`) and place it relative
   to a pinned neighbouring field (BK, 2026-12-05).
+- **One save, two bit orders; and a C shift past 31 wraps.** Banjo-Kazooie's jiggies sit at
+  byte `(id - 1) / 8`, bit `id & 7`, but its progress bits at byte `index / 8`, bit `index & 7`:
+  take each array's indexing from its own accessor, and test a bit that only the right one
+  passes. Multi-bit fields in a bit array (`getNBits`) can straddle bytes: test one that does.
+  And `1 << (marker->id + 6)` for a Jinjo is a shift by 96..100, which MIPS `sllv` takes mod 32
+  (C calls it undefined): read the compiled shift with `objdump -dr` before mapping a value to a
+  bit (BK, 2026-12-06).
 - **Exit pins: read the spawn function first.** Some exits never place the player (BK's 0x65),
   some use hard-coded positions (0x80 and up): neither gets a pin. Keep duplicate exit nodes
   with unique ids (a `Map` keeps the last, not the one the game uses). Many exits drop the
@@ -933,7 +955,13 @@ the plugin repos) in the same change as the fix. The next game should not have t
   (pins in maps an earlier release left are reported, and a rebuild replaces them), so run it
   on a real build before a release. Mark spoilers
   `shownByDefault: false`. Renaming an id leaves maps built by earlier releases on the old id
-  until the player rebuilds them (gameslate-n64, 2026-12-06).
+  until the player rebuilds them (gameslate-n64, 2026-12-06). When a category's pin `context`
+  ends with the answer (how a secret opens), set its `cardSentences` (sdk 0.3.28) to the leading
+  sentences the spot card may show; the AI still gets all of it. The core keys on no category
+  id (Doom's `secrets`, 2026-12-06). Emit those leading sentences for every pin, even when the
+  fact behind one is missing: a Doom secret with no pin to place it by dropped its "where"
+  sentence, so a two-sentence card showed how it opens. A sentence ends at `.`, `?` or `!`
+  before a space.
 - **An "exit" node may be where the player arrives, not what sends them on.** Banjo-Kazooie's
   numbered entrance markers are arrival spots; the ways out are separate trigger boxes whose
   destination comes from the warp function table the box's id selects. Read the code that fires
