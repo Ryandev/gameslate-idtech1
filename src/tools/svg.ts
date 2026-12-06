@@ -1,6 +1,6 @@
 /* Automap-style floorplan, styled like the registry's schematic floorplans (dark, cyan walls). */
 import { extent, type FloorplanDrawing, type FloorplanLayer } from '@gameslate/sdk';
-import { sideSector, type Level, type Linedef, type Vertex } from './level.js';
+import { getSector, sideSector, type Level, type Linedef, type Vertex } from './level.js';
 import { edgesToLoops, type Edge } from './sectors.js';
 import { isSecretSector, lineRole, ML_DONTDRAW, ML_SECRET, type KeyColour } from './specials.js';
 
@@ -119,7 +119,7 @@ function floorLayers(level: Level, edges: Edge[][], p: Projection): FloorplanLay
         if (!drawn.has(index)) return;
         const d = loopsPath(edgesToLoops(sectorEdges), p);
         if (!d) return;
-        const target = isSecretSector(level.sectors[index]?.special ?? 0) ? secret : plain;
+        const target = isSecretSector(getSector(level, index).special) ? secret : plain;
         target.push(d);
     });
     return [

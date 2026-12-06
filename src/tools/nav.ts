@@ -92,9 +92,9 @@ function crossing(
     { from, to }: { from: number; to: number },
     moving: Moving,
 ): NavLink['kind'] | null {
-    const a = level.sectors[from];
-    const b = level.sectors[to];
-    if (!a || !b || line.flags & ML_BLOCKING) return null;
+    const a = getSector(level, from);
+    const b = getSector(level, to);
+    if (line.flags & ML_BLOCKING) return null;
     if (moving.doors.has(to) || moving.doors.has(from)) return 'door';
     const rise = b.floor - a.floor;
     if (rise > MAX_STEP) return moving.lifts.has(to) ? 'lift' : null;

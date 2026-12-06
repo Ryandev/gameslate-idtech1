@@ -90,11 +90,11 @@ function doorLook(level: Level, sector: number): { hidden: boolean; secret: bool
         if (!sides.includes(sector)) continue;
         if (line.flags & ML_SECRET) hidden = true;
         const other = sides.find(s => s !== undefined && s !== sector);
-        if (other !== undefined && isSecretSector(level.sectors[other]?.special ?? 0))
+        if (other !== undefined && isSecretSector(getSector(level, other).special))
             secret = true;
     }
     /* Doom often flags the door itself as the secret (a closet behind a fake wall) */
-    if (isSecretSector(level.sectors[sector]?.special ?? 0)) secret = true;
+    if (isSecretSector(getSector(level, sector).special)) secret = true;
     return { hidden, secret: hidden && secret };
 }
 
