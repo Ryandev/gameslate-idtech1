@@ -71,13 +71,25 @@ evaluator in the SDK decides "done", "collected" and "available". Rules:
 - Every condition references ids that exist. `checkCatalogue(pack.catalogue)` checks it, and the
   template's test already calls it.
 - Every poll returns a whole `GameState`: `phase`, `provenance` (`{ source: 'ram', asOf, frame }`),
-  `locationId`, `position` (or `null`), `inventory`, `objectives`, `flags`, `enemies`. Add
+  `locationId`, `position` (or `null`), `objectives`, `flags`, `enemies`. Add `inventory`,
   `counters`, `difficulty` and `variant` as needed. The core validates every state against
   `GameStateSchema` and drops one that fails.
 - **Unknown is not false.** A value you can't read is "untracked", never "missing": leave the
-  counter out of `counters` rather than reporting 0.
+  counter out of `counters` rather than reporting 0, and leave `inventory` out (not `[]`) where
+  the list isn't read: at menus, on a load, before a file is chosen (sdk >= 0.3.35). Then `{ has }`
+  reads unknown and a slot grid shows "Not tracked"; `[]` draws every slot missing. Read
+  `state.inventory` in your own code as possibly absent (`state.inventory?.includes(id)`), and
+  don't turn absent into "holds nothing" there either (sixteen n64 packs sent `[]` at menus until
+  2026-12-06, and twelve that read no item list at all sent it in every state: a pack with no
+  item list leaves the key out everywhere). Pin "left out" in a test
+  with `expect(state).not.toHaveProperty('inventory')`: `toEqual` passes an absent key against
+  `inventory: undefined`, and `toMatchObject({ inventory: undefined })` fails on an absent key, so
+  neither says what you mean. Leaving `inventory` out needs a core on sdk >= 0.3.35,
+  deployed together: an older core rejects the state (its sandbox parses it with
+  `GameStateSchema`), so pin the plugin only in a core that has the change.
 - Give counters a `role` (`health`, `magic`, `armor`, `keys`) so shared UI finds them.
-- Use `format: 'percent'` with a `max` for meters.
+- Use `format: 'percent'` with a `max` for meters. A chip's `{counter:id}` fills it as the card
+  shows it (`25%`, sdk >= 0.3.35), so don't write the raw value or your own `%` around it.
 - Use `format: 'duration'` for times kept in milliseconds (shown as 1'23"456), give an item
   `count` (a counter id) when the player holds several, and set `hideMissing` on a `counters`
   layout whose counters exist only in some modes (Dr. Mario's other bottles). Needs sdk 0.3.13.
@@ -330,6 +342,20 @@ against seven S and six A). Name only the values a screen showed; count the rest
 - **Count only the slots the progress index has reached.** The struct keeps the last game's bytes
   until a new one overwrites them.
 - **Gate on the mode bit the game uses.** For example, `playMode & 4` for Story play.
+
+**A value the HUD draws as a bar (fuel, a boss's health):** the screen still checks it to the
+pixel. Find the HUD's draw call in the decomp for the bar's full mark and width (Body Harvest
+draws `fuel / 20224` of 48 pixels), then count the filled pixels on one row of `screen.png`
+(a short Python or Node script) at several snapshots and compare with `value / full × width`.
+Body Harvest's fuel matched within a pixel at six frames (2026-12-06), and a wrong offset two
+bytes away would not have. Take the full mark from the draw call, not the per-type maximum: the
+bar's scale is what the player sees.
+
+**An item list where the run shows only a few ids:** stream the list (its address and layout
+are proved by one change the HUD shows), name the ids the HUD showed or the code's behaviour
+proves (Body Harvest's id 1 is the item the refuel menu consumes: "Fuel refill"), and number
+the rest ("Weapon 9") until a run shows them; don't take the decomp's guessed names. Body
+Harvest's replay showed two of seventeen (2026-12-06).
 
 **Reading:** read whole blocks (the save struct in one read) where the values sit together.
 Sample with `seqlockSample(readFrameCounter, readPayload)` (from `@gameslate/sdk/plugin`) so a
@@ -1068,8 +1094,9 @@ the plugin repos) in the same change as the fix. The next game should not have t
   gzip members back to back (code, then data); take the one gzip magic inside it as the second
   member and refuse it unless the two trailers' ISIZEs add up to bss − vram. The data then sits at
   vram + the code's size, and the code never needs inflating.
-- **A save item as a mission step is its slot bit, not `has`.** Off a file the inventory is `[]`,
-  so `{ has }` reads "to do" where the truth is unknown; a `{ bit }` on the streamed slot is
+- **A save item as a mission step is its slot bit, or `has` on an inventory left out off a
+  file.** An inventory sent as `[]` off a file makes `{ has }` read "to do" where the truth is
+  unknown; leave `inventory` out there (sdk >= 0.3.35), or use a `{ bit }` on the streamed slot,
   unknown until a file is loaded. And a pin helper must spread its spec into the landmark: a
   `category: spec.category` fails the pin-categories scan, which accepts only a literal or
   `PIN_CATEGORIES.<key>`.
@@ -1086,7 +1113,11 @@ the plugin repos) in the same change as the fix. The next game should not have t
   part of the look: run each one's model where it spawns, turned by its angles (SM64's
   `bhvStaticObject`: the castle's tower, most of Rainbow Ride and the Bowser stages showed the
   fallback grey until it was), and leave out billboards (sprites turned to the camera have no
-  footprint). Find a large drawn triangle's floor by more than its centre: SM64's castle roof is
+  footprint). Solid objects too, at their collision's pose, with models the shared and global
+  scripts load as well as the level's; in an object's model, leave out the cases a switch picks
+  by the object's state and its animated parts, and draw only the render range holding distance
+  0. Within a height band, draw colours by height, not palette order: SM64's new object colours
+  reordered the palette and buried the tower's stone ledges under the roof's red. Find a large drawn triangle's floor by more than its centre: SM64's castle roof is
   two triangles whose centres lie under the tower. When a floor looks wrong, first read its fill:
   the fallback's shades mean no colour was found, anything else a colour found and shaded. Render
   before and after to the scratchpad and look (SM64, 2026-12-06).
@@ -1117,8 +1148,8 @@ the plugin repos) in the same change as the fix. The next game should not have t
   way that function reads it, cite the line, and don't test the formula against itself.
 - **Find a packed segment's data member by its one gzip magic, then prove the split** with the
   members' ISIZE sum against the segment's size (DK64's global data).
-- **A save item as a mission step is its slot bit, not `has`.** Off a file the inventory is `[]`,
-  so `has` reads "not done"; a `{ bit }` on the streamed slot reads unknown.
+- **Off a file, leave `inventory` out** rather than `[]`, or `has` reads "not done" where the
+  truth is unknown (sdk >= 0.3.35).
 - **A pin helper spreads its spec** (`...spec`), never `category: spec.category` by hand, or the
   pin-categories scan can't see the category (gameslate-n64, 2026-12-06).
 - **Labels from the same ROM as the maps want a lazy cache per table.** SM64's `star-names` asset
@@ -1339,8 +1370,9 @@ the plugin repos) in the same change as the fix. The next game should not have t
   at 1 and keeps the last file after Save & Quit, so file select showed file 1's stars as fact.
   Leave save-derived flags and counters out until a file is entered (an absent flag reads as
   untracked), and keep them where a file is known (in play, the ending), loads and cutscenes
-  included: a slot grid fed by `inventory` has no "not tracked" state, so gating items on "the
-  player is placed" empties it on every map load (DK64 review, 2026-12-05).
+  included: gating items on "the player is placed" empties a slot grid on every map load (DK64
+  review, 2026-12-05); where the list can't be read, leave `inventory` out so the grid shows "Not
+  tracked" (sdk >= 0.3.35).
 - **The game mode can be a function pointer:** when the decomp keeps the current mode in a
   file-static the symbol maps don't list, read the mode table instead (Paper Mario:
   `gMainGameMode[0].step` equals a `state_step_*` symbol).
