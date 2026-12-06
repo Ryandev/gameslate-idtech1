@@ -244,3 +244,14 @@ describe('levelToLocation on a map with more vertices than a call takes argument
         expect(layer?.landmarks.find(l => l.id === 'calib_0')?.world).toEqual([-SPAN / 2, 0, 256]);
     });
 });
+
+describe('levelToLocation on a map with no vertices', () => {
+    it('throws naming the map, before any fold over its vertices', () => {
+        const [map] = findMaps(readWad(buildWad(squareRoomLumps([])), 'test'));
+        if (!map) throw new Error('no map');
+        const level = { ...readLevel(map), vertices: [] };
+        expect(() => levelToLocation(level, { id: 'test.empty' })).toThrow(
+            'MAP01: map has no vertices',
+        );
+    });
+});

@@ -20,3 +20,16 @@ describe('doomAssetExtractor on WADs picked one by one', () => {
         expect(assets.map(a => a.id)).toContain('room.map01');
     });
 });
+
+describe('doomAssetExtractor with only the files the core adds', () => {
+    it('finds no campaign', () => {
+        const inputs = [
+            inputOf('registry/manifest.json', new TextEncoder().encode('{}')),
+            inputOf('downloads/x', new Uint8Array([1, 2, 3])),
+        ];
+        expect(doomAssetExtractor().listAssets(inputs, 'files')).toEqual({
+            assets: [],
+            notes: ['no known Doom campaign in these files'],
+        });
+    });
+});
