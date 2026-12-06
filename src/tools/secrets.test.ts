@@ -101,3 +101,24 @@ describe('describeSecret through a door', () => {
         expect(text).toContain(sentence);
     });
 });
+
+describe("a secret's card", () => {
+    /* the core's spot card splits like this and shows catalogue.ts's `cardSentences` (2) of them */
+    const cardOf = (text: string) => text.split(/(?<=[.?!])\s+/).slice(0, 2).join(' ');
+
+    it('says which secret and where, not how it opens, even with no pin nearby', () => {
+        const HIDDEN_DOOR = { flags: 0x4 | 0x20, special: 1 }; /* two-sided, ML_SECRET, manual door */
+        const lumps = twoRoomsLumps({ floor: 0 }, HIDDEN_DOOR);
+        const [map] = findMaps(readWad(buildWad(lumps), 'test'));
+        if (!map) throw new Error('no map');
+        const text = describeSecret(
+            readLevel(map),
+            { sector: 1, ordinal: 1, total: 1, point: { x: 192, y: 64 } },
+            [],
+        );
+        expect(text).toContain('Through a hidden door');
+        expect(cardOf(text)).toBe(
+            'Secret 1 of 1 on this map (sector 1). No notable pin outside it to place it by; its marker shows where.',
+        );
+    });
+});

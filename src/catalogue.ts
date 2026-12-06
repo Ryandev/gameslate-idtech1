@@ -104,7 +104,15 @@ export const catalogue: Catalogue = {
     chips: CHIPS,
     /* Map pin categories (tools/pins.ts tags each pickup); the small stuff starts hidden. */
     pinCategories: [
-        { id: 'secrets', label: 'Secrets', shownByDefault: true, icon: 'secret' },
+        /* a secret's card says which one and where (describeSecret's first two sentences); how it
+         * opens waits for the player to ask */
+        {
+            id: 'secrets',
+            label: 'Secrets',
+            shownByDefault: true,
+            icon: 'secret',
+            cardSentences: 2,
+        },
         { id: 'doors', label: 'Doors', shownByDefault: true, icon: 'door' },
         { id: 'switches', label: 'Switches', shownByDefault: true, icon: 'switch' },
         { id: 'keys', label: 'Keys', shownByDefault: true, icon: 'key' },

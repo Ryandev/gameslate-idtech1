@@ -20,6 +20,12 @@ describe('doom pack', () => {
         expect(checkCatalogue(pack.catalogue)).toEqual([]);
     });
 
+    /* describeSecret says which secret and where, then how it opens: the card stops before that. */
+    it("cuts a secret's card to which secret and where", () => {
+        const secrets = pack.catalogue.pinCategories?.find(c => c.id === 'secrets');
+        expect(secrets?.cardSentences).toBe(2);
+    });
+
     /* The core finds health and armor by role (AI chips); Doom shows them as its HUD does. */
     it('declares health and armor by role, as HUD percents', () => {
         const s = state({ health: 150, armor: 50 });

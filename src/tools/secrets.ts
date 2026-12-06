@@ -163,6 +163,9 @@ function heightSentence(c: SecretCtx): string | undefined {
     return undefined;
 }
 
+/* where, when the map has no notable pin outside the secret to place it by */
+const NO_ANCHOR = 'No notable pin outside it to place it by; its marker shows where.';
+
 /** The sentences for one secret: which one, where, its height, how it opens. */
 export function describeSecret(
     level: Level,
@@ -174,7 +177,9 @@ export function describeSecret(
     const access = [...doorsInto(c), ...remoteTriggers(c), ...teleportersInto(c)].slice(0, 3);
     return [
         `Secret ${secret.ordinal} of ${secret.total} on this map (sector ${secret.sector}).`,
-        where ? `It's ${where}.` : undefined,
+        /* always a second sentence: the pack's `secrets` category cuts the card after two, and
+         * what follows says how it opens */
+        where ? `It's ${where}.` : NO_ANCHOR,
         heightSentence(c),
         ...access,
     ]
