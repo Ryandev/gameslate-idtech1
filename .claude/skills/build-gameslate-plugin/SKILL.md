@@ -337,6 +337,28 @@ frames and what the screen showed.
   `bizhawk.png` and say so in the README.
 - `--watch` also snapshots the movie's end, so a watched run plays the whole movie. Snapshot
   folders are zero-padded (`024000/`).
+- **Read the HUD before trusting a Limitations line.** LoD's README said the run "never changed"
+  items or the sub-weapon; a contact sheet of every snapshot's HUD corner (crop with PIL, tile
+  45 to a page) showed the sub-weapon box filling and its digit climbing 1, 2, 3, and a diff of
+  the GameShark item table showed three counts moving (2026-12-06).
+- **Name an item from its own text box a little after the count moves, and from its use.** Pickup
+  messages queue: at the frame a count rises the box may still show the previous pickup (LoD's
+  Moon card rose at 23691 under "Sun card"). Snapshot 50-100 frames after each rise. A use is
+  better evidence still: the frame a count falls is often the pause menu with the item's picture
+  selected and the clock printed, and the effect settles which item is which (each Moon card put
+  the clock at 18:00, each Sun card at 6:00).
+- **Watch only the bytes you mean.** A `--watch` word that also holds a busy byte (LoD's jewel
+  count beside the item table) snapshots every pickup, writing 10 MB a time through `/mnt/c`.
+  Choose words that hold only the bytes under test.
+- **A watched run outlives its CLI.** Under load the CLI can die (`EIO` on `/mnt/c`, or WSL
+  interop's `UtilAcceptVsock: accept4 failed 110`) while BizHawk keeps playing and writing
+  `<frame>.png/.rdram/.state` into `%LOCALAPPDATA%\GameSlate\runs\<id>\`. The snapshots and
+  `log.txt` there are good: copy what you need, then stop that BizHawk by the PID the CLI printed.
+- **A cheat list's meaning needs the screen too.** LoD's "status bits" byte read 0x10 for a
+  stretch while the HUD showed a normal status; don't ship a value as the list names it.
+- **One character played means no character byte.** A value constant from boot to the end can't
+  be told from thousands of other constant bytes; leave the character unread until a run plays
+  another one.
 
 **Naming a struct the decomp leaves `unkNN`:** when the address is known but the fields aren't
 (Mario Party 3's `GwStory`), print the struct's bytes at every snapshot of a TAS that plays that
@@ -708,8 +730,9 @@ yarn run check
 
 That's the typecheck, the tests, the build, then `validate dist/<id>`, which checks the built
 plugin exactly as the core will before running it. Then bump `version` in `package.json` and
-`plugin/manifest.json`, commit them with `yarn check-and-commit`, and push a `vX.Y.Z` tag. `.github/workflows/release.yml` runs
-`yarn build --release release`, which writes three files beside each other and uploads them:
+`plugin/manifest.json`, commit them with `yarn check-and-commit`, and push a `vX.Y.Z` tag.
+`.github/workflows/release.yml` runs `yarn build --release release`, which writes three files
+beside each other and uploads them:
 
 - `<id>-X.Y.Z.zip`: the built plugin under `<id>/`, made by the build itself, so its hash is known;
 - `<id>-X.Y.Z.zip.sha256`;
@@ -1749,6 +1772,68 @@ the plugin repos) in the same change as the fix. The next game should not have t
   stages' scripted explosions, as Hand Grenades. Offsets the probe gives for a struct that
   `inherits` another are short by the parent's size (clang drops the member): add it, and check
   the result in the compiled code (gameslate-n64, 2026-12-06).
+- **"Missing ground" may be a second model, not a new format.** Bomberman Hero's maps 0E and 12
+  drew 36 and 156 triangles, and their undrawn data was taken for a height grid; the map's file
+  entry had three more words (+0x14, +0x18, +0x1C), each the offset of a whole model in the file
+  (0xFFFFFFFF for none), and the second held the ground the replay stands on. Before decoding
+  data you can't place, dump every word of the record that points at it, and test each against
+  the replay: a floor exactly under a standing player's height is proof. Check every word on every
+  map against the ROM in a gated test: one entry (0B) repeats another map's offset into its own
+  texture data, so list such strays by map with the word they hold, and throw when the slot holds
+  anything else or another map has one (gameslate-n64, 2026-12-06).
+- **A start-up guard decides from the bytes it needs first, and reads nothing else.** Bomberman
+  Hero's start-up screens are told by the health bar's length 0, but the first cut read the map
+  index and its record pointer before looking at the bar, so a boot frame whose pointer wasn't set
+  yet threw instead of reporting the title. Read the deciding bytes, return the start-up state,
+  and only then read the pointers. Cross-check the start-up state against every value the
+  power-on frames show cleared (HUD counts, score) and throw on any other, a test row each, so a
+  cleared bar on a wrong address can't pass as the title; test the poll on synthetic memory with
+  the pointers 0 (gameslate-n64, 2026-12-07).
+- **Find a progress table through the code that saves it, and take its meaning from the code
+  that reads it.** Bomberman Hero has no decomp; capstone over a snapshot's `rdram.bin` (the code
+  is in RAM: search for `lui`/`addiu` pairs that form the address, then disassemble around them)
+  found the save slot's packer, the per-stage table it packs (0x80134808) and the stage-select
+  check that reads 0 as locked, 6 as open and every other value as cleared. Value-watching alone
+  had a stage read 1 mid-stage and looked like a bug; the reader says the game counts it cleared.
+  Read the same code for the table's stride (planet × 21 + area × 7) and for the game's own list
+  of which slots exist (an area table of stage counts), and commit that list as ids with a ROM
+  check (gameslate-n64, 2026-12-06).
+- **An object type usually indexes a descriptor table: read it before guessing types.** Bomberman
+  Hero's objects carry a u16 type (+0xE4) that the code multiplies into a 0x60-byte descriptor
+  table in static data; the descriptors share a shape by kind (pickups alike, doors and plates
+  alike), which narrows "enemy or item" to a few fields to confirm. The descriptors hold developer
+  name strings: use them to read your own notes, never commit them (game text).
+- **Tie a spawned thing to a save bit by tracing the scripts that spawn it.** Conker's cash
+  records are all `removed` at load: a task's script brings each out (`start`, by unique id), and
+  a done task never runs again, so "the task's bit is set" is "this wad is taken for good". An
+  abstract interpreter over the task scripts (values a number or unknown, both ways of an unknown
+  branch, a visit cap per instruction) finds which task names which record, without running
+  the game. Answer the queries the scripts branch on where you know the answer: a level query
+  answered "unknown" tied the bees' task to cash in three levels it never runs in; answered with
+  the level, it tied it to none. Check the table against the ROM in a gated test, commit only the
+  ids (gameslate-n64, 2026-12-06).
+- **A done bit proves a pickup only where the task pays and sets its own bit.** Conker's barn and
+  lava-race tasks bring cash out but pay nothing, so their bits can be set with the wad still lying
+  there: require the score command and the set-done in the task's running entries before reading
+  the bit as "taken" (review, 2026-12-06). In the interpreter itself:
+  - model the stack exactly as the VM does: Conker's interpreter never pops a builtin's pushes
+    (`ret` resets sp), so a tracer that left them pushed drifted sp each loop and never merged
+    (out of memory);
+  - put the return pcs in the merge key, or two call sites of one function join and lose where
+    to return;
+  - report each entry a path of which was cut (a step cap, an unknown jump), and let the readers
+    refuse a cut entry rather than read a partial run as the whole.
+- **A done task's DONE entry runs at every level load, on a fresh state.** Conker's
+  `script_getTask` loads a done task without START, and `script_runTasks` runs only its DONE entry,
+  on a zeroed BSS. So what DONE turns on (water, doors) is the level's lasting state once the task
+  is done, and it's the DONE run on a zeroed BSS, not the one that follows RUN, that tells you.
+  Trust only what DONE does on every path (no branch on an unknown value before it), and draw the
+  thing where that entry puts it (gameslate-n64, 2026-12-06).
+- **A `pgrep -f` wait loop matches itself.** `until ! pgrep -f mutate.py; do sleep 3; done` has
+  "mutate.py" in its own command line, so it never ends, and a watchdog gated on the same pgrep
+  ("kill any vitest older than 60 s while mutate.py runs") went on killing every agent's
+  `yarn check` for 17 hours. Wait on the PID you started (`wait $pid`, or `kill -0 $pid` in the
+  loop), and stop a watchdog when its job ends (gameslate-n64, 2026-12-06).
 - **Placed objects may sit in a slot the game can name.** SSSV spawns a level's n-th placed
   object into `objects[MAX_OBJECTS - n]` of a pool reset at load (the game's own lookup relies on
   it), so "is placement n still out" is one slot read, with no record of its own. Check the slot
