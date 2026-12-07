@@ -27,8 +27,11 @@ Decide before writing code, and write the decision in the README.
 yarn dlx -p @gameslate/sdk gameslate-plugin init my-plugin --id my-plugin --name "My Plugin"
 ```
 
-Then `yarn install && yarn check`. `check` runs the typecheck, the tests, the build and
-`validate`, and it's what CI runs. You get:
+Then `yarn install && yarn run check`. `check` runs the typecheck, the tests, the build and
+`validate`, and it's what CI runs. Commit only through
+`yarn check-and-commit -m "type(scope): description" <path>...`, which runs the check and commits
+just those paths only when it exits 0: a commit chained with `;` after a check killed with 129
+went in anyway (gameslate-n64, 2026-12-06). You get:
 
 - `plugin/manifest.json`: the plugin's id, name, version, `sdkApi`, and `games[]`;
 - `plugin/live.ts`: the plugin module, with its packs and memory sources. Put the decoder in
@@ -43,6 +46,8 @@ Then `yarn install && yarn check`. `check` runs the typecheck, the tests, the bu
 - Tests sit beside the code they test (`plugin/<game-id>/source.ts` → `source.test.ts`), never in
   a separate `test/` folder. The bundle takes only what `live.ts` and `assets.ts` import, so tests
   and test helpers in `plugin/` never ship.
+- `tools/check-and-commit.mjs` (the `check-and-commit` script) and its test,
+  `plugin/check-and-commit.test.ts`: copies of the core's, kept as they are;
 - CI, and `.claude/skills/`: this skill and `verify-gameslate-plugin`.
 
 Each manifest game has:
@@ -356,6 +361,18 @@ are proved by one change the HUD shows), name the ids the HUD showed or the code
 proves (Body Harvest's id 1 is the item the refuel menu consumes: "Fuel refill"), and number
 the rest ("Weapon 9") until a run shows them; don't take the decomp's guessed names. Body
 Harvest's replay showed two of seventeen (2026-12-06).
+
+Before numbering, look for the screen where the game names its own items: a pause menu's items
+page names the selected id from a string table. Find that code (it matches the ROM, so which entry
+each id takes is a fact), read every name from the ROM at its entry in a ROM-gated test, and commit
+the names (item names are fine). Watch the lookup's bounds: Body Harvest's page indexes a
+six-entry pointer table by ids 13 to 17, running into the French and German forms of another
+string, so those ids have no name to take and stay numbered. A ROM-gated test must compare values
+the ROM decides (dereference the pointers and check the strings), not two expressions of the same
+address. An id whose name depends on the level (Body Harvest's 10: Tri-Spinner, Starburst,
+Lightning Gun, Disruptor, none on the Comet) keeps one item with a generic label ("Alien weapon"):
+one item per level would leave grid cells that never fill and a count over cells that can't be
+held. Give the AI the level's name in `describeState` (2026-12-06).
 
 **Reading:** read whole blocks (the save struct in one read) where the values sit together.
 Sample with `seqlockSample(readFrameCounter, readPayload)` (from `@gameslate/sdk/plugin`) so a
@@ -686,12 +703,12 @@ It cross-checks every per-game `README.md` against the built `GamePack`, `suppor
 ## 8. Release
 
 ```sh
-yarn check
+yarn run check
 ```
 
 That's the typecheck, the tests, the build, then `validate dist/<id>`, which checks the built
 plugin exactly as the core will before running it. Then bump `version` in `package.json` and
-`plugin/manifest.json`, and push a `vX.Y.Z` tag. `.github/workflows/release.yml` runs
+`plugin/manifest.json`, commit them with `yarn check-and-commit`, and push a `vX.Y.Z` tag. `.github/workflows/release.yml` runs
 `yarn build --release release`, which writes three files beside each other and uploads them:
 
 - `<id>-X.Y.Z.zip`: the built plugin under `<id>/`, made by the build itself, so its hash is known;
@@ -1158,6 +1175,17 @@ the plugin repos) in the same change as the fix. The next game should not have t
 - **A ROM table's length comes from its declared size,** not the gap to the next symbol; check the
   gap is rows × stride exactly. And give hubs one meaning everywhere: DK64's lobbies are DK Isles
   for the save grid, so the chips must say so too.
+- **An item "a script hands out" is usually in the ROM's data, not only in code.** DK64's 12
+  "unpinnable" golden bananas, 10 crowns and 8 keys came from the model scripts (asset table 0xA:
+  an arena pad's map exit, a key's `SAVE_FLAG_SET`), the camera paths (table 8: a command point
+  that spawns the present actor with a reward index) and a few code anchors (a goal node, a boss on
+  its boss map), each placement read from the ROM. Census which flags the save counts that no pin
+  holds, then follow each flag's writer before calling it unpinnable (gameslate-n64, 2026-12-06).
+- **Read a script format's records the way the game's loader does.** Count only what it counts
+  (DK64's `csScriptLoad` stops at its model count; one map has 28 bytes past it), give an unknown
+  record type the loader's default (camera points with no case carry nothing but keep their
+  index), and check per node what an earlier command switches (a camera path started after
+  `CAM_GLOBAL_PATHS_SET` is a global path, not the map's).
 - **An "exit" node may be where the player arrives, not what sends them on.** Banjo-Kazooie's
   numbered entrance markers are arrival spots; the ways out are separate trigger boxes whose
   destination comes from the warp function table the box's id selects. Read the code that fires
@@ -1653,6 +1681,18 @@ the plugin repos) in the same change as the fix. The next game should not have t
   a `hiddenWhen` reads unknown and the pin shows. Build an expected bitset in a test from a list
   of bits, not from `toString(2)`: that string puts the highest bit first, and a README
   misnumbered two bits this way (gameslate-n64, 2026-12-06).
+- **A per-level mission word makes a per-level Missions panel.** Give each level's missions
+  their own ids (`greece.mission-4`), `section` the level's name, `done` the completion bit, and
+  `availableWhen: { all: [{ at: level }, { any: [active bit, completed bit] }] }`: the words are the
+  current level's alone, so `at` keeps other levels' missions off the list (their bits are another
+  level's missions), and a mission not yet started stays hidden instead of reading Active. The
+  panel has no failed state: a failed mission drops out (its active bit clears), so tell the AI
+  in `describeState`. Count each level's missions from the ROM's stream into one committed table
+  that a ROM-gated census checks, and bound the AI's bit reader by it: Body Harvest's level end sets
+  all 32 completion bits. Before planning a `labels` asset, check the game has titles at all: Body
+  Harvest's US mission streams hold no text but three slots of the game's empty-description
+  placeholder (a slot starting 0x6E), so its
+  missions stay "Mission N", with a gated test that finds no text (2026-12-06).
 - **Find when a save bit is written before you document a "saved at stage end" gap.** Kirby 64's
   README said a shard showed only once the stage saved on exit; the pickup routine calls the save
   helper (`func_800B9CB4`) at once, so the bits are live mid-visit. When the decomp leaves the
@@ -1709,3 +1749,17 @@ the plugin repos) in the same change as the fix. The next game should not have t
   stages' scripted explosions, as Hand Grenades. Offsets the probe gives for a struct that
   `inherits` another are short by the parent's size (clang drops the member): add it, and check
   the result in the compiled code (gameslate-n64, 2026-12-06).
+- **Placed objects may sit in a slot the game can name.** SSSV spawns a level's n-th placed
+  object into `objects[MAX_OBJECTS - n]` of a pool reset at load (the game's own lookup relies on
+  it), so "is placement n still out" is one slot read, with no record of its own. Check the slot
+  still holds that placement before trusting it: a freed slot is reused by script spawns. Stream a
+  fingerprint of the slot's start position (1..255, 0 for empty) per placement, and let the pin
+  test equality with its own fingerprint, built from `bit` conditions (each set bit, plus `not`
+  of the clear ones) (gameslate-n64, 2026-12-06).
+- **A camera that follows an object, not the player, marks a scripted level.** SSSV's camera
+  follows the player (`followType` 1) everywhere but Evo's Escape, where it follows a rig object
+  and the script drives the animals from the controller: no variable names the animal steered,
+  so its position is a blocker, not a search (gameslate-n64, 2026-12-06).
+- **A decomp's maximum beats a cheat tool's.** ScriptHawk gave SSSV's energy maximum as 0x82; the
+  decomp sets 0x7F for every species and clamps to it. Read the setter before committing a max
+  (gameslate-n64, 2026-12-06).

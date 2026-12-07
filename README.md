@@ -40,7 +40,8 @@ src/               the Doom pack, decoder, offsets and source; src/tools/ the WA
 
 ```bash
 yarn install
-yarn check     # typecheck, tests, build the plugin into dist/idtech1
+yarn run check # typecheck, tests, build the plugin into dist/idtech1
+yarn check-and-commit -m "type(scope): description" <path>...   # the check, then a commit of only those paths, on exit 0
 yarn golden    # downloads Freedoom 0.13.0 (BSD, pinned by sha256) and checks every map output
 ```
 

@@ -12,6 +12,7 @@
     "build": "gameslate-plugin build plugin --out dist/idtech1 --tested-with 2.3.0",
     "golden": "FREEDOOM2_WAD=$(node scripts/fetch-freedoom.mjs) vitest run src/tools/freedoom.golden.test.ts",
     "check": "yarn typecheck && yarn test && yarn build && yarn validate && yarn support",
+    "check-and-commit": "node tools/check-and-commit.mjs",
     "golden:update": "UPDATE_GOLDEN=1 FREEDOOM2_WAD=$(node scripts/fetch-freedoom.mjs) vitest run src/tools/freedoom.golden.test.ts",
     "validate": "gameslate-plugin validate dist/idtech1 --core-version 2.3.0",
     "support": "gameslate-plugin support src --built dist/idtech1"
