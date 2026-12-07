@@ -1368,6 +1368,10 @@ the plugin repos) in the same change as the fix. The next game should not have t
   checks the game itself makes before it saves or counts (`save_file.c` skips both).
   Donkey Kong 64's demo runs under `GAME_MODE_PLAY` on real maps with a real kong actor; only
   `gMenuCurrentMode == MENU_MODE_DEMO` marks it, and the live run caught it reading `in_stage`.
+  Reading as the title covers `locationId` and `difficulty` too: `locationId` is required, so
+  give the title a place id of its own (`title`, one that can't name a level), drop the demo's
+  skill, and give any chip with no `when` a `{ not: { at: 'title' } }` so it doesn't ask about
+  "the exit of title" (Doom, gameslate-idtech1, 2026-12-07).
   When the enum lives in a `.c` file the header probe can't reach, name the value in the source
   with that citation.
 - **A map loads over several frames: find the game's "hold the screen" test.** Donkey Kong 64 sets

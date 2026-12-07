@@ -1,5 +1,5 @@
 import type { GamePhase, GameState } from '@gameslate/sdk';
-import { campaignMapId } from './campaigns.js';
+import { campaignMapId, TITLE_LOCATION_ID } from './campaigns.js';
 import { itemFlags, liveEnemies, presentItems, type RawThing } from './things.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
@@ -180,8 +180,9 @@ export function decodeDoomSnapshot(raw: DoomRawSnapshot): GameState {
     return {
         phase,
         provenance: { source: 'ram', asOf: raw.timestamp, frame: raw.levelTimeTics },
-        locationId: mapIdFor(raw),
-        ...(skill ? { difficulty: skill } : {}),
+        /* the demo's map and skill are not the player's: the title is a place of its own */
+        locationId: isDemo ? TITLE_LOCATION_ID : mapIdFor(raw),
+        ...(skill && !isDemo ? { difficulty: skill } : {}),
         position:
             m && !isDemo
                 ? {

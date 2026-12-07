@@ -49,6 +49,12 @@ export function wadsFromCommandLine(args: readonly string[]): string[] {
 export const mapNameOf = (locationId: string): string =>
     (locationId.split('.').pop() ?? locationId).toUpperCase();
 
+/*
+ * The location on the title screen and its attract demos: the level playing there is a demo's, not
+ * the player's. A map id always has a campaign and a dot, so this can't name a map.
+ */
+export const TITLE_LOCATION_ID = 'title';
+
 /** A map's id within its campaign: `doom.e1m1`, `plutonia.map01`. */
 export const campaignMapId = (campaign: string, mapName: string): string =>
     `${campaign}.${mapName.toLowerCase()}`;

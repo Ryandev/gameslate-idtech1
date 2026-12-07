@@ -81,6 +81,27 @@ describe('the title screen demo', () => {
         },
     );
 
+    /* Regression: the title's locationId and difficulty were the attract demo's map and skill */
+    it.each([{ demoPlayback: 1 }, { gamestate: O.gamestate.demoscreen }])(
+        '%o is at the title, with no difficulty, not in the demo\'s map',
+        over => {
+            const s = decodeDoomSnapshot(raw({ ...over, episode: 1, map: 5, skill: 2 }));
+            expect(s.locationId).toBe('title');
+            expect(s).not.toHaveProperty('difficulty');
+            expect(pack.ui?.statusStrip?.(s)).toBeNull();
+        },
+    );
+
+    it('offers no "Where is the exit?" chip on the title', () => {
+        const chipIds = (r: DoomRawSnapshot) => {
+            const state = decodeDoomSnapshot(r);
+            const ctx = createEvaluationContext(pack.catalogue, state);
+            return getActiveChips(pack.catalogue, state, { location: 'E1M5' }, ctx).map(c => c.id);
+        };
+        expect(chipIds(raw({ demoPlayback: 1 }))).toEqual([]);
+        expect(chipIds(raw())).toContain('find_exit');
+    });
+
     it('reads the same snapshot as the player when no demo plays', () => {
         const s = decodeDoomSnapshot(raw());
         expect(s.counters).toMatchObject({ health: 87, armor: 50, shells: 12, kills: 10 });

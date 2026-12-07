@@ -1,4 +1,5 @@
 import type { Catalogue, CatalogueChip, CatalogueCounter, CatalogueItem } from '@gameslate/sdk';
+import { TITLE_LOCATION_ID } from './campaigns.js';
 import { EMPTY_CATALOGUE } from './empty-catalogue.js';
 
 /*
@@ -70,6 +71,7 @@ const CHIPS: CatalogueChip[] = [
         id: 'find_exit',
         label: 'Where is the exit?',
         prompt: 'Where is the exit of {location}, and what do I need to reach it?',
+        when: { not: { at: TITLE_LOCATION_ID } },
     },
     ...KEY_CHIPS,
 ];
