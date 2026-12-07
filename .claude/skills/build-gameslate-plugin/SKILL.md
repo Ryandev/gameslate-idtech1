@@ -98,6 +98,13 @@ evaluator in the SDK decides "done", "collected" and "available". Rules:
 - Use `format: 'duration'` for times kept in milliseconds (shown as 1'23"456), give an item
   `count` (a counter id) when the player holds several, and set `hideMissing` on a `counters`
   layout whose counters exist only in some modes (Dr. Mario's other bottles). Needs sdk 0.3.13.
+- The Inventory panel's top row of key and token counts is the catalogue's `counterRow` (sdk
+  0.3.36): `count` cells name a counter, `held` cells a condition (a boss key's flag). Nothing
+  shows there unless the pack declares it.
+- An objective a held item completes goes in the registry objective's `completedByItems` (or a
+  flag's in `completedByFlags`), not in the decoder's `objectives`: the sdk then reads it as
+  unknown while the inventory is unread (the title), and not at all in a shuffled variant.
+  Report in `objectives` only what the game itself records.
 
 **What to put in a pack** (Mario Kart 64 and Star Fox 64 in gameslate-n64 are worked examples):
 
@@ -392,9 +399,20 @@ six-entry pointer table by ids 13 to 17, running into the French and German form
 string, so those ids have no name to take and stay numbered. A ROM-gated test must compare values
 the ROM decides (dereference the pointers and check the strings), not two expressions of the same
 address. An id whose name depends on the level (Body Harvest's 10: Tri-Spinner, Starburst,
-Lightning Gun, Disruptor, none on the Comet) keeps one item with a generic label ("Alien weapon"):
-one item per level would leave grid cells that never fill and a count over cells that can't be
-held. Give the AI the level's name in `describeState` (2026-12-06).
+Lightning Gun, Disruptor, none on the Comet) was one item with a generic label ("Alien weapon"),
+since one plain slot per level left grid cells that never fill and a count over cells that can't
+be held. Since sdk 0.3.37 give each name its own item and a per-level slot,
+`{ id, when: { at: level } }`: a slot whose `when` is unmet isn't drawn and isn't counted, an
+unknown one is drawn not tracked and left out of the count ("1/1 · 1 not tracked"), and a grid
+with no slot left (the Comet, when the weapon has a grid of its own) is left out. An item on
+several levels takes one slot, `when: { any: [{ at: a }, { at: b }] }`: the contract refuses an
+item twice in one grid. Such a plugin requires `@gameslate/sdk` ^0.3.37, since an older core
+rejects all its packs. Give the AI the level's name in `describeState` too (2026-12-06). The
+decoder then streams the per-level id (`carried_10_greece`), so the grid's cell fills. A level the
+name table has nothing for keeps the plain id with a cell of its own (`when: { at: 'comet' }`), not
+no cell: an inventory kept in save data (Body Harvest's `weaponSlots`) may carry the weapon into
+it. Test the grid per level with the sdk's `layoutSlotViews` (which cells each level draws), not
+just the slot list (gameslate-n64, 2026-12-07).
 
 **Reading:** read whole blocks (the save struct in one read) where the values sit together.
 Sample with `seqlockSample(readFrameCounter, readPayload)` (from `@gameslate/sdk/plugin`) so a
@@ -1094,7 +1112,11 @@ the plugin repos) in the same change as the fix. The next game should not have t
   until the player rebuilds them (gameslate-n64, 2026-12-06). When a category's pin `context`
   ends with the answer (how a secret opens), set its `cardSentences` (sdk 0.3.28) to the leading
   sentences the spot card may show; the AI still gets all of it. The core keys on no category
-  id (Doom's `secrets`, 2026-12-06). Emit those leading sentences for every pin, even when the
+  id (Doom's `secrets`, 2026-12-06). A category's `icon` is one of the sdk's `PIN_GLYPHS` (sdk
+  0.3.36), the glyphs the web draws; the schema refuses any other. A glyph that isn't there
+  (Conker wanted `flag`) is a core release first, sdk and web together; only then may a plugin
+  name it, depending on that sdk version, because an older core rejects every pack of a plugin
+  whose catalogue names a glyph it doesn't know. Emit those leading sentences for every pin, even when the
   fact behind one is missing: a Doom secret with no pin to place it by dropped its "where"
   sentence, so a two-sentence card showed how it opens. A sentence ends at `.`, `?` or `!`
   before a space.
@@ -1368,12 +1390,17 @@ the plugin repos) in the same change as the fix. The next game should not have t
   checks the game itself makes before it saves or counts (`save_file.c` skips both).
   Donkey Kong 64's demo runs under `GAME_MODE_PLAY` on real maps with a real kong actor; only
   `gMenuCurrentMode == MENU_MODE_DEMO` marks it, and the live run caught it reading `in_stage`.
+  When the enum lives in a `.c` file the header probe can't reach, name the value in the source
+  with that citation.
   Reading as the title covers `locationId` and `difficulty` too: `locationId` is required, so
   give the title a place id of its own (`title`, one that can't name a level), drop the demo's
   skill, and give any chip with no `when` a `{ not: { at: 'title' } }` so it doesn't ask about
   "the exit of title" (Doom, gameslate-idtech1, 2026-12-07).
-  When the enum lives in a `.c` file the header probe can't reach, name the value in the source
-  with that citation.
+  Reading as the title covers `difficulty` and `variant` too: a quest id, clock or save type read
+  from a save context that isn't the player's file is the demo's, so leave both fields out there
+  (an absent one evaluates unknown), and make the views that take a day or phase from them (a
+  timeline, `describeState`) skip it rather than default to day 1 (SoH's quest id, 2S2H's clock,
+  2026-12-07).
 - **A map loads over several frames: find the game's "hold the screen" test.** Donkey Kong 64 sets
   the new map, then spends 30 or more frames loading behind a black screen with the player at a
   placeholder (700, 0, 70) and the game mode already back to play. Only the main loop's own test,
@@ -1493,6 +1520,13 @@ the plugin repos) in the same change as the fix. The next game should not have t
   a loop. Treat a broken link as a race: walk again once from the head, and throw only if the
   second walk breaks too. Test both with a memory whose link is broken on the first walk only,
   and on both.
+- **A walk cap is a broken list, not the list.** A circular list that hasn't come back to its
+  head by the cap (or links to null, or loops past the head) is unread: return unknown and log
+  why with `GameMemory.log`, never the items walked so far. Read the cap live from the count the
+  game allocates the nodes by (Perfect Dark's `player->equipmaxitems`, `invInit`, offset probed
+  with `offsetof`) rather than a literal, refuse a count the game can't set, walk a broken list
+  once more before giving up (the previous pitfall), and test a full list that closes on the
+  cap's last item beside one item longer (gameslate-perfectdark, 2026-12-07).
 - **Draw a map with the game's own spoiler rules.** Doom 64's automap draws a line flagged
   `ML_HIDEAUTOMAPTRIGGER` as the wall or step it is built as: colouring it by its special put
   the hidden secret exit on the map in purple. Before giving a line or pin a colour from what it
@@ -1712,11 +1746,14 @@ the plugin repos) in the same change as the fix. The next game should not have t
   their own ids (`greece.mission-4`), `section` the level's name, `done` the completion bit, and
   `availableWhen: { all: [{ at: level }, { any: [active bit, completed bit] }] }`: the words are the
   current level's alone, so `at` keeps other levels' missions off the list (their bits are another
-  level's missions), and a mission not yet started stays hidden instead of reading Active. The
-  panel has no failed state: a failed mission drops out (its active bit clears), so tell the AI
-  in `describeState`. Count each level's missions from the ROM's stream into one committed table
-  that a ROM-gated census checks, and bound the AI's bit reader by it: Body Harvest's level end sets
-  all 32 completion bits. Before planning a `labels` asset, check the game has titles at all: Body
+  level's missions), and a mission not yet started stays hidden instead of reading Active. A
+  mission the game failed gets `failed: <the condition the game records>` (sdk 0.3.37; the plugin
+  then requires `@gameslate/sdk` ^0.3.37, since an older core rejects all its packs): the panel
+  tags it Failed while `done` is unmet, and a done mission stays done. Before it, Body Harvest's
+  failed missions dropped out of the list (`availableWhen` needed the active bit), so key
+  `availableWhen` on started, completed or failed, and set `failed`. Count each level's missions
+  from the ROM's stream into one committed table that a ROM-gated census checks, and bound the
+  AI's bit reader by it: Body Harvest's level end sets all 32 completion bits. Before planning a `labels` asset, check the game has titles at all: Body
   Harvest's US mission streams hold no text but three slots of the game's empty-description
   placeholder (a slot starting 0x6E), so its
   missions stay "Mission N", with a gated test that finds no text (2026-12-06).
@@ -1843,8 +1880,9 @@ the plugin repos) in the same change as the fix. The next game should not have t
   it), so "is placement n still out" is one slot read, with no record of its own. Check the slot
   still holds that placement before trusting it: a freed slot is reused by script spawns. Stream a
   fingerprint of the slot's start position (1..255, 0 for empty) per placement, and let the pin
-  test equality with its own fingerprint, built from `bit` conditions (each set bit, plus `not`
-  of the clear ones) (gameslate-n64, 2026-12-06).
+  test equality with its own fingerprint as one `{ byte: { set, index, eq } }` condition (sdk
+  0.3.36; before it, a fingerprint took up to 9 `bit` nodes, each set bit plus `not` of the
+  clear ones) (gameslate-n64, 2026-12-06).
 - **A camera that follows an object, not the player, marks a scripted level.** SSSV's camera
   follows the player (`followType` 1) everywhere but Evo's Escape, where it follows a rig object
   and the script drives the animals from the controller: no variable names the animal steered,
