@@ -88,8 +88,13 @@ describe('the title screen demo', () => {
             const s = decodeDoomSnapshot(raw({ ...over, episode: 1, map: 5, skill: 2 }));
             expect(s.locationId).toBe('title');
             expect(s).not.toHaveProperty('difficulty');
-            expect(pack.ui?.statusStrip?.(s)).toBeNull();
         },
+    );
+
+    /* The strip needs the kill counters, which the title leaves out: no "TITLE" label with a demo's ratios */
+    it.each([{ demoPlayback: 1 }, { gamestate: O.gamestate.demoscreen }])(
+        '%o shows no status strip',
+        over => expect(pack.ui?.statusStrip?.(decodeDoomSnapshot(raw(over)))).toBeNull(),
     );
 
     it('offers no "Where is the exit?" chip on the title', () => {
