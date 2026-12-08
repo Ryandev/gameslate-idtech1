@@ -9,3 +9,6 @@ dist/
 freedoom*/
 # yarn build --release release: the zip and published manifest the release workflow uploads
 release/
+
+# guides, sources and drafts: never committed (data-licensing.md)
+private/
