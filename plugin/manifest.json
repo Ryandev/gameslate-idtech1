@@ -2,7 +2,7 @@
   "id": "idtech1",
   "name": "idTech 1 (Doom, via dsda-doom)",
   "version": "0.5.9",
-  "sdkApi": 3,
+  "sdkApi": 4,
   "games": [
     {
       "id": "doom",

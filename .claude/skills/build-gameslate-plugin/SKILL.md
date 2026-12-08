@@ -99,8 +99,15 @@ evaluator in the SDK decides "done", "collected" and "available". Rules:
   `count` (a counter id) when the player holds several, and set `hideMissing` on a `counters`
   layout whose counters exist only in some modes (Dr. Mario's other bottles). Needs sdk 0.3.13.
 - The Inventory panel's top row of key and token counts is the catalogue's `counterRow` (sdk
-  0.3.36): `count` cells name a counter, `held` cells a condition (a boss key's flag). Nothing
-  shows there unless the pack declares it.
+  0.3.36): `count` cells name a counter, `held` cells a condition (a boss key's flag), shown
+  Yes / No (sdk 0.3.38; a dash before). Nothing shows there unless the pack declares it.
+- A counter's `display` text is what the player reads: say "None" for a tier the player hasn't
+  got (the state says so), never a bare dash, which reads as "not read". An unread counter shows
+  "Not tracked" by itself (sdk 0.3.38).
+- The status strip (`ui.statusStrip`): put the spelled-out text in `detail` ("Kills 3/24 ·
+  Items 1/12") and, when it's too long for a phone, the shorthand in `detailShort` ("K 3/24 ·
+  I 1/12"); the strip shows the shorthand under 440 px wide (sdk 0.3.38). `detailShort` without
+  `detail` is refused. An older core drops `detailShort` and shows `detail` everywhere.
 - An objective a held item completes goes in the registry objective's `completedByItems` (or a
   flag's in `completedByFlags`), not in the decoder's `objectives`: the sdk then reads it as
   unknown while the inventory is unread (the title), and not at all in a shuffled variant.
@@ -308,6 +315,28 @@ or store each (docs/emulator-driving.md, "Finding an address from snapshots"). T
 values pin a count; a 0/1 flag needs the whole series. A hit is a lead: read those functions and
 confirm the width and sign there, as with any lead.
 
+**Poke and watch** (decided by the maintainer, 2026-12-08): the strongest check of an address is
+to write it and see the screen follow. `drive tas … --emulator bizhawk --poke
+<frame>:<u8|u16|u32|f32>@0x80xxxxxx=<value>[:hold]` (or `--poke-file verify/<game>-<what>.pokes`)
+writes it at that frame, `:hold` every frame until the next poke of the field, and snapshots just
+before and 30 and 120 frames on. A poke the screen shows is screen evidence, and counts as the
+"change" of the three-snapshot confirmation; one it doesn't show proves nothing either way (the
+game may redraw the field only on an event, recompute it or keep a copy). Plan the frames from the
+unpoked series (HUD up, one room, no death, stage change or cutscene) and follow them blind; read
+the screenshots after. Poked snapshots file apart (`…-poke-<key>/`, `poked.json`): a test of the
+game's own state never reads them; a poke test names them under its own env var. Castlevania: Legacy of Darkness's HUD drew poked gold only after the next
+pickup redrew it, and its status byte showed POISON for 0x08 and VAMP for 0x04, not the sister
+game's bits (docs/emulator-driving.md, "Poke and watch").
+Judge each part of a HUD on its own, and poke a control with them: a value the screen has
+already been seen to show. In Legacy of Darkness's sub-weapon box the icon followed a poke at
+once while the corner digit kept its old value until a pickup redrew it; only the control (the
+axe with the byte the TAS had shown as 2, drawn as 1) exposed that. And a poke that changes what
+the player does (a weapon, a held item) can change the movie's course: the knife held through the
+Villa hit other things than the TAS's axe, and the power-up pickup the run was built on never came.
+To see a poked value on a screen the movie never opens (a pause menu's item names), add
+`--press <frame>:<button>[:<frames held>]` (or `--steps … --steps-at <frame>`): planned before the
+run, written into a copy of the movie's input, filed as a poke is; a recipe's span plays with the movie's own pad at rest (`--quiet <from>-<to>` for other windows) (docs/emulator-driving.md, "With presses").
+
 **No movie, but a table the boot loads (save records, defaults):** copy any N64 `.bk2` made on the
 same BizHawk, set `GameName` and `SHA1` in its `Header.txt` to your ROM's, and replace its `Input
 Log.txt` with the `LogKey` lines, N neutral frames and `[/Input]`. `drive tas` boots it on an
@@ -335,7 +364,11 @@ frames and what the screen showed.
 - **Name stage ids from their title cards.** `--watch` on the map id snapshots the dark
   transition. Replay again to 240 frames after each change, where the stage's name card shows,
   and tile the screenshots (`ffmpeg -i %03d.png -vf tile=4x4`) to read them at once.
-- **Name only the ids the run visited.** Leave the rest as `area-0x..`, not the list's guess.
+- **Name ids from the game's own tables, not from a list's guess.** The ids a run never visits
+  can still be named by the game: find its title-card actor and the name rows it indexes, check
+  every card the run saw agrees, then name the rest from it (LoD's actor 0x219F named 4 more ids,
+  2026-12-08). An id with no card takes its stage from the exits graph only where every named map
+  it joins is one stage; anything else stays `area-0x..`, never a GameShark list's guess.
 - **A value seen in one stretch is not a phase flag.** A byte constant on the title and in play
   can be a counter: LoD's 0x801CAA87 read 0 on the title and 6 in all 90 play snapshots, but a
   `--watch` on it showed 0, 2, 6 in the first 2400 frames. Watch a candidate through its change
@@ -433,7 +466,16 @@ Anything with a place to move through, a track or a board still gets one.
 - `buildAsset(id, inputs)` returns outputs in the SDK's shapes: floorplan, location, nav, mesh
   (GS3D), image, notes (the text of one JSON object, written as `notes/<id>.json` for a
   pack's `localSource`, e.g. `{ file: 'notes/check-notes.json', key: 'collectibleSets.gs' }`),
-  and labels (below).
+  and labels (below). A notes file the catalogue names as `pinNotes: { file }` is the map's pin
+  notes: its `locations` give each location's notes by pin id, `{ <pinId>: { name, needs? } }`
+  (`name` is the spot card's whole title; `needs`, alternatives of requirements). So a pin the
+  notes describe needs an id both builders can compute from the game's own data (SoH:
+  `chest_<flag>`, `gs_<byte>_<mask>`), not an index into an actor list (sdk 0.4.0).
+- **A pin says when it's collected with `collectedBy`** on a flag set the decoder streams (a
+  chest's opened bit: `{ bit: { set: 'chests', index: scene * 4 + (flag >> 3), mask } }`). A
+  flag the game keeps only for the current scene is a flag set named for that scene
+  (`chests:<scene>`), so a pin elsewhere reads unknown rather than the wrong scene's bit. There
+  is no `stats` bag (sdk 0.4.0): numbers are `counters`, bits are `flagSets`.
 
 **Mission titles that are the game's text** (sdk 0.3.31). Commit the catalogue's missions with
 numbered titles (`{ id: 'bob.1', title: 'Star 1', … }`) and have one asset return the real names
@@ -659,6 +701,62 @@ bundles; a package without a licence file fails the build) and copies the repo's
    compressed data segment too (GoldenEye's `.cdata`): unpack it once per run and read the
    tables at `vaddr − segment vaddr`, checking what you read (the empty first entry, each
    entry's index) so a wrong mapping fails loud. A run over all 20 stages took 5 s in the sandbox.
+16. **A sister game's decomp is leads, not facts (Castlevania: Legacy of Darkness).** No decomp
+   covers LoD; Castlevania 64's (same engine) named the ideas: map overlays, a model hierarchy,
+   spawn lists of actors. Every layout differed: CV64's spawn entries are 0x10 bytes of s16s, LoD's
+   0x20 with f32 positions. Re-find each structure in your own ROM and RAM, and check it against
+   the replay's snapshots before drawing from it. A symbol list (a recomp's `.syms.toml`) gives
+   the overlay ranges; the ROM tables holding them are found by searching the ROM for those
+   ranges' pointers.
+   Survey the sister decomp for features too, not only for the structure you're stuck on: its
+   map and object id lists and its per-map tables (exits, title cards, drops) each point at a
+   panel or pin the pack doesn't have yet. Before a gap is written down as "needs a run", name the
+   sources that could fill it (the decomp, the sister decomp, the ROM's own tables, the replay).
+   Why: for a day LoD's other stages read "not named yet" and it had no exits, while cv64's
+   `entrance_map_name_display.h` and `loading_zone.h` sat on disk (2026-12-08). The sister
+   game's table may be keyed differently: cv64's title cards are a map-keyed list, LoD's a row
+   picked by the placed card actor's variable, so search for the actor whose (map, variable)
+   pairs line up with the known ids, not for the list's shape. A per-map row table is found by
+   searching the overlay for s16 triples near a known actor's spawn positions, then the ROM for
+   pointer words a little before the first hit (row 0 can start earlier), and confirmed by the
+   actor's init loading it at +4 × map. Text in an unknown encoding is found by searching for a
+   known word's character-to-character differences at u8 and u16 widths (LoD: u16, ASCII − 0x20).
+   A segment-0x0F overlay addresses its data as `0x0F00xxxx` (the file offset) while its RAM base
+   moves, so match it in RAM by content, not address.
+17. **When the render lists sit in the wrong place, compare with what the game built.** A room
+   file whose triangles miss the player's floor in most rooms is placed at run time. Walk the RAM
+   for the nodes the game drew that frame (LoD's 0xB8-byte model nodes: display list, file,
+   matrix pointer), group them by what put them there (a culling grid's lists drawn at the
+   origin; pieces placed by spawn entries), then rebuild each placement from the ROM and assert
+   it equals the matrix in RAM. Display lists can carry their own G_MTX loads: walk them with a
+   matrix stack rather than assuming identity. Name the opcodes a walker may skip: log every
+   opcode over every list the maps build, allow by name only the render state found there
+   (texture, combine, other modes, syncs, tiles, loads, colours), and throw on anything else with
+   its opcode and offset, so a G_QUAD, G_BRANCH_Z or G_MOVEWORD in another build stops the build
+   instead of dropping triangles. Read the microcode's own text in the ROM ("RSP Gfx ucode
+   F3DEX fifo 2.06" is F3DEX2, 32 vertex slots) before sizing the slots. The check then counts every play snapshot: on a
+   floor, above one, below every one, or over none, with a named reason per frame (a boat, a
+   lift), never a percentage: the "below" list catches a piece put at the wrong height.
+   To find which actors draw geometry, match nodes to spawn entries by position: a node whose
+   local position (LoD: +0x50) equals an entry's, to a hundredth, is that entry's, and its display
+   list, scale and turn say how it draws. Do it over every snapshot and group by actor before
+   writing a rule: Foggy Lake's "boat" turned out to be five fixed walkway nodes (actor 0x225,
+   piece 12 at each entry; 2026-12-08), while other actors' entries varied per map. Segment 6 is
+   the node's own asset file, not always the room file (the player's body uses it too), so check
+   the node's file word before reading its list from the room file; and a non-player node's
+   matrix slot can be all zero, so place it from its position and scale fields instead.
+   When an actor's lists aren't in the piece table, find the run of them in its map's overlay
+   (LoD's 0x238: 16-byte entries, top list, colour, base list, colour, at 0x802E8B18) and pin the
+   code that loads it: scan the overlay for a `lui`/`addiu` pair (or `lw`) whose sum is the
+   table's address, and assert that instruction in the ROM test, so the table is the code's, not
+   a lucky match. If no table turns up (LoD's 0x1CA: the entry it draws changes per map and per
+   group of entries, and no array in the overlay or the entry's spare halfword holds it), leave
+   the actor out and say so.
+   Two entries can share a position, as LoD's two 0x279 planks do; tell them apart by their turn,
+   because the node's angle equals the entry's variable. Treat a frame's earlier label ("boat",
+   "lift") as a guess until a node shows what he stands on: LoD's were a fixed walkway and two
+   pitched planks. Before saying a map has a floor somewhere else, look at the screen: LoD's final
+   arena is a black void, and its 44-node lead was the boss's jointed body.
 
 ## 6. Tests
 
@@ -672,7 +770,11 @@ bundles; a package without a licence file fails the build) and copies the repo's
   resample order, and numpy's matmul differs per CPU.
 - **Every bug fix gets a test that fails without the fix.** Break the code, watch it fail, restore.
 - **No game data in fixtures:** build synthetic ones (bytes you wrote) and record what the reference
-  tool produced from them.
+  tool produced from them. A hand-made fixture's numbers are made up: never copy a position, value
+  or text from your ROM census, a dump or the decomp into it, even beside a real flag id (ids
+  commit, values don't). Grep your test files for numbers from the census output before
+  committing. Twice on 2026-12-07 a census run left real positions in tests (Paper Mario's drop
+  fixtures, and a Flower Saver spot that shipped in gameslate-n64 0.99.0).
 - **Tests against the player's own files** run only when one is given
   (`describe.runIf(process.env.MK64_ROM)`), read it in `beforeAll` (a describe body runs at
   collection even when skipped, and a missing file fails the whole file), and pin live facts:
@@ -694,7 +796,7 @@ Every game ships a `<game>/README.md` (`plugin/<game-id>/README.md` in a multi-g
 vitals, inventory, missions, reference, timelines, and AI) followed by the five required headings
 in order. Four `map.pins` flags each name a kind of pin, so set the one that fits rather than
 the nearest: `exits` (`kind: 'exit'` pins), `collectiblesOrItems` (pins the app can mark
-collected: a `collectedBy`, a `chestFlag` or `gsFlag`, or a pack `pinRules` entry with a
+collected: a `collectedBy`, or a pack `pinRules` entry with a
 `collectedBy` that matches the pin), `objectives` (`kind: 'objective'` pins) and
 `pointsOfInterest` (`kind: 'poi'` pins with none of those and no `requiresObjective`, such as
 vehicles, signposts and shops; required from sdk 0.3.29). A pin with no `kind` takes the one the
@@ -780,6 +882,174 @@ zip's sha256).
 game could repeat, add it here (in `@gameslate/sdk`'s `template/claude/skills`, then copy it into
 the plugin repos) in the same change as the fix. The next game should not have to find it again.
 
+- **A decomp's object-type table is the best enemy filter.** Bomberman Hero's `gObjInfo` (a homing
+  bomb target, hurts on touch, scores points) told enemies from blocks, switches, pickups and
+  spawners where guessing from RAM bytes had failed (2026-12-08: 13 types became 26). Look for the
+  table the collision and kill code index by object id. Commit only which byte means what, and
+  test zero or non-zero against the ROM; never copy its values.
+- **Take the camera's field of view and up vector from the decomp** (its `guPerspective` call and
+  the struct `guLookAt` reads) before assuming one: Bomberman Hero's is 50°, not the 45° first
+  assumed. A read that is the same in every snapshot (an up vector of (0, 1, 0)) isn't proved by
+  any test: say so.
+- **To confirm an object on a screenshot, mark its projected point on the image** (the screen
+  doubled, a crop around the mark). Many creatures' object point is at their feet or base, so a
+  mark under the body still counts.
+- **Turn an event-flag byte and bit into a flag number with the pack's own bit order, and test
+  it.** Under high-bit-first numbering byte b bit 0x08 is b×8+4, not b×8+3: a Castlevania: Legacy
+  of Darkness brief gave the Deck Key's flag as 79×8+3 (2026-12-07); it is 0x27C, and a hand-made
+  test caught it.
+- **Line a sister game's struct up against live RAM field by field, but check its bit meanings
+  against the screen.** A constant field (cv64's "always 100") anchors the layout, and Castlevania:
+  Legacy of Darkness's save block matched cv64's `SaveData` to the byte; yet cv64's poison bit read
+  set in LoD while the HUD said GOOD, so the status wasn't shipped.
+- **Search for a decomp before finding addresses from a TAS, and write the search down.** Search
+  GitHub for the game's decompilation and a sister game's on the same engine, and read any
+  `*Recomp` project's README, which names the decomp it uses. A work-in-progress or unlicensed
+  one still gives facts (symbols, struct layouts, actor-type tables) to find and cross-check
+  addresses with. The README records it as `Decomp search (YYYY-MM-DD): <result>`;
+  `plugin/decomp-search.test.ts` fails a README that says "no decomp" without one. Bomberman Hero's README said none existed while Bomberhackers/bmhero decompiled its US
+  ROM (2026-12-07); Castlevania: Legacy of Darkness has none, but Castlevania 64's (cv64) names
+  the shared engine.
+- **A game built from overlays tells its sub-phases by what's loaded.** Pokémon Stadium runs
+  every battle in one code module (fragment62); the loader's table of loaded modules
+  (`gFragments`, its slot 0x33) says "in a battle" even where every struct is `unk_`. Find which
+  module a phase runs in from the caller's `FRAGMENT_LOAD_AND_CALL` sequence (2026-12-07).
+- **A level file's kinds aren't the level's.** Mario Party's boards rewrite their spaces' types
+  at runtime (`BoardSpaceTypeSet`): pins taken from the file's Star spaces missed four places the
+  star can stand (DK's board has two the file calls something else; Yoshi's two are invisible in
+  the file). Take candidates from the code that sets the state, and read the live value to show
+  the current one (gameslate-n64, 2026-12-07).
+- **One routine in C names its asm copies.** When one overlay's function is decompiled and its
+  siblings are asm, scan their ROM ranges for the same `jal` word and the immediates loaded beside
+  it (`addiu a1,zero,5`): four of Mario Party's boards share DK's star routine, which gave their
+  star tables without a disassembler. Pin the scan in a ROM-gated test (gameslate-n64, 2026-12-07).
+- **Kept snapshots can prove a new read.** Before an emulator run, read the new address in the
+  snapshots already kept and compare with their `screen.png`: Mario Party's island lives and coins
+  matched a CLEAR screen's HUD in a TAS frame kept from an earlier run (gameslate-n64, 2026-12-07).
+- **Find every writer of a global across asm overlays: cross-reference the ROM.** When most of a
+  decomp's overlays are still `INCLUDE_ASM` and its asm isn't generated, disassemble every `code`
+  segment of the splat yaml (ROM start, vram) with `rabbitizer` (pip, in a scratch venv) and track
+  `lui`/`addiu`/offset pairs per register to list each load and store of an address range (a
+  struct's fields). Mario Party 3's run found every `playMode` writer (the mode select's six
+  paths, msetup, storyresult) and the code behind each unnamed `GW_STORY` field. Stores through an
+  indexed `addu $at` (an array field) slip past such a tracker: grep the function's disassembly
+  for the base too.
+- **Name an unnamed byte by where the game copies it.** Mario Party 3's Story difficulty (`DIF`)
+  has no type, but msetup copies it into each CPU opponent's `cpu_difficulty`, which the decomp
+  types with `enum CPU_DIFFICULTY`: that names every value, and a switch loading one message id
+  per value confirms the count. Values drawn as artwork (Story ranks are frame `rank - 1` of one
+  sprite) can't be named from code: say so and keep them grouped until a run shows them.
+- **A mode bit set on entering a mode may outlive it.** Mario Party 3's Story bit is kept by the
+  hub's duel path (`(playMode & 4) | 2`), so in play the Story panel also needs the stage's own
+  map and kind (msetup's stage tables). Gate on the bit plus something the mode fixes.
+- **Counters reset by a stage's init are stale before it.** Mario Party 3's `boardcall` shows the
+  last game's turn until the board's init runs. Track in the session whether the stage's own
+  overlay (or the intro that runs its init: `opduel` for duels) has run since the last menu, leave
+  the counters out until it has, and on attaching mid-game too. Check each start path's first
+  snapshot against the previous game's values.
+- **A decomp's enum can be wrong where no probe reaches it.** Pokémon Puzzle League's
+  `enum_TypeMenu` (in `menu.c`, outside the headers the offset probe compiles) disagreed with the
+  game's own menu table (`gaMenuData`, which names each type's screen): 9 is Time Attack, not 1P
+  VS, and there is no 4-player mode. Check enum names against a data table the game itself uses
+  before naming ranges from them, and prefer the value the round code switches on (`gSelection`)
+  (gameslate-n64, 2026-12-08).
+- **Check each copy of duplicated game code for its own guards.** Pokémon Puzzle League has a 2D
+  and a 3D copy of its results code: the 2D one skips 1P VS (`gSelection != SELECTION_96`), the
+  3D one doesn't, so on a 3D win the game adds one to `menu.game`, which in 1P VS is the
+  difficulty. A field that means one thing per mode can change in only one view (2026-12-08).
+- **A function the decomp leaves as unsplit asm can still be read:** run splat on a scratch copy
+  of the decomp with the player's ROM as the baserom (`splat split <yaml>`), then read the
+  function's disassembly. Nothing from it is committed (Pokémon Puzzle League's round launcher,
+  2026-12-08).
+- **Check every number against the HUD in every mode.** Against an opponent, Puzzle League's
+  well `currLevel` read 18 while the HUD drew level 5: the same field means something else once
+  there is an opponent. Leave a value out of the modes where the screen hasn't confirmed it.
+- **In a sports game, P1 is a player, not an end.** Players change ends between games (Mario
+  Tennis), so a score labelled "near" and "far" is wrong half the match: label players, and tell
+  the AI which end P1 is playing.
+- **Slots keep stale values between rounds of play.** Mario Tennis's ball slot keeps the last
+  point's ball between points, and the player structs hold the replayed point during a replay:
+  find a flag for each state (`drive find` over frames sorted by what the screen shows) and leave
+  the value out while it's stale.
+- **A 0 byte isn't "empty" until every run says so.** Mario Tennis's P2 character byte reads 0
+  for a player placed on court in its third attract demo: 0 is a character. Survey every kept
+  snapshot run for the byte beside a placed player before refusing it.
+- **Round a float bound to the field's width.** The game's f32 2π (6.2831854…) is above the
+  double `2 * Math.PI`, so a heading bound checked against the double refuses a value the game
+  can hold: compare with `Math.fround(...)`.
+- **A registry test comparing files one by one compares the folder listings first**, both ways,
+  or a writer that stops writing a file passes with nothing checked.
+- **`check-and-commit` takes only `-m`.** It has no `-F`: put a long message in `-m "$(cat file)"`.
+- **A pointer slot can outlive its objects across a stage's re-entry.** Mario Party's player-object
+  slots point at the last board's freed objects until the board's set-up clears them (a run read z =
+  1.9e26 as a board came back from a call). Gate the reads on a flag the set-up sets, read the flag
+  again after the objects (the exit closes the models before clearing it), say which window the flag
+  can't close (inside the set-up, between setting it and clearing the slots), and test the stale case
+  and the flag flipping mid-poll. Then ask what the gate depends on: a ROM-gated scan of every `jal`
+  to the set-up routine showed all ten boards pass it a real file, so none skips the flag (2026-12-08).
+- **A Reference panel states rules, not tables.** "Game rules stated as text" (2026-12-06) covers
+  a single rule the player reads: a cap, a cup's level limit, an unlock. A whole gameplay table
+  restated as text (a type chart, a damage table) is still the table: leave it out until the
+  maintainer rules, even when a gated test proves the text matches the ROM (Stadium's type chart,
+  2026-12-08). Put a rule in only when two published sources agree; write "listed in badge order",
+  not "in this order", unless the game is shown to enforce it. A rejected draft must not reach the
+  pushed history: squash it away before the release.
+- **A map panel is turned off only by the maintainer** (`panels: { map: false }`, 2026-12-04), even
+  where a plan row seems to allow it: Stadium's battles need no map, but its GB Tower runs Game Boy
+  games with an overworld. Keep the map `open` and say in the README why nothing is drawn.
+- **Name a save byte by its writers, all of them, with the state each runs in.** Wave Race 64's
+  Championship wins byte (`D_801CB280`, an `s8` in a save struct of `unk` fields) is named by the
+  code that ORs `1 << gDifficulty` into it; a second writer (`func_i1_802C7608`) runs in
+  `GAME_STATE_2D`, still a race state, so a win can tick before the results screen. Grep the asm
+  for every store through the global's `%hi`/`%lo` across all overlays and list each writer in
+  the comment.
+- **Boot state 0 can come before the save loads.** Wave Race 64 clears the wins byte, sets
+  `gGameState = 0`, then loads the save, all before the main loop: leave save-derived fields
+  untracked in state 0 as well as in the named boot state.
+- **Unlabelled struct bytes: size them by what reads them.** Wave Race 64's lap times sit in
+  `RiderStruct`'s unlabelled bytes at 0x178; the HUD loop that reads them gives the count (nine)
+  and the element size. A layout found that way still needs two instances seen on screen.
+- **"Overlay loaded" isn't "overlay ready".** Pokémon Stadium's `gFragments` slot is set before
+  relocation and before the overlay's setup runs, and a mode keeps the previous battle's side
+  pointers until the new battle's setup sets them again. Gate reads on a flag the overlay's setup
+  writes last (fragment62's `D_8438E7A0`); its `.bss` overlaps the relocation table and is
+  zeroed after relocation, so the flag resets on every load (2026-12-07).
+- **Name `unk_` fields from the code around them:** the arguments passed to named functions
+  (`CalculateStatValue(speciesId, level)`) or copies from a documented struct, then check the
+  values against a formula on the game's own tables in RAM (max HP from the base stats).
+- **The sandbox refuses `Object.assign({}, ...arr)`** (`live.test.ts`); fold with `reduce`.
+- **Some limits live in `.c` files.** A clamp a game `#define`s inside a `.c` file (Mario Golf's
+  stroke limit in `turn.c`, the HUD's metres scale in `round_hud.c`) isn't in the headers the
+  probe compiles: hand-write it with the file cited; it makes a tight bound. When a new bound
+  breaks an older synthetic test (zeroed pars), write realistic memory into the test; don't
+  loosen the bound (2026-12-07).
+- **A value's bound comes from every routine that writes it.** Grep the field's writes across
+  the decomp, not only the loader: Mario Golf's wind is a multiple of 10000 when a hole loads,
+  but Training's pause menu steps it by 0xAAAA and 0x71C7, so a step check threw there.
+- **An enum value goes out as a counter with `display`,** so the panel and the AI read "Lie:
+  Deep rough", not "Lie: 2" (Paper Mario's boots do the same).
+- **A README's build status feeds the support table.** Raising it (`unit_only` →
+  `tas_verified`) fails the check until `gameslate-plugin support plugin --built dist/n64
+  --write` regenerates the root README; stage that README in the same commit.
+- **When a shape scan finds no list, go through a recomp's symbols.** Castlevania: Legacy of
+  Darkness has cv64's enemy list, but 24 entries of 0x1C bytes, not 32 of 8: the sister game's
+  layout scanned for nothing. The recomp's symbol list named `EnemyList_init`; decoding it (and
+  the add routine) from a snapshot's RAM gave the address and the stride. A gated test checks the
+  decoded op and immediate, never the raw words (2026-12-07).
+- **Show only alive entries, and read their models only then.** Dormant entries sit invisible at
+  their spawn points; dead and end-of-game entries have null models; one type is a statue in
+  one state and an enemy in another (LoD's knights). Filter on the alive bit before following a
+  pointer, and give an enemy test console a player too when the dots need the player's room.
+- **Open a "decompilation" before counting it as one.** Count its files and look for a build, a
+  ROM checksum and game symbols. DellM-79/MarioTennisN64 turned out to be 14 Ghidra exports of
+  the boot chain (PIF at 0x1FC0…, IPL3 at 0xA400…, the decompressor at the entry point), naming
+  nothing about the game (2026-12-07). When the decomp is thin, look for a `*Recomp`: its README
+  gives the ROM's sha1, its symbol map names libultra and the segments, so it can confirm a RAM
+  anchor or show a TAS-found address lies in data no source names.
+- **Keep a TAS route's snapshots until the pack has its map.** The `rdram.bin` series is what a
+  later positions pass reads; Mario Tennis's were gone by the time its decomp search found no
+  position field, so the pass needs a whole new replay. Archive them outside the scratchpad, or
+  write in the README how to remake them.
 - **Write JSON whose key order matters as text, not as an object.** JavaScript objects list
   number-like keys (`"3"`, `"12"`) first and in ascending order, whatever order they were added
   in, so `JSON.stringify`, `JSON.parse` and every trip across the sandbox boundary reorder them.
@@ -1137,6 +1407,13 @@ the plugin repos) in the same change as the fix. The next game should not have t
   keyFlag] }`, from save flags that are absent before a file is chosen, never from an inventory
   that reads empty there). Objects placed by level-script commands keep their mark too, in another list (SM64's
   `SpawnInfo.behaviorArg`): read every list the area spawns from (gameslate-n64, 2026-12-06).
+- **Follow an opened object's actions to their end before trusting its mark.** One behaviour can
+  end two ways by its parameter: SM64's `!` box deletes itself once opened for coins, a shell or
+  a 1-up, but a cap box only hides and comes back 300 frames later (`exclamation_box_act_5` back
+  to `exclamation_box_act_2`), so it never deactivates and leaves no mark. And a deactivated
+  object can opt out of the mark: a star box sets `OBJ_FLAG_PERSISTENT_RESPAWN` as it opens, which
+  the unload checks first. Table-test every parameter value of the behaviour, tracked and not, and
+  count each kind against the ROM, so one added to the wrong side fails (gameslate-n64, 2026-12-07).
 - **A place's save bit can sit in a neighbour's byte.** SM64 keeps course c's cannon in bit 7
   of `courseStars[c]`, the byte after course c's own stars (`save_file_is_cannon_unlocked`), so
   indexing it like the stars reads the course before's cannon. Copy the game's own getter's
@@ -1190,6 +1467,19 @@ the plugin repos) in the same change as the fix. The next game should not have t
 - **Read the spawner's test, not just its mask.** SM64's plain `OBJECT` writes acts 0x1F, which
   `level_cmd_place_object` treats as "every act" (`|| acts == 0x1F`), so a plain bit test hid
   act-6 objects. Mirror the game's masks on parameters too (`& 0x1F` on SM64's star index).
+- **A reward a boss or NPC gives still has a place: read the spawn call.** SM64's 31 boss, race,
+  NPC and puzzle stars aren't placed, but each giver's code calls `spawn_default_star(x, y, z)`
+  with a fixed home and copies the giver's own parameters into the star, so the pin goes at that
+  home, on the save bit of the giver's placed parameter, in the giver's acts. Gate on the
+  parameters the giver's code tests before giving (SM64's eel, Mr. I, Klepto and Koopa read their
+  2nd byte), take your build's side of a `#ifdef VERSION_JP` (the penguin's home differs), give
+  several givers of one reward one pin only when they're placed in the same acts (five piranha
+  plants, one star) and refuse otherwise, and pin a ROM census that the placed and given rewards
+  cover each save bit exactly once. Number the pins a change adds after the existing ones, so
+  their ids don't move. One spawned on the player (the 100-coin star) or on an NPC who runs (MIPS)
+  has no fixed place: leave it unpinned, or pin the NPC's start and say so in the pin's text and
+  Limitations. A `push(...tuple)` spread fails the sandbox build: pass an object (SM64,
+  2026-12-07).
 - **Rebuild a scene graph's nesting as the engine does.** An opened node's children hang under the
   last node made at that depth (a stack per depth, like SM64's `gCurGraphNodeList`), not under the
   last command read, and an unbalanced close throws.
@@ -1366,7 +1656,7 @@ the plugin repos) in the same change as the fix. The next game should not have t
   - `savestate_file_compression = "false"` is set.
 
   Then send `SAVE_STATE` over the network port. The state lands in a `Mupen64Plus-Next/` folder
-  under `savestate_directory`. Draw it with `rdramFromState` (`packages/daemon/src/drive/retroarch-state.ts`)
+  under `savestate_directory`. Draw it with `rdramFromState` (`packages/drive/src/retroarch-state.ts`)
   and `readScreen`. GLideN64 doesn't write the framebuffer to RDRAM, so this needs angrylion.
   Kill RetroArch by pid: `pkill -f <rom>` also matches the shell running it.
 - **A HUD slot can change meaning.** Before calling a read wrong because the HUD disagrees, read
@@ -1401,6 +1691,18 @@ the plugin repos) in the same change as the fix. The next game should not have t
   (an absent one evaluates unknown), and make the views that take a day or phase from them (a
   timeline, `describeState`) skip it rather than default to day 1 (SoH's quest id, 2S2H's clock,
   2026-12-07).
+- **An attract loop leaves title flags in states a TAS never shows.** A TAS presses Start at the
+  first title, so it sees each title flag set once and cleared once. Castlevania: Legacy of
+  Darkness's title byte held from boot to the TAS's player select, but run idle it cleared
+  partway through the first opening and never set again: the skeleton cinematic, the second
+  opening's stages (with frozen models, one under the floor) and the demo all read as play.
+  Run the ROM idle through two attract cycles (`gameslate drive attract`, with `--press` past any
+  boot prompt) before trusting a phase signal, and prefer the
+  game's own state machine: find the function that changes state (a recomp's or decomp's
+  `gamestate_change`) and read what it writes. LoD keeps its state id in the state manager
+  object (pointer at `0x800C1520`, s32 at +0x24), negated while a change is pending, which is the
+  game's own "loading" for the opening's map changes. A gameplay state can still hold cutscenes
+  (LoD's ending runs in it), so say which ones it doesn't cover (2026-12-07).
 - **A map loads over several frames: find the game's "hold the screen" test.** Donkey Kong 64 sets
   the new map, then spends 30 or more frames loading behind a black screen with the player at a
   placeholder (700, 0, 70) and the game mode already back to play. Only the main loop's own test,
@@ -1707,6 +2009,14 @@ the plugin repos) in the same change as the fix. The next game should not have t
   writing from a walkthrough copies its phrases (PD's first rewrite shared 41 six-word runs with
   its sources, against 6 before). Where an extractor already reads the labels from the player's
   file, the quoted-label test can call it directly, gated on the input's env var (PD, 2026-12-05).
+- **When sources disagree on a number, leave it out; and find a scanned guide's text on
+  archive.org.** Body Harvest's Mutant comes from six harvested people in the Prima guide and
+  eight in Wikipedia, so the reference says "too many". Archive.org keeps OCR text beside a
+  scanned strategy guide (`https://archive.org/download/<id>/<name>_djvu.txt`, the names listed
+  at `https://archive.org/metadata/<id>/files`): read that when the PDF tools aren't installed.
+  `revealWhen` means unlocked by progress: the Reference panel counts an unmet entry as locked
+  ("Not yet", the N of M unlocked count). Gate an entry only on progress the state records,
+  never on where the player is now (Body Harvest, 2026-12-07).
 - **Build every published pin from the inputs; don't carry old ones forward.** The Zelda builder
   copied 201 MM exits, grottos and Pieces of Heart from the previous manifest because nothing
   made them; once the maps moved into the extractor there was no previous manifest. Each came
@@ -1890,3 +2200,207 @@ the plugin repos) in the same change as the fix. The next game should not have t
 - **A decomp's maximum beats a cheat tool's.** ScriptHawk gave SSSV's energy maximum as 0x82; the
   decomp sets 0x7F for every species and clamps to it. Read the setter before committing a max
   (gameslate-n64, 2026-12-06).
+- **A placed collectible can take its id from where it stands.** Banjo-Kazooie's jiggies, honeycomb
+  pieces and Mumbo tokens carry no id in the setup file: at load each asks for the first "flag"
+  node circle holding it (`func_80307164`), in the order the game filed them, and turns that
+  node's number into its save id. That order isn't the file's: cubes go in memory order (z, then
+  y, then x, while the file loops x outermost) and each cube's flag nodes are copied to its list
+  from the end, so they come last to first. Port the filing step by step, then check it against
+  the game's own list in RAM (the TAS snapshots held 35 places, every one matching), and take a
+  census of the ids it gives: two Mumbo tokens share 61 (the decomp's enum name says so) and the
+  one in front of the Eyrie stands in the thorn field's circle too, so it is 94 and no token is 93.
+  Pin both to the one bit, as the game does. Port what the loader does to the records on the way
+  in, not just the file's layout: the game files only cells inside a grid it builds from the level
+  model and per-map offsets (not the file's own range), and clears z's low bits in one node list.
+  Neither showed in the snapshots; a review against the decomp found both, so pin the grid against
+  RAM too (gameslate-n64, 2026-12-07).
+- **An `at` in a collected condition is never unknown.** `at` compares the location, which is
+  always streamed, so `{ all: [counter, { any: [at …] }] }` reads unmet, "missing", on the menus,
+  while loading and in cutscenes, even though the counter isn't streamed there. Write the place
+  test as "not in another place" (`{ not: { any: [at the other places] } }`): off the places it is
+  met and the absent counter makes the pin unknown. Test the menus, loading and cutscene rows
+  with the counter absent (Banjo-Kazooie's Jinjo pins, gameslate-n64, 2026-12-07).
+- **A pin for something a mission tracks takes that mission's own condition.** Build the missions
+  in a module the pack and the extractor both import, look the mission (or its step) up and use
+  its `done` object as the pin's `collectedBy`, and test with `toBe` that it is the same object:
+  a second condition written by hand then fails, and the pin and the mission can't drift apart.
+  Don't write `{ mission: id }` instead: pins are evaluated without the catalogue
+  (`isPinCollected`), so it reads unknown on the map. Read what each actor's code sets, not its
+  name: Banjo-Kazooie's grate and pipe switches only set a flag for the map, which the grate and
+  the pipes turn into save bits (one switch raises two pipes, two bits), and the crypt's lid isn't
+  in the setup file at all (its coffin spawns it, so the coffin carries the pin). A thing whose
+  state the save drops (a water level that drains, a timed pad) still gets a pin, with no state
+  and a card that says why (gameslate-n64, 2026-12-07).
+- **Items a room's scripts place: read the bytecode, follow the record.** Paper Mario places its
+  badges, Star Pieces and items from EVT scripts in each room's overlay, not from a data table.
+  An EVT command is opcode, argc, args (big-endian words), and a call's first argument is the API
+  function's address from the symbol map, so scanning the overlay for `EVT_OP_CALL` with a known
+  function and a sane argc finds every `MakeItemEntity` and `MakeEntity` without walking scripts.
+  What an entity is comes from its blueprint's `entityType` byte, read from the ROM's entity
+  segment (the US symbol file has no blueprint addresses). Then read the API function, not the
+  macro, for what the flag argument means: `evt_get_variable_index` passes a plain number through
+  as the flag's index (a debug room uses 1), and `make_item_entity` checks the flag only in some
+  spawn modes, so a decoration-mode item has no record. An `Assign*Flag` names the flag of the
+  entity created just before it, so take only the very next command. Take a census against the
+  decomp's source text room for room before trusting the counts: it found Tubba's Mystical Key
+  chest, whose script gives the key with `AddKeyItem` where the common chest scripts start
+  `Set(LVarA, item)`, and showed the source's extra hits were its `dead/` copies and test map
+  (gameslate-n64, 2026-12-07).
+- **A stage's own objectives are the location's, and each of several targets takes its own record
+  where the game keeps one.** GoldenEye's watch objectives aren't catalogue missions: the
+  extractor lists them as the stage location's `objectives` (the Missions panel's area objectives,
+  text read from the player's ROM), and the reader keys `state.objectives` by an id that holds
+  across difficulties (stage and slot, not the watch's letter, which shifts with the difficulty).
+  Pins read only conditions, so the reader also streams a flag set from the same status, and a
+  pin that is all its objective waits on takes that flag's condition, one object per objective
+  (memoised, tested with `toBe`), with `requiresObjective` naming the row. Count what it waits on
+  by the objective's criteria, not by the pins drawn: an exit, a pad that doesn't resolve or a
+  script flag draws no pin but still holds the objective open after the drawn target is done.
+  Otherwise read the game's status routine criterion by criterion: GoldenEye keeps a record per
+  target for its destroy (the tagged object's prop and destroyed state), photo, room and deposit
+  criteria, so those pins take their own; a collect (Bond's inventory) or a script's stage flag
+  keeps none, so those pins take the objective's and say so in their `context`. Test that the flag
+  and the status agree for every status, and census the pins against the ROM (gameslate-n64,
+  2026-12-07).
+- **Data a script hands another script is found by the handing, not by scanning for the data.**
+  Paper Mario's trees and bushes take their drop lists through `Set(LVar0, config)` and a
+  `BindTrigger` or `Exec` of the room's own copy of the shake or search script, which has no fixed
+  address: recognise that script by how it unpacks the config (its buffer reads, and the call that
+  does the work), then read the config whose pointer reaches it, past an `Else`, a `Set` in the
+  other arm and an `EndIf` and nothing else. Count every such bind no `Set` reaches as unread, so
+  a pattern you didn't foresee shows up in the census instead of vanishing. A struct the decomp
+  declares in a `.c` (`FoliageDropList`) still comes from the probe through `sourceTypes`, and an
+  array's stride from `offsetof(Type, arr[1])` (gameslate-n64, 2026-12-07).
+- **A reward's spawn call: check its map against the floor, and whether it counts things or
+  events.** Banjo-Kazooie's tooth jiggy sits in `CC/ch/tooth.c` with Clanker's Cavern's code, but
+  its coordinates are inside Clanker, another map: only a ROM test standing every reward over a
+  drawn floor or water of its own map (and inside its drawing) caught it, so write that test
+  before trusting a giver's map from its file's folder. Then read what picks the spot: a reward
+  "in the last one" is pinned only when the game names which one. Bubblegloop Swamp's mud huts
+  number themselves by height (`(y - 600) / 430`; the code spawns the jiggy from any hut numbered
+  5 or more, so compare as it does, `>=`, not `===`) and its fifth Croctus by its node's
+  selector, so they pin; Mumbo's Mountain's huts count smashes, not huts, and the orange pads,
+  flower pots and Jinjos give it over whichever is done last, so those stay unpinned. A giver
+  looked up by actor id takes the one node of that id in its map: refuse none or two rather than
+  take the first, and refuse one outside the cube grid like a placed pin. A giver that spawns
+  from its own actor is pinned only if nothing moves it first: read its update for a position
+  write or a spline (`func_80343DEC`) before the spawn, and copy any height the spawn adds
+  (Juju's, Chimpy's); the grown Eyrie flies his spline first, so his jiggy stays unpinned.
+  **Code-literal positions are read from the ROM, not committed**: a position the giver's code
+  holds (a static array, or floats assigned in the function, which the compiler keeps in
+  `.rodata`; check the disassembly: a `lwc1` reads `.rodata`, a `lui`/`mtc1` pair builds the
+  value in the instruction itself, read as below) is game data like any other. Commit only the symbol or static that
+  locates it (`statics` in the addresses spec, with the instruction as evidence), unpack the
+  overlay as the game does (code and data streams back to back) and read it at extraction; a
+  record that also names its reward (the tooth's `jiggy_id`) is checked against it. The height a
+  giver adds is part of the position too: read it from its instruction (an `addiu` immediate, a
+  `lui` that builds an f32's high half, or a `.rodata` load), located by the function's symbol and
+  the instruction's distance into it, and check the opcode so a moved instruction fails loud.
+  Unit tests use made-up positions, heights and instructions, kept off the game's own values (a
+  ROM test checks the made-up mud hut heights against the real huts), and a ROM test stands each
+  reward over its map's floor (gameslate-n64, 2026-12-07).
+- **A position the code passes to a spawn call is read at the call, never copied.** Super Mario
+  64's given stars fly to `spawn_default_star(x, y, z)`: x and y in `$f12`/`$f14`, z's bits in
+  `$a2` (o32), which IDO sets from `lui` (+ `ori`) + `mtc1` immediates or from `.rodata` by `lui` +
+  `lwc1`, often one of them in the jal's delay slot. That is a spawn position, local tier: commit
+  the function (a mapped global; when the giver's function is static, the global the call
+  follows, since IDO's map lists globals only) and the jal's offset from it, from `objdump -dr` of
+  the object. In the extractor check that the word there is a `jal` to the expected callee, walk
+  back over those set-up instructions only, run them forward with the delay slot, and throw on any
+  argument left unset. A table of positions (`sKoopaTheQuickProperties[].starPos`) is a
+  file-static: place it with `statics` and lift its struct with `sourceTypes`. Unit-test the
+  reader on hand-made code with made-up floats (one with a nonzero low half, one `.rodata` load
+  with a negative `%lo`), and take the census before and after in the scratchpad (every pin's
+  position from main's extractor against the new one's on the ROM), so the old numbers never
+  enter a test. Read lazily, the first time a placed giver asks, so a synthetic ROM with no code
+  still builds. Where one function holds several such calls (Big Boo's Haunt's three Big Boos),
+  an offset alone can slide onto a sibling and read another giver's home without any check
+  failing: commit each call's order among the function's jals to that callee, count them in the
+  ROM, and test that the order follows the cited source lines. Walk back no further than the
+  segment's start, never into a branch-likely's delay slot (it runs only when taken), and start
+  the run at any earlier branch's target inside it (gameslate-n64, 2026-12-07).
+- **A test that fails only under load: keep its numbers, and ask what wrong input gives exactly
+  them.** Save the failing log (`> log 2>&1`), not a grep of it. Make the assertion print the
+  values it compared (the frame, the affine), not just `false`. Then work out which single slip
+  would produce those exact numbers. Conker's spawn test failed twice in full runs and once in
+  about 140 runs of its file, never on a rerun of its seed. All three were square frames, the x
+  range taken from the z range: that pinned the fault to the frame's x extent, where reruns had
+  found nothing, and the test now prints what tells the framing from its input. To repeat a run
+  "under load" on the shared machine, use `--sequence.shuffle` and loops of the one file, not busy
+  loops. Other agents wait for the load to drop before they commit (2026-12-07).
+- **Write a Ref panel's rules from the game's code, and check the instructions in the ROM.** With
+  the guides behind bot walls, Bomberman Hero's pickup panel came from its pickup routine instead:
+  one `switch` on the touched object's type (a jump table of 25 cases) says what every pickup
+  changes and its limit (`slti at, t3, 200` for the gems that grow the health bar, which the
+  README had credited to hearts). The replay confirmed it (the bar grew exactly where the gem count
+  wrapped past 200). The code is loaded linearly from ROM 0x1000, so a gated test can decode each
+  quoted instruction in the player's ROM (see "by what it does", below). State a threshold table as the rule it encodes ("gold
+  needs every stage at 5": the first threshold is the stage count × 5) and leave its other values
+  out: they are gameplay values (gameslate-n64, 2026-12-07).
+- **Name a save bit by the object that sets it, not by when it rose.** Bomberman Hero's gold bombs
+  rose one bit at a time across the replay, but a 2500-frame step can't say which pickup it was.
+  The pickup routine's case for that type passes the object's own parameter (+0xA6) as the bit;
+  the spawner fills that field from the map's placement record; and the placement lists are a
+  static table in the ROM (map → list, 16-byte records, an end record). Reading every list gave
+  each bit exactly one stage, which a gated test pins as ids, and the replay agrees twice over:
+  each gold bomb object it holds sits on its bit's map, and each bit rose on or leaving that
+  stage. Read the spawner's skip tests before you pin a record: two duplicate bit-0 records sat at
+  30000, 30000, 30000, a coordinate the spawner refuses to place, and showed up only as pins off
+  the drawing (gameslate-n64, 2026-12-07).
+- **Prove an object array's frame by its placed objects, and its roles from the code, not the
+  names.** For Bomberman Hero the object loops (`slti at, t, 78` from slot 14, skipping a slot
+  whose +0xA4 is 0) gave the slot range and the live test, and the map's placement list gave the
+  check: 285 of 287 live pickups in the replay stood within a unit of a record of their type, so
+  the positions are the map's frame without matching anything on screen. Roles are harder: the
+  type table's developer tags name families, not "enemy"; a touch-damage byte and a score byte
+  each turned out to cover pickups too. Pin what a code path names (the pickup switch's cases,
+  checked through its jump table in the ROM), and leave enemies off with the blocker written down
+  rather than guess them from tags or from what hurts (gameslate-n64, 2026-12-07).
+- **Check the game's code by what it does, not by its words.** A gated test that compares
+  instruction words commits the game's code. Decode instead (gameslate-n64's shared `plugin/mips.ts`): assert the
+  instruction and its immediate (`slti` 200), and for a jump table, follow each target and assert
+  the globals it loads and stores, what it adds and which routine it calls, comparing cases with
+  each other (the extra-life case calls the routine the gem case calls for a life) rather than
+  pinning their addresses. A walk in address order stops at the first `b`; pass the arms of an
+  if/else on purpose (gameslate-n64, 2026-12-07).
+- **A save byte means something only in one state.** Castlevania: Legacy of Darkness's character
+  byte holds the loaded file's value at file select, changes at the player select, and reads 0
+  through the attract demo while Cornell plays (the demo never passes the player select). Read such
+  a byte in play only, and test that it isn't sent in the other states. A shared save run (`drive
+  attract --save` with a boot recipe) that picks each option in turn settles what each value means
+  where one TAS, holding one value from boot to end, can't (gameslate-n64, 2026-12-07).
+- **A state id alone isn't proof of play.** The same game runs a scripted fly-through of other
+  stages inside its gameplay state after one character's pick: no HUD, the clock at 0:00, the
+  model fixed in place, on maps the opening also uses. Before trusting a play state, check the HUD
+  and that the model moves across the run (gameslate-n64, 2026-12-07).
+- **A front end may not count as a game.** Bomberman Hero's title, file and score screens read as
+  start-up, so a save's progress shows only once a game starts. A save run can still check the RAM
+  tables directly by their layout, against the game's own score pages (gameslate-n64, 2026-12-07).
+- **Gated tests over several runs:** pass the run folders in one env var split by
+  `path.delimiter`, in a fixed order, and assert each folder's snapshot count, so a missing or
+  short run fails rather than passing on fewer frames (gameslate-n64, 2026-12-07).
+- **Menu labels are game text.** Recipes, READMEs and comments describe a menu item by its place
+  ("the title menu's first item", "the save-data menu"), not by quoting it.
+- **Read a spawn gate from the game's code, and check two gate bits don't read one flag.**
+  Castlevania: Legacy of Darkness's spawn check (disassembled from the replay's RAM with `llvm-mc
+  --triple=mips`) tests character, difficulty and event bits; its 0x20 and 0x80 bits read the same
+  flag, so an entry with both never spawns. Pin the gate decoded (op and immediate, through
+  `plugin/mips.ts`), and use the spawn list's runtime state in RAM (a spawned bit beside the ROM's
+  bytes) as the evidence that an entry spawned: compare only the ROM's bytes with the ROM
+  (gameslate-n64, 2026-12-07).
+- **Before calling a figure on screen an enemy, check it isn't the player.** A README called a
+  figure beside the player an enemy; it was the player's own model (gameslate-n64, 2026-12-07).
+- **An unknown kind gets its own category, never a known one's.** Items whose kind no run named
+  go in an Unidentified category, so a key among them doesn't drop out of the Keys filter.
+- **Find the camera to check actors against the screen.** The look-at and eye are the float
+  triples a few hundred to a few thousand units above the player across snapshots (Bomberman Hero:
+  0x8016E140 and 0x8016E14C). Projecting live objects through them onto `screen.png` makes "is this
+  type an enemy" a quick check across a whole TAS. "Moved since placed" (a live object against its
+  placement record, a few units' slack for types that spawn offset) is the cheap motion test; a
+  type counts as an enemy only when both agree, and bosses (still bodies, moving attacks) stay out
+  (gameslate-n64, 2026-12-07).
+- **Keep TAS windows short, and their snapshots out of a gated test's folder.** A BizHawk 2.8 run
+  resumed from a state with a snapshot every 15 frames grew past 6 GB, slowed to a snapshot a
+  minute, and wrote stale screenshots; its snapshots landed in the movie's folder and would have
+  changed counts a gated test pins. Snapshot every 30+ frames, about 20 at a time, and move a
+  window's snapshots to their own folder.
