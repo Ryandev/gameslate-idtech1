@@ -29,7 +29,135 @@ had no network pad, so its presses went nowhere). Instead:
    Golf's `source.test.ts`, the pack's build id) and project each state's `position`, `enemies`
    and `npcs` through the layer's affine onto the map `extract-assets` built; set the drawing
    beside `screen.png` for a few frames. `--watch` keeps snapshotting to the movie's end: once you
-   have the frames you need, `Stop-Process` its BizHawk and the snapshots taken stay.
+   have the frames you need, `Stop-Process` its BizHawk and the snapshots taken stay. If the
+   command dies while BizHawk plays on (WSL under load: EIO on `/mnt/c`, a lost interop call),
+   don't rerun: wait for `done.txt` in the run folder it printed, then rerun the same command with
+   `--collect <run id>`. It prints the PID and `Stop-Process` to end that BizHawk instead.
+   With no TAS, or for a moment a save reaches sooner, start from a save: `drive attract <rom>
+   <frames> --save <file> --steps-file verify/<game>-load-save.steps`. The recipe (power-on to
+   the loaded file: `wait 12s`, `Start`, …) is written before the run from an idle run's
+   screenshots, followed blind, checked from the snapshots afterwards, and adjusted between runs.
+   Keep the save out of the repo; the recipe holds the menu path only
+   (`docs/emulator-driving.md`, "Starting from a save"; SM64's file select, 2026-12-07).
+   To confirm an address rather than only read it, **poke and watch** (the maintainer, 2026-12-08):
+   `--poke <frame>:<u8|u16|u32|f32>@0x80xxxxxx=<value>[:hold]` or `--poke-file` on `drive tas` or
+   `drive attract` writes the value at that frame (`:hold` until the next poke of the field) and
+   snapshots just before and 30 and 120 frames on. Plan the pokes before the run, follow them
+   blind, read the screenshots after. A poke the screen shows is screen evidence; one it doesn't
+   show proves nothing either way (a HUD may redraw only on an event: poke just before one the
+   movie has). Poked snapshots file apart and carry `poked.json`; `drive find` and `codes` refuse
+   them without `--poked allow` (docs/emulator-driving.md, "Poke and watch").
+   `--press <frame>:<button>[:<frames held>]` or `--steps "…" --steps-at <frame>` on `drive tas`
+   presses on top of the movie (to open a menu that shows the poked value), planned and blind too;
+   the recipe's span is quiet (the movie's pad at rest), so its cursor stays where the recipe puts it.
+   To name a table of counts (an inventory) from a menu, poke every unnamed count in one run,
+   each to its own byte's index (so the menu's ×N, in decimal, names the byte), then scroll the
+   list with one `DPad D, wait 30f` per row: a press snapshots at its frame, so each row shows on
+   a screenshot, and a count the list never shows is a byte it doesn't list. Castlevania: LoD's
+   28 item names took two runs this way (2026-12-08); a first run of six counts 1 to 6 hid the
+   sixth below a five-row panel. Steps name the D-pad `DPad U/D/L/R`, not `Right`.
+   To name what each kind of pickup gives (map pins), find the pickup's table in code first
+   (the row the actor's kind indexes, the routine that adds it), then hold the live actor's kind
+   field from just before one of the movie's own pickups, a run per kind, resumed from the
+   snapshot before it: the text box names the kind and the count, gold or jewels that rise
+   confirm it. Castlevania: LoD's 17 unnamed kinds took 17 runs of about 15 s each on one
+   pickup (2026-12-08). A pickup with a cap can show no text box at all when its count is full
+   (LoD's power-up at 2): poke the count below its cap in the same file. Read a tie-in table
+   (here kind → item id) from RAM rather than assuming a constant offset: LoD's rows put the
+   gold between the cards and the keys and the knife after the axe, so no offset fits.
+   To check a position the map reads, write it once (plain, not `:hold`) and read it 30 frames on:
+   if it's back, the game copies it from elsewhere every frame. Search the snapshot for the same
+   f32 (x, y) pair, then poke each candidate in a run of its own (about 20 s each): the source is
+   the one the model follows, and he goes on from there. LoD's model was a copy of +0x1C of the
+   struct 0x801CAC24 points to (2026-12-08). Resume where the normal camera is behind him: a
+   boss camera hides the move, and a large step can push him out of shot, so the RAM is the
+   evidence and the screen only a sanity check. A run that fails with curl's error 23 while
+   "installing" BizHawk hit a passing I/O error on `/mnt/c`: check the folder lists, then rerun.
+   For what breakables or chests drop, find the drop from the runtime side first: in a
+   snapshot just before a known drop, find the live breakable objects (their id and update
+   pointer), dump the structs they point to, then search RAM for the row of values you see
+   there (two known drops in one room pin the stride). The match leads to the table, and a
+   search for words pointing at it leads to the code that indexes it (LoD: a per-map pointer
+   table, rows in the map's overlay, indexed by the entry's fourth variable, 2026-12-08). Then
+   poke the table's row, not the live object's copy: the break code re-read the row. In a zsh
+   heredoc write `${kind}:hold`, not `$kind:hold`: zsh reads `:h` as a path modifier and the
+   pokes line came out `=.old`.
+   When the code indexes a table with no bound, bound it by the row's shape: the range the code
+   accepts (LoD's breakable sends the row's look through a 16-entry jump table) and the values
+   every real row holds; then a ROM test checks the shaped run covers every index used and the
+   row after it fails. To learn who sets a flag, read the engine's flag routines (LoD: test at
+   0x800048A0, set at 0x800048C4), search the code for calls to the set with that flag, and check
+   the spawn gate's own bits; a flag several entries and the overlay share is a room event, not
+   the object's own (2026-12-08). `llvm-mc` (Ubuntu: `llvm-mc-18`) `--disassemble -triple=mips-unknown-linux -mcpu=mips3`,
+   fed hex bytes, disassembles raw MIPS.
+   Before counting on attract demos, check the decomp for what starts the demo state: Conker's
+   never does, so its idle run sat on the file menu. A blind new-game recipe instead (the empty
+   GAME 1 file, then no input; `verify/conkers-bad-fur-day-new-game.steps`) plays the game's own
+   opening, which placed Conker in four levels over about 25000 frames (2026-12-07).
+   Before calling a replay desynced, count the RAM bytes that change between late snapshots: a
+   hundred or two means the emulator hung (Pokémon Stadium's "desync in the castle's hall" was
+   its first battle, frozen: BizHawk 2.9.1's mupen64plus stalls at the start of its battles with
+   both GLideN64 and angrylion).
+   A replay that ends without an error can still be shifted: before trusting a RetroArch TAS
+   frame, check that the movie's first input lands on the frame the movie gives it. RetroArch
+   1.22.2 read a power-on replay's frames 16 bytes late, so an idle opening put every input four
+   frames early and nothing errored (`docs/emulator-driving.md`, 2026-12-07).
+   With no movie at all, count a new game's menu presses from the decomp's menu `Update*`
+   functions and watch the menu-screen global per snapshot (Mario Golf: Start, Start, seven A's
+   at 4 s reached a tournament first time). A game's own limit can finish a record without good
+   play: blind swings every 13 s hit Mario Golf's par × 3 stroke limit, which wrote the hole's
+   card. The HUD can lag the struct (the card counted the hole at once, the HUD's to-par only on
+   the next hole): pick evidence frames after the screen has caught up, and say so in the README.
+   Check enemy dots by projecting each through the game's own view matrix (the field of view
+   sits beside the 4/3 aspect in the perspective setup) and drawing the marks on the screenshots.
+   Before calling a mark "off" a flyer or a boss, check the point moves with it: Castlevania:
+   LoD's bats keep their model root still (the same x, y, z over 150 frames of a dive), so no
+   camera fix helps; its bosses' child joints (each node's matrix translation) follow the body
+   while the root stays at the base. To learn what an enemy-list state means, find who writes it:
+   code in a TLB-mapped overlay reaches main-RAM routines through `lui`/`addiu` + `jalr`, not
+   `jal`, so search for the routine's address halves, and read the argument from the `jalr`'s
+   delay slot first (LoD's giant skeleton passes 2, 3, 0x12 and 0 to the list's add routine; a
+   scan that took the nearest earlier `addiu a1` miscounted them). A type seen in two frames
+   needs a third: an unpoked resumed run of a few frames between the TAS's snapshots takes under
+   a minute. Poking an enemy list's
+   state doesn't wake the creature when the list only mirrors the actor's own state (LoD's
+   skeletons stayed under the floor), and a model's position may be a per-frame copy the game
+   rewrites: LoD's player model (+0x50) is refreshed each frame from +0x1C of the struct the word
+   after `playerModel` (0x801CAC24) points to, and poking that source moves him, who carries on
+   from there. Check the poked field reads back changed a few frames on before reading the screen.
+   Before spending runs on a sister decomp's lead, check which of your game's code files call
+   the routine: LoD's time-of-day routine is called only by Castle Wall's dragons, so night runs
+   couldn't wake its skeletons (2026-12-08). Find an overlay actor's code by matching its +0x10
+   routine offset to a function start in each file. A creature that won't wake where you poked
+   may wake elsewhere unpoked: LoD's skeleton was settled in Foggy Lake's hold, where its spawn
+   variable differs. A state value can mean a different phase per creature (2 is "rising" for
+   LoD's skeleton), an enemy's body can sit at a child joint rather than the model's root (check
+   it against the lock-on reticle), and one actor id can be a generic spawner (check the spread
+   of its spawn variables before treating it as one creature). A collision hit word the game
+   rewrites every frame can't be poked to fake a hit. `drive --resume` needs a frame that's in
+   the replay's snapshot folder; window runs file their own folders.
+   A resumed run (`--resume <frame>`) names its log after the frame and overwrites an earlier
+   one's, and window snapshots can land on the TAS folder's frames: pick window frames the folder
+   doesn't have, and move window snapshots to their own folder right after the run.
+   A cutscene can pose the player off the collision (Conker on the throne): in a projection
+   check, require a drawn floor in play, and in a cutscene only where the screen shows the
+   player standing.
+   If an attract run sits on the title, read the title's state before blaming the movie:
+   Pokémon Puzzle League waits on its boot HVQM video, which BizHawk 2.9.1 never plays (two
+   30000-frame runs stayed black). `drive attract … --retroarch <exe> --core <mupen64plus_next
+   .so>` got through (the title by frame 800, 2026-12-08); it takes `--every`, `--pak`, `--press`
+   and recipes, not `--watch` or `--save`.
+   For dense frames from a long attract run, make a short movie, take a sparse first pass
+   (`--every 9600`), then resume at the demo with `--every 10 --resume <frame>`: Mario Tennis's
+   rallies gave 901 snapshots in about 20 minutes.
+   A known real-world geometry turns a screenshot into units: fitting an ITF court to each
+   frame's lines gave Mario Tennis's 14.7 units a metre, and clamp values the ball never passes
+   gave the arena's walls. Compare step-to-step motion with a heading to settle which way the
+   angle runs.
+   When a press seems dropped: a screen may take two (Castlevania LoD's Expansion Pak screen), a
+   menu may read only the stick (`Stick Down`: Bomberman Hero's file screen), and a shared pak
+   the game calls abnormal may only need its ID block's check words rewritten (the doc has the
+   sum). Trace the game's state id per snapshot to see which press moved it on.
 2. **Attract demos on the PC:** launch the game with `gs-game`, send no input, and sample the
    daemon's state and position while the demos play. SM64's demos alone covered seven courses.
    Packs report a demo as `menu` or `cutscene` with no position, so read the same addresses
@@ -102,7 +230,10 @@ Script the route per game as inputs plus checks, such as "Start until game state
   the game's own frame counter between cores. Limits: it stops before the movie's first reset;
   `mupen64plus_next` (resumable, screens via angrylion) clamps sticks past ±119, which the game
   can tell; `parallel_n64` sends −128..127 exactly (`--options <file>` sets its RSP/video) but
-  only plays from power-on, and booted slower than the movie expects. Neither kept Yoshi's
+  only plays from power-on, and booted slower than the movie expects. Opposite C buttons held together
+  (C Left with C Right) replay exactly on `mupen64plus_next`, which takes each C button as a
+  RetroPad button; `parallel_n64` refuses such a movie unless `--opposite-c allow`, which
+  sends them as neither. Neither kept Yoshi's
   Story's 100% movie in sync (`docs/emulator-driving.md`), so use the snapshots for diffing real
   events, not "frame N is event X". Fetch the movie on demand and keep it, and the snapshots,
   out of every repo.
@@ -145,6 +276,54 @@ Script the route per game as inputs plus checks, such as "Start until game state
   HUD update). On 2026-12-03 this settled Kirby 64's base abilities (1 Burning, 2 Stone, 3 Ice …)
   where the first table, written without it, had five of seven wrong. Never name values from
   memory or from a sibling game's order.
+- **A sibling game's decomp gives candidate fields, not bit meanings.** Its struct layout can put
+  you on the right byte, but the game may number the bits differently: Castlevania: Legacy of
+  Darkness keeps the player status where Castlevania 64's decomp does, yet poison is 0x08 and
+  vampirism 0x04, where Castlevania 64 has 0x10 and 0x08. Settle each bit on the HUD (poke and
+  hold it in a TAS replay, `drive tas --poke-file`), and test the bits the HUD ignores too
+  (gameslate-n64, 2026-12-08).
+- **A HUD clock's last digits may come from another field.** Wave Race 64's live HUD draws
+  minutes, seconds and tenths from the rider's clock (`unk19C`, a tick behind) and the hundredths
+  and thousandths from a tick counter (`unk16C`), so a running race always showed "…005"; only a
+  finished time shows the clock's own thousandths. Find a timer by its step across snapshots
+  (`drive find`; +2000 ms every 120 frames there), not by the digits on screen, then read the HUD's
+  format routine for which field feeds which digit (gameslate-n64, 2026-12-08).
+- **Try RetroArch before calling a game's scenes unreadable.** Pokémon Stadium's battles, which
+  BizHawk 2.9.1 froze at their first frame (5014S and the title demo), play through under `drive tas
+  --retroarch` and `drive attract --retroarch` with mupen64plus-next. RetroArch's replay can leave
+  the movie's route at a menu (5014S went to Battle Now, not the castle), and an attract demo can
+  differ between emulators (Magnemite against Caterpie in BizHawk, Pidgey against Zubat in
+  RetroArch): read the mode global on the first snapshots before trusting which mode you're in.
+- **An animated HP box trails memory.** Stadium's box drained about 3 HP (some 6 frames) behind the
+  party struct: compare on frames where the box has stopped, and write "one hit drains X through a,
+  b, c", not "hits take X to a, b, c". When a demo shows no HP at all, a move's fixed cost
+  (Substitute takes a quarter of max HP) confirms some reads; say which drops nothing confirms.
+- **A snapshot test claims only what its frames show.** When a guard's reason comes from the decomp
+  (stale pointers between battles), say so in the comment, and assert the frames that do show it
+  (the gate's `[null, null]` at the next battle's set-up frame).
+- **A blind recipe replays exactly; extend it from a known frame.** The same presses give the same
+  frames, so `--resume <frame> --every 15` on the same steps file gives dense frames of one moment in
+  minutes (keep the movie length, or `--resume` refuses). Mario Party (U) reached DK's Jungle
+  Adventure from an empty save with `wait 20s, Start, wait 5s, Start`, then A every 3 s; its first
+  mini-game's rules screen leaves only on Start, and Start on a board opens a pause menu that later A
+  presses walk into: time the way out of such a menu from dense frames (2026-12-08).
+- **Find where the game puts something with no pointer to it.** When the screen shows a moment at a
+  place (Toad showing where the star stands), count the x, z float pairs in RAM within about 100
+  units of each candidate place, frame by frame: the real place's count jumps while the others stay
+  flat. This settled Mario Party's star space where a 320×240 screenshot couldn't.
+- **Check positions against the game's own current-space index.** A player stands on its space (0)
+  or at a fixed offset from it (85 in Mario Party): a table of distances per frame finds stale reads.
+- **Game text in verification notes too.** Opponents' nicknames, trainer-class labels and on-screen
+  status words are the game's text: write them in our own words in tests and READMEs ("the cup's
+  first trainer", "asleep, paralysed"); the species they stand for are names and fine.
+- **`screen.png` and `bizhawk.png` can be different frames.** `screen.png` is decoded from the
+  framebuffer in RDRAM and can be a frame older than BizHawk's own screenshot (0'00"994 against
+  0'01"005). Read on-screen values from `bizhawk.png`, what the player saw, and say which image a
+  value came from.
+- **RetroArch replays take their settings from the movie.** `drive tas --retroarch` and `drive
+  attract --retroarch` read player 1's pak from the `.bk2`'s `SyncSettings.json` and refuse
+  `--options` that disagree, so two commands replaying one movie share a snapshot folder. A new
+  setting follows the same rule: from the movie where it records one, never only from a flag.
 - **RetroArch** can load a state at start (`-e <slot>`), answers network commands and takes the
   network RetroPad. Its mupen64plus-next core crashed on one dev machine with one build and ran
   for an hour with another (`stable-cores`): check that it boots a game first. Under it,
@@ -298,6 +477,14 @@ the start straight, so holding A long enough fetches an item to check the held-i
 ## 6. Record the result
 
 - In the README, list each verified build id with the date, the moments, and the emulator.
+- Keep the README's `### Feature checks` table (Feature | Checked by | Evidence | Test) in step,
+  one row per feature the pack shows. Checked by is one of: `PC` (a live run on the gaming PC),
+  `TAS` (a replay's snapshots against its screen), `TAS (poked)` (a value we wrote in a replay,
+  and the screen showed it), `attract` (attract demos, or a shared save through a blind boot
+  recipe), `not checked` (unit tests or a ROM census only: say which in Evidence). Under it, a
+  "What a PC run would settle" list: each unchecked feature, how to make it show, and what to
+  compare. The maintainer asked for these, 2026-12-08: all verification is manual, so the table
+  is where a reader sees what was really checked.
 - A failure is a finding about the offsets, never about the expectation. Don't loosen
   `expect` to make it pass. Find which read is wrong; the `memory` checks usually say which.
 - An emulator that disagrees with the plugin on a value the screen confirms means the
