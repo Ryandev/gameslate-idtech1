@@ -3,6 +3,7 @@ import { readCounter } from '@gameslate/sdk';
 import { catalogue } from './catalogue.js';
 import { DOOM_SKILL_LABELS, DOOM_SKILLS } from './decode.js';
 import { mapNameOf } from './campaigns.js';
+import { DOOM_THEME } from './theme.js';
 
 /*
  * Doom / Doom II through dsda-doom (source.ts). The status strip is the automap's level stats:
@@ -55,6 +56,7 @@ const pack: GamePack = {
     /* Doom's player is 56 units tall: roughly 32 map units per metre */
     world: { unitsPerMeter: 32, northIsPositiveZ: true },
     describeState,
+    theme: DOOM_THEME,
     ui: { statusStrip },
 };
 
