@@ -69,7 +69,7 @@ describe('the title screen demo', () => {
 
     /* The player struct and the level there are the demo's, not the player's: unread, not empty */
     it.each([{ demoPlayback: 1 }, { gamestate: O.gamestate.demoscreen }])(
-        '%o leaves out everything the demo marine and its level read',
+        'DOOM-02: %o leaves out everything the demo marine and its level read',
         over => {
             const s = decodeDoomSnapshot(raw(over));
             for (const field of ['inventory', 'equipped', 'counters', 'flagSets', 'enemies']) {
@@ -83,7 +83,7 @@ describe('the title screen demo', () => {
 
     /* Regression: the title's locationId and difficulty were the attract demo's map and skill */
     it.each([{ demoPlayback: 1 }, { gamestate: O.gamestate.demoscreen }])(
-        '%o is at the title, with no difficulty, not in the demo\'s map',
+        'DOOM-01: %o is at the title, with no difficulty, not in the demo\'s map',
         over => {
             const s = decodeDoomSnapshot(raw({ ...over, episode: 1, map: 5, skill: 2 }));
             expect(s.locationId).toBe('title');
@@ -97,7 +97,7 @@ describe('the title screen demo', () => {
         over => expect(pack.ui?.statusStrip?.(decodeDoomSnapshot(raw(over)))).toBeNull(),
     );
 
-    it('offers no "Where is the exit?" chip on the title', () => {
+    it('DOOM-03: offers no "Where is the exit?" chip on the title', () => {
         const chipIds = (r: DoomRawSnapshot) => {
             const state = decodeDoomSnapshot(r);
             const ctx = createEvaluationContext(pack.catalogue, state);

@@ -211,7 +211,7 @@ describe('pin categories', () => {
 const MANY = 300_000;
 
 describe('interiorPoint on a sector with more edges than a call takes arguments', () => {
-    it('finds the middle of a 150,000-sided polygon', () => {
+    it('DOOM-05: finds the middle of a 150,000-sided polygon', () => {
         const sides = MANY / 2;
         const pts = Array.from({ length: sides }, (_, i) => ({
             x: 1000 * Math.cos((2 * Math.PI * i) / sides),
@@ -225,7 +225,7 @@ describe('interiorPoint on a sector with more edges than a call takes arguments'
 });
 
 describe('levelToLocation on a map with more vertices than a call takes arguments', () => {
-    it('frames the map on every vertex', () => {
+    it('DOOM-05: frames the map on every vertex', () => {
         const SPAN = 60_000;
         const extra = Array.from({ length: MANY }, (_, i) => [(i % SPAN) - SPAN / 2, 0]);
         const lumps = squareRoomLumps([{ x: 128, y: 128, type: 1 }]).map(l =>

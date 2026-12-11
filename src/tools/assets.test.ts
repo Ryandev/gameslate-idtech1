@@ -10,7 +10,7 @@ const inputOf = (name: string, bytes: Uint8Array): InputFile => ({
 });
 
 describe('doomAssetExtractor on WADs picked one by one', () => {
-    it('leaves out the files the core hands in beside them', () => {
+    it('DOOM-04: leaves out the files the core hands in beside them', () => {
         const inputs = [
             inputOf('room.wad', buildWad(squareRoomLumps([]))),
             inputOf('registry/manifest.json', new TextEncoder().encode('{\n  "locations": {}\n}')),
