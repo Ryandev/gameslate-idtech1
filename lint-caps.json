@@ -1,0 +1,22 @@
+{
+  ".": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "plugin": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "scripts": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "src": {
+    "errors": 0,
+    "warnings": 1
+  },
+  "tools": {
+    "errors": 0,
+    "warnings": 0
+  }
+}
