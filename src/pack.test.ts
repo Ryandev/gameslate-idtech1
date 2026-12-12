@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { checkCatalogue, counterByRole, type GameState } from '@gameslate/sdk';
+import { checkCatalogue, contrast, counterByRole, mixColours, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import pack from './pack.js';
 import { doomPlugin } from './source.js';
@@ -61,5 +61,18 @@ describe('doom pack', () => {
         expect(repoReadme).toMatch(
             /<!-- gameslate:support-table:start -->[\s\S]*\(src\/README\.md\)[\s\S]*<!-- gameslate:support-table:end -->/,
         );
+    });
+});
+
+describe("doom's theme", () => {
+    /* the core's SHELL-16 (its ui:demo failed 0.7.0 at 1.04:1): the current tab's plate, 13% of the
+     * page's top over the base, stands 1.08-1.35:1 off the bar. The sdk's themeProblems checks this
+     * from the release after 0.4.5 (tabPlateLift); drop this test once theme.test.ts runs on it */
+    it("keeps the current tab's plate in sight on the bar", () => {
+        const c = pack.theme?.colors ?? {};
+        const plate = mixColours(c.appBg ?? '', c.pageTop ?? '', 0.13);
+        const lift = contrast(plate, c.panelBg ?? '');
+        expect(lift).toBeGreaterThanOrEqual(1.08);
+        expect(lift).toBeLessThanOrEqual(1.35);
     });
 });

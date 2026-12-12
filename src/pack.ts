@@ -48,10 +48,20 @@ function describeState(state: GameState): string[] {
     return facts;
 }
 
+/* the status bar's grey-brown, near-black hell skies and the menu's gold lettering; picked by
+ * eye from Doom's screens, not sampled: resample from a screenshot if they read off */
+const DOOM_BASE = '#140f0d';
+const seededTheme = themeFromSeeds({
+    base: DOOM_BASE,
+    accent: '#d9a441',
+    page: ['#6e6252', '#433a31'],
+});
+
 const pack: GamePack = {
-    /* the status bar's grey-brown, near-black hell skies and the menu's gold lettering; picked by
-     * eye from Doom's screens, not sampled: resample from a screenshot if they read off */
-    theme: themeFromSeeds({ base: '#140f0d', accent: '#d9a441', page: ['#6e6252', '#433a31'] }),
+    /* the bar sits flush on the base, not 3% lighter: the current tab's plate is a 13% tint of the
+     * page's top, and this dim a page (any lighter and its light lettering drops under 4.5:1)
+     * stands only 1.04:1 off a lifted bar, where the core's SHELL-16 wants 1.08 */
+    theme: { ...seededTheme, colors: { ...seededTheme.colors, panelBg: DOOM_BASE } },
     id: 'doom',
     title: 'Doom',
     catalogue,
