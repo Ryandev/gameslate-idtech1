@@ -39,13 +39,30 @@ src/               the Doom pack, decoder, offsets and source; src/tools/ the WA
 ## Develop
 
 ```bash
-yarn install
-yarn run check # typecheck, tests, build the plugin into dist/idtech1
+yarn install   # also points git at .githooks: a commit runs the check
+yarn run check # typecheck, lint caps, tests, build into dist/idtech1, validate, support
 yarn check-and-commit -m "type(scope): description" <path>...   # the check, then a commit of only those paths, on exit 0
 yarn golden    # downloads Freedoom 0.13.0 (BSD, pinned by sha256) and checks every map output
 ```
 
-Releases (`vX.Y.Z` tags) attach `idtech1-X.Y.Z.zip`: what the core loads.
+The pack's look comes from four seed colours (`themeFromSeeds` in `@gameslate/sdk`, `src/pack.ts`);
+`plugin/theme.test.ts` holds its text to 4.5:1, its base dark and its accent out of the done green.
+Code ported from another project is named in `THIRD_PARTY_NOTICES.md` (none yet).
+
+## Tests against your own files
+
+Tests that need your WADs run only when their variable is set, and the normal check skips them.
+`.env.local.example` lists every variable the repo reads: copy it to `.env.local` (git-ignored)
+and fill in your paths. `verify/README.md` describes the verify routes (none yet).
+
+## Release
+
+Bump the version in `package.json` and `plugin/manifest.json`, then push a `vX.Y.Z` tag. The
+release workflow runs the whole check and the Freedoom golden test, then uploads
+`idtech1-X.Y.Z.zip`, its `.sha256` and `manifest.json`. Players add the plugin in GameSlate's
+settings (the cog, "Add plugin") with
+`https://github.com/<owner>/gameslate-idtech1/releases/latest/download/manifest.json`, and
+GameSlate checks that URL for updates.
 
 ## Licence
 
