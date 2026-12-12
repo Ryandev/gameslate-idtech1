@@ -145,13 +145,15 @@ function pickups(level: Level): MapLandmark[] {
         const gate = skillGate(thing.flags);
         if (!pickup || gate.kind === 'never') return;
         const world = worldAt(level, thing, getSectorAt(level, thing.x, thing.y));
+        /* the category as PICKUPS writes it, where plugin/pin-categories.test.ts reads it */
+        const { label, kind, tint, ...filed } = pickup;
         const pin: MapLandmark = {
             id: `thing_${index}`,
-            label: pickup.label,
+            label,
             world,
-            kind: pickup.kind,
-            category: pickup.category,
-            ...(pickup.tint ? { tint: pickup.tint } : {}),
+            kind,
+            ...filed,
+            ...(tint ? { tint } : {}),
             collectedBy: pickedUp(thing),
         };
         if (gate.kind === 'gated') pin.hiddenWhen = gate.hiddenWhen;
