@@ -1,14 +1,23 @@
-node_modules/
+# no trailing slash: a linked node_modules is a file to git
+node_modules
 dist/
+coverage/
+# yarn build --release release: the zip and published manifest the release workflow uploads
+release/
 .yarn/*
 !.yarn/releases
+# this machine's paths and secrets (.env.local); the example lists the variables, values made up
 .env
 .env.*
+!.env.local.example
+# Yarn's generated install files (Plug'n'Play)
+.pnp.*
+.yarn/install-state.gz
+# the player's WADs and the fetched Freedoom: game data, never committed
 *.wad
 *.WAD
 freedoom*/
-# yarn build --release release: the zip and published manifest the release workflow uploads
-release/
-
+# frames from gameslate-plugin verify: game-derived, keep them local
+verify/*.png
 # guides, sources and drafts: never committed (data-licensing.md)
 private/

@@ -19,5 +19,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["src/**/*", "plugin/**/*"]
+  "include": ["src/**/*", "plugin/**/*", "tools/**/*.ts"]
 }
