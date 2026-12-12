@@ -1,5 +1,5 @@
 import type { GamePack, GameState, StatusStripView } from '@gameslate/sdk';
-import { readCounter } from '@gameslate/sdk';
+import { readCounter, themeFromSeeds } from '@gameslate/sdk';
 import { catalogue } from './catalogue.js';
 import { DOOM_SKILL_LABELS, DOOM_SKILLS } from './decode.js';
 import { mapNameOf } from './campaigns.js';
@@ -49,6 +49,9 @@ function describeState(state: GameState): string[] {
 }
 
 const pack: GamePack = {
+    /* the status bar's grey-brown, near-black hell skies and the menu's gold lettering; picked by
+     * eye from Doom's screens, not sampled: resample from a screenshot if they read off */
+    theme: themeFromSeeds({ base: '#140f0d', accent: '#d9a441', page: ['#6e6252', '#433a31'] }),
     id: 'doom',
     title: 'Doom',
     catalogue,

@@ -29,7 +29,7 @@ describe('dsda-doom source', () => {
 
     it('scopes the map id by the campaign on its command line', () => {
         const memory = fakeDoom().memory([
-            '/home/p/Games/Doom/dsda-doom',
+            '/home/user/Games/Doom/dsda-doom',
             '-iwad',
             '/steam/rerelease/doom2.wad',
             '-file',
