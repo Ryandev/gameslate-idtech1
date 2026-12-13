@@ -10,6 +10,20 @@ network, no Node APIs) and gets only what the core hands it: a game's memory (`G
 state (plus `memory.log?.(...)` for session-deduplicated diagnostic lines), and the player's own files (`InputFile`s) for assets. Work through the steps in order. Don't
 skip verification: a wrong address that looks plausible is worse than no address.
 
+## Before every release
+
+1. **Review** everything since the last tag: `/review v<last>..HEAD` (`.claude/commands/review.md`;
+   without slash commands, apply each `.claude/agents/review-*.md` yourself). Fix every high
+   finding: committed game text, traced positions or table values, unknown shown as 0, an
+   untraced address.
+2. **`yarn audit:deps`**, and accept nothing without a reason and an expiry (§8).
+3. **Pins traced**: every `image` build's `sha1` is from `gameslate drive sha1` (or a run's
+   `run.json` `dataTrackSha1`), named in full in the game's README on a line saying so (§4, "Pin
+   the build"; `plugin/pin-provenance.test.ts` checks the line).
+4. **Labels match the evidence**: each build's `verification` is the run the README's
+   `## Verification` names, as `memory-offsets.md` requires for that console (§7); nothing for
+   the PS1 above `attract_only` until its route is decided.
+
 ## 1. Pick the state source
 
 Decide before writing code, and write the decision in the README.
@@ -257,19 +271,34 @@ evaluator in the SDK decides "done", "collected" and "available". Rules:
 
 An unknown build means refuse to attach, never "try the nearest offsets".
 
-**Declare the same builds in the manifest** (sdk 0.3.21), each with what the player knows it as,
-the executable's file name or the ROM's title:
+**Declare the same builds in the manifest**, each with what the player knows it as (the
+executable's file name or the ROM's title) and, since contract 5, its `kind`:
 
 ```json
 "games": [{ "id": "perfect-dark", "title": "Perfect Dark",
-            "builds": [{ "id": "0925a5f6…", "name": "pd.pal.x86_64" }] }]
+            "builds": [{ "id": "0925a5f6…", "name": "pd.pal.x86_64", "kind": "program" }] },
+          { "id": "ocarina", "title": "Ocarina of Time",
+            "builds": [{ "id": "CZLE.2", "name": "THE LEGEND OF ZELDA", "kind": "image",
+                         "sha1": "<the ROM's sha1, big-endian>" }] }]
 ```
 
-Each build is a permission ("Read the memory of pd.pal.x86_64 (Perfect Dark, build 0925a5f6…),
-when you launch it through GameSlate"), keyed by id and name: adding a build or renaming one makes
-every player confirm the update. The core (and `validate`) refuses live code that matches a build
-the manifest doesn't list. A manifest without `builds` still loads, with a permission naming only
-the game; declare them anyway, since that leniency is for releases built before 0.3.21.
+- `program`: a native binary, matched by its ELF or PE build id.
+- `image`: a game read inside an emulator, matched by its header id **and** the image's `sha1`.
+  For an N64 ROM it is the sha1 of the **big-endian (`.z64`) bytes**, whatever order your dump is
+  in (No-Intro's and TASVideos' ROM sha1); for a PS1 disc, of the data track file. Take both the
+  id and the sha1 from `gameslate drive sha1 <rom|disc.cue>`, which prints them as the core reads
+  them (don't paste `drive tas`'s `romSha1`: it is the file's own sha1, which differs for a
+  `.v64` or `.n64` dump). The core hashes
+  the image the emulator loaded and refuses a different one, with the reason shown to the player.
+
+Every game your live code reads must list its builds, and the code may match no build the list
+lacks: the core and `validate` refuse the plugin otherwise, at every contract version (no plugin
+gets carte blanche access; the maintainer, 2026-12-13). Each build is a permission ("Read the
+memory of pd.pal.x86_64 (Perfect Dark, build 0925a5f6…)", "Read Ocarina of Time running in an
+emulator (THE LEGEND OF ZELDA, CZLE.2, sha1 1a2b3c4d…)"), keyed by id and name: adding a build or
+renaming one, pinning another image or changing a build's kind makes every player confirm the
+update (so moving to contract 5 asks once). A contract-4 plugin still loads, but its
+emulated games are read by their header only, with a warning on its card, until contract 6.
 
 Read each name from the build itself, never from memory. An N64 ROM's name is its header's own
 title (bytes `0x20`-`0x33`, trimmed), which often differs from the box: `STARFOX64`,
@@ -1879,6 +1908,10 @@ the plugin repos) in the same change as the fix. The next game should not have t
   delta (Star Fox 64: US 1.1 = US 1.0 + 0xA190), and add a test pinning each lead plus the delta
   to the decomp's own symbol. Give the extractor each build's ROM table offset, not one
   hard-coded.
+- **A revision can move level data, not just code.** When a second build's map is built at the
+  other revision's offsets, compare its object lists, list by list, against the first build's,
+  and name every difference in the test: Star Fox 64 US 1.1 moved three of Venom 1's objects,
+  which a "same shift everywhere" check would have drawn in 1.0's places (2026-12-13).
 - **"Racing" is more than one state.** Wave Race 64 runs the race in its race state, then in five
   more after the finish line, a retire or a quit, until the results (0x29-0x2D): reading only the
   named race state dropped the final place as it was decided. Find the function that dispatches
