@@ -1,6 +1,7 @@
 {
   "id": "idtech1",
   "name": "idTech 1 (Doom, via dsda-doom)",
+  "author": "Ryandev",
   "version": "0.8.1",
   "sdkApi": 5,
   "games": [
@@ -23,6 +24,28 @@
           "kind": "program"
         }
       ]
+    }
+  ],
+  "credits": [
+    {
+      "name": "dsda-doom",
+      "for": "the Doom source port the plugin reads live; its headers verify the memory offsets",
+      "url": "https://github.com/dsda-org/dsda-doom"
+    },
+    {
+      "name": "Freedoom",
+      "for": "free game data the map extractor's golden test runs on",
+      "url": "https://freedoom.github.io/"
+    },
+    {
+      "name": "earcut (Mapbox)",
+      "for": "polygon triangulation for the 3D map meshes, bundled in the asset code",
+      "url": "https://github.com/mapbox/earcut"
+    },
+    {
+      "name": "Zod",
+      "for": "data validation, bundled in the plugin's code",
+      "url": "https://github.com/colinhacks/zod"
     }
   ]
 }
