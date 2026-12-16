@@ -6,30 +6,90 @@ import { EMPTY_CATALOGUE } from './empty-catalogue.js';
  * Doom / Doom II via dsda-doom. Item ids match decode.ts (key cards in card_t order, weapons in
  * weapontype_t order). Maps and their pins come from the player's own WAD (tools/extract.ts).
  */
-/* Doom has a keycard and a skull key per colour (either opens that colour's doors); the short
- * names tell the two apart in the inventory grid. */
+/* Doom has a keycard and a skull key per colour (either opens that colour's doors). Each item
+ * and ammo card names its pickup's picture (icons.ts, built from the player's IWAD); the short
+ * names stand in only where none is built (the Fist, and the Super Shotgun without Doom II). */
 const KEYS: CatalogueItem[] = [
-    { id: 'blue_keycard', label: 'Blue Keycard', category: 'key', short: 'Blue card' },
-    { id: 'yellow_keycard', label: 'Yellow Keycard', category: 'key', short: 'Yellow card' },
-    { id: 'red_keycard', label: 'Red Keycard', category: 'key', short: 'Red card' },
-    { id: 'blue_skull', label: 'Blue Skull Key', category: 'key', short: 'Blue skull' },
-    { id: 'yellow_skull', label: 'Yellow Skull Key', category: 'key', short: 'Yellow skull' },
-    { id: 'red_skull', label: 'Red Skull Key', category: 'key', short: 'Red skull' },
+    {
+        id: 'blue_keycard',
+        icon: 'blue_keycard',
+        label: 'Blue Keycard',
+        category: 'key',
+        short: 'Blue card',
+    },
+    {
+        id: 'yellow_keycard',
+        icon: 'yellow_keycard',
+        label: 'Yellow Keycard',
+        category: 'key',
+        short: 'Yellow card',
+    },
+    {
+        id: 'red_keycard',
+        icon: 'red_keycard',
+        label: 'Red Keycard',
+        category: 'key',
+        short: 'Red card',
+    },
+    {
+        id: 'blue_skull',
+        icon: 'blue_skull',
+        label: 'Blue Skull Key',
+        category: 'key',
+        short: 'Blue skull',
+    },
+    {
+        id: 'yellow_skull',
+        icon: 'yellow_skull',
+        label: 'Yellow Skull Key',
+        category: 'key',
+        short: 'Yellow skull',
+    },
+    {
+        id: 'red_skull',
+        icon: 'red_skull',
+        label: 'Red Skull Key',
+        category: 'key',
+        short: 'Red skull',
+    },
 ];
 
 const WEAPONS: CatalogueItem[] = [
     { id: 'fist', label: 'Fist', category: 'weapon', short: 'Fist' },
-    { id: 'chainsaw', label: 'Chainsaw', category: 'weapon', short: 'Saw' },
-    { id: 'pistol', label: 'Pistol', category: 'weapon', short: 'Pistol' },
-    { id: 'shotgun', label: 'Shotgun', category: 'weapon', short: 'Shotgun' },
-    { id: 'super_shotgun', label: 'Super Shotgun', category: 'weapon', short: 'SSG' },
-    { id: 'chaingun', label: 'Chaingun', category: 'weapon', short: 'Chaingun' },
-    { id: 'rocket_launcher', label: 'Rocket Launcher', category: 'weapon', short: 'Rockets' },
-    { id: 'plasma_rifle', label: 'Plasma Rifle', category: 'weapon', short: 'Plasma' },
-    { id: 'bfg9000', label: 'BFG 9000', category: 'weapon', short: 'BFG' },
+    { id: 'chainsaw', icon: 'chainsaw', label: 'Chainsaw', category: 'weapon', short: 'Saw' },
+    { id: 'pistol', icon: 'pistol', label: 'Pistol', category: 'weapon', short: 'Pistol' },
+    { id: 'shotgun', icon: 'shotgun', label: 'Shotgun', category: 'weapon', short: 'Shotgun' },
+    {
+        id: 'super_shotgun',
+        icon: 'super_shotgun',
+        label: 'Super Shotgun',
+        category: 'weapon',
+        short: 'SSG',
+    },
+    { id: 'chaingun', icon: 'chaingun', label: 'Chaingun', category: 'weapon', short: 'Chaingun' },
+    {
+        id: 'rocket_launcher',
+        icon: 'rocket_launcher',
+        label: 'Rocket Launcher',
+        category: 'weapon',
+        short: 'Rockets',
+    },
+    {
+        id: 'plasma_rifle',
+        icon: 'plasma_rifle',
+        label: 'Plasma Rifle',
+        category: 'weapon',
+        short: 'Plasma',
+    },
+    { id: 'bfg9000', icon: 'bfg9000', label: 'BFG 9000', category: 'weapon', short: 'BFG' },
 ];
 
-const BACKPACK: CatalogueItem = { id: 'backpack', label: 'Backpack', category: 'gear' };
+const BACKPACK: CatalogueItem = {
+    id: 'backpack',
+    icon: 'backpack',
+    label: 'Backpack',
+    category: 'gear',
+};
 
 const COUNTERS: CatalogueCounter[] = [
     /* Doom's own HUD numbers: 100 is 100%, up to 200 with the megasphere */
@@ -43,13 +103,13 @@ const COUNTERS: CatalogueCounter[] = [
     { id: 'secretsTotal', label: 'Secrets in level' },
     { id: 'secretsLeft', label: 'Secrets left' },
     { id: 'levelSeconds', label: 'Level time (s)' },
-    { id: 'bullets', label: 'Bullets', max: 'bulletsMax' },
+    { id: 'bullets', icon: 'bullets', label: 'Bullets', max: 'bulletsMax' },
     { id: 'bulletsMax', label: 'Bullet capacity' },
-    { id: 'shells', label: 'Shells', max: 'shellsMax' },
+    { id: 'shells', icon: 'shells', label: 'Shells', max: 'shellsMax' },
     { id: 'shellsMax', label: 'Shell capacity' },
-    { id: 'rockets', label: 'Rockets', max: 'rocketsMax' },
+    { id: 'rockets', icon: 'rockets', label: 'Rockets', max: 'rocketsMax' },
     { id: 'rocketsMax', label: 'Rocket capacity' },
-    { id: 'cells', label: 'Cells', max: 'cellsMax' },
+    { id: 'cells', icon: 'cells', label: 'Cells', max: 'cellsMax' },
     { id: 'cellsMax', label: 'Cell capacity' },
 ];
 

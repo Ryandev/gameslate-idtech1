@@ -36,7 +36,7 @@ panels:
     items: full
     equipment: true
     counters: true
-    icons: glyphs
+    icons: rom
   missions:
     main: false
     side: false
@@ -55,7 +55,7 @@ panels:
 ## Builds & Asset Extraction
 
 - **Supported Build (`4c82b6ce…`)**: `dsda-doom` v0.30.1 on Linux x64, read at offsets verified by `src/tools/probe-offsets.c` against dsda-doom's headers. Closed-source KEX re-releases (`doom.exe`) report a clear unsupported-executable message pointing to `dsda-doom`.
-- **Asset Extraction (`gameslate extract-assets doom`)**: Parses the player's own IWADs/PWADs (`DOOM.WAD`, `DOOM2.WAD`, `TNT.WAD`, `PLUTONIA.WAD`, `SIGIL`, `NRFTL`, Master Levels, Legacy of Rust, Freedoom) in the QuickJS asset sandbox to generate vector floorplans, `GS3D` 3D sector meshes + texture atlases, `NavGraph` wayfinding graphs, and categorized thing/linedef pins.
+- **Asset Extraction (`gameslate extract-assets doom`)**: Parses the player's own IWADs/PWADs (`DOOM.WAD`, `DOOM2.WAD`, `TNT.WAD`, `PLUTONIA.WAD`, `SIGIL`, `NRFTL`, Master Levels, Legacy of Rust, Freedoom) in the QuickJS asset sandbox to generate the inventory's pictures (each pickup's sprite from the IWADs), vector floorplans, `GS3D` 3D sector meshes + texture atlases, `NavGraph` wayfinding graphs, and categorized thing/linedef pins.
 
 ## Map
 
@@ -65,9 +65,9 @@ panels:
 
 ## Vitals, Inventory, Missions & Reference
 
-- **Vitals & Status Strip**: Automap status strip (`K kills/total · I items/total · S secrets/total` + level clock), health %, armor %, and active skill level (`I'm Too Young to Die` … `Nightmare!`).
-- **Inventory**: 3×3 Weapons grid (with active weapon `equipped`), 3×2 Keycards & Skull Keys grid, Ammo counters (`bullets`, `shells`, `rockets`, `cells` vs max), Backpack, and level ratios.
-- **AI**: Live level/health/secret facts, dynamic key-door & remaining-secrets chips, and wayfind routing.
+- **Vitals & Status Strip**: Automap status strip (`Kills 3/24 · Items 1/5 · Secrets 0/2` + level clock; `K`, `I`, `S` on a narrow strip, and a ratio not read left out), health %, armor %, and active skill level (`I'm Too Young to Die` … `Nightmare!`).
+- **Inventory**: 3×3 Weapons grid (with active weapon `equipped`), 3×2 Keycards & Skull Keys grid, Ammo counters (`bullets`, `shells`, `rockets`, `cells` vs max), Backpack, and level ratios. Every weapon, key, the Backpack and each Ammo card shows its pickup's own picture, built from the player's IWAD (`src/icons.ts`, `src/tools/icons.ts`) on light stone slots so it reads (DOOM-08, DOOM-10).
+- **AI**: Live level/health/armour/secret facts (each only when read), dynamic key-door & remaining-secrets chips, and wayfind routing.
 
 ## Limitations
 
@@ -78,10 +78,12 @@ panels:
 - **Not shown:** multiplayer-only items, and items placed on no single-player skill, have no pins (`skillGate`, `src/tools/pins.ts`).
 - **Not shown:** the map doesn't name the room or sector the player is in, and shows no other players in co-op or deathmatch (front matter: `roomOrFloor: false`, `rivalsOrPlayers: none`).
 - **Not shown:** there are no missions, reference pages or timelines, and the AI has no curated hints for Doom (`hints.json` is empty); the level's kill, item and secret ratios stand in for progress.
+- **Not shown:** the Fist has no pickup, so no picture: its slot shows its name. With only Doom's IWAD (no Doom II, Final Doom or Freedoom 2), the Super Shotgun has none either, and the build says so (DOOM-09).
+- **Not shown:** the pictures come from the IWADs only: a PWAD that redraws a pickup doesn't change its picture.
 - **Can be wrong:** when dsda-doom picks its IWAD by itself (no `-iwad` on the command line) and that IWAD is TNT or Plutonia, the map shows Doom II's level of the same number: without the file name the game mode only tells Doom II-style from Doom-style (`campaignOrDefault`, `src/decode.ts`).
 - **Not supported:** GZDoom, Chocolate Doom, Crispy Doom and Windows builds of `dsda-doom` are not yet probed; only `dsda-doom` 0.30.1 on Linux x64 is read.
 - **Not supported:** the closed-source KEX re-release (`doom.exe`) can't be read; GameSlate says so and points to `dsda-doom`.
 
 ## Verification
 
-- Verified live on ChimeraOS (`dsda-doom` 0.30.1), against a synthetic `dsda-doom` memory image (`plugin/live.test.ts`), and via `yarn golden` across every map of Freedoom 0.13.0.
+- Verified live on ChimeraOS (`dsda-doom` 0.30.1), against a synthetic `dsda-doom` memory image (`plugin/live.test.ts`), and via `yarn golden` across every map and picture of Freedoom 0.13.0 (BSD). The pictures' contrast on their slots is measured from Freedoom's; `DOOM_WADS` measures the player's own (`src/tools/icons.test.ts`).

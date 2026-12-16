@@ -189,7 +189,12 @@ describe('found secrets', () => {
 describe('doom pack', () => {
     it('shows level stats in the status strip', () => {
         const strip = pack.ui?.statusStrip?.(decodeDoomSnapshot(raw()));
-        expect(strip).toEqual({ label: 'E1M3', detail: 'K 10/40 · I 3/20 · S 1/4', right: '1:15' });
+        expect(strip).toEqual({
+            label: 'E1M3',
+            detail: 'Kills 10/40 · Items 3/20 · Secrets 1/4',
+            detailShort: 'K 10/40 · I 3/20 · S 1/4',
+            right: '1:15',
+        });
     });
 
     it('offers a secrets hint only while secrets remain, and key-door chips for held keys', () => {

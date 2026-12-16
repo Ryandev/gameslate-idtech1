@@ -7,8 +7,9 @@ Doom II, Final Doom, SIGIL, No Rest for the Living, the Master Levels and Legacy
   (position, health, armour, keys, weapons, kills/items/secrets, live monsters, collected items)
   at memory offsets verified with a probe compiled against dsda-doom's own headers
   (`src/tools/probe-offsets.c`), pinned by build id.
-- **Maps:** builds floorplans, pins (keys, secrets, items, doors, switches), route graphs and
-  3D meshes from **your own WADs**. Nothing from the games is in this repository.
+- **Maps and pictures:** builds floorplans, pins (keys, secrets, items, doors, switches), route
+  graphs, 3D meshes and the inventory's pictures from **your own WADs**. Nothing from the games
+  is in this repository.
 
 Doom's registry entry (difficulties and item names, `plugin/registry/games/doom/`) ships in the
 build, and the core serves it at `/registry/games/doom/`.
@@ -22,7 +23,7 @@ sandbox, validates what it returns and owns the UI.
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Doom (idTech 1)](src/README.md) | `4c82b6ce…` (live) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading), enemies (dots) | exits, items, POIs, auto-hide, wayfind, notes | items (full)+gear; no missions | chips, wayfind UI |
+| [Doom (idTech 1)](src/README.md) | `4c82b6ce…` (live) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading), enemies (dots) | exits, items, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; no missions | chips, wayfind UI |
 
 <!-- gameslate:support-table:end -->
 
@@ -66,4 +67,5 @@ GameSlate checks that URL for updates.
 
 ## Licence
 
-MIT. Freedoom, used only by the golden test and never committed, is BSD-licensed.
+MIT. Freedoom, used only by the golden test and the pictures' contrast test and never committed,
+is BSD-licensed.

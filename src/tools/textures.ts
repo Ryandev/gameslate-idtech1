@@ -212,3 +212,18 @@ export class DoomGraphics {
         return this.cache.get(key) ?? null;
     }
 }
+
+/**
+ * A sprite (a picture between `S_START` and `S_END`) from these WADs at its own size, or null
+ * when they don't have it. Its offsets are left out: an icon is the picture alone.
+ */
+export function findSprite(wads: readonly Wad[], name: string): Rgba | null {
+    const lump = lumpsBetween(wads, ['S_START', 'SS_START'], ['S_END', 'SS_END']).get(name);
+    if (!lump || lump.size < 8) return null;
+    const width = lump.data.readInt16LE(0);
+    const height = lump.data.readInt16LE(2);
+    if (width <= 0 || height <= 0) throw new Error(`sprite ${name} is ${width} × ${height}`);
+    const img: Rgba = { width, height, pixels: new Uint8Array(width * height * 4) };
+    drawPatch(painter(img, paletteOf(wads)), lump.data, { x: 0, y: 0 });
+    return img;
+}

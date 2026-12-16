@@ -15,7 +15,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import doomPack from '../src/pack.js';
 import { doomPlugin } from '../src/source.js';
 import { doomAssetExtractor } from '../src/tools/assets.js';
-import { buildWad, squareRoomLumps } from '../src/tools/synthetic-wad.js';
+import { buildWad, spriteLumps, squareRoomLumps } from '../src/tools/synthetic-wad.js';
+import { DOOM_ICON_SPRITES } from '../src/icons.js';
+import { ICON_ASSET } from '../src/tools/icons.js';
 import { DSDA_0_30_1 as O } from '../src/offsets.js';
 import { HEAD, IMP, fakeDoom } from '../src/fake-dsda.js';
 
@@ -79,6 +81,8 @@ describe('in the sandbox', () => {
         const wad = buildWad(
             [
                 { name: 'PLAYPAL', data: Buffer.alloc(768, 90) },
+                /* the inventory's pictures, built in the sandbox too (DOOM-08) */
+                ...spriteLumps(Object.values(DOOM_ICON_SPRITES)),
                 ...squareRoomLumps([
                     { x: 128, y: 128, type: 1 },
                     { x: 64, y: 64, type: 2011 },
@@ -98,6 +102,7 @@ describe('in the sandbox', () => {
         const input: InputFile = { name: 'doom2.wad', size: wad.length, read: (o, l) => wad.subarray(o, o + l) };
         const nativeList = native.listAssets([input], 'files');
         expect(boxed.list('doom', 'files')).toEqual(nativeList);
+        expect(nativeList.assets.map(a => a.id)).toContain(ICON_ASSET);
         for (const { id } of nativeList.assets) {
             const fromBox = boxed.build('doom', id);
             const fromNative = native.buildAsset(id, [input]);

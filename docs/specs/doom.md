@@ -19,3 +19,25 @@
 - **DOOM-05** Any map builds in the core's sandbox, however many vertices or edges it has: no
   call spreads more arguments than the sandbox takes (65,535). _(found 2026-12-06 when sdk
   0.3.25's build refused spread arguments)_
+
+## What the AI and the status strip are told
+
+- **DOOM-06** The AI is never told an armour figure the game didn't give: with health read and
+  armour not, its facts give the health alone, never "0% armor". _(design audit, 2026-12-16:
+  `armor ?? 0` told it "100% health, 0% armor")_
+- **DOOM-07** The status strip leaves out a ratio it didn't read, rather than a typed "?" (the
+  strip can't draw the unknown mark), and spells out Kills, Items and Secrets where it has room,
+  abbreviating them to K, I and S only on a narrow strip. _(design audit, 2026-12-16, design rule
+  4)_
+
+## The inventory's pictures
+
+- **DOOM-08** Every weapon, key and the Backpack shows its pickup's own picture, and the Ammo
+  cards theirs (clip, shells, rocket, cell), built from the player's IWAD on their PC; only the
+  Fist, which has no pickup, keeps its name. _(design audit, 2026-12-16, design rules 1 and 5:
+  every slot was a word)_
+- **DOOM-09** The Super Shotgun's picture, which only Doom II's IWADs carry, is left out (its slot
+  keeps its name) when the player's IWADs are Doom's alone; any other picture missing from an IWAD
+  stops the build, naming it. _(design audit, 2026-12-16)_
+- **DOOM-10** The pictures stand at 3:1 or better off their slots. _(design audit, 2026-12-16;
+  the build skill's §5)_

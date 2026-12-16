@@ -3,13 +3,15 @@
  * route graph and a 3D mesh, plus one texture atlas per campaign. Runs in the core's sandbox:
  * the core hands in the WADs (read by range) and writes whatever this returns
  * (docs/plugin-architecture.md § Asset extraction). Map ids are scoped by campaign
- * (campaigns.ts), the same way the live source names them.
+ * (campaigns.ts), the same way the live source names them. The inventory's pictures come from
+ * the IWADs among them (icons.ts).
  */
 import type { AssetList, AssetOutput, InputFile, InputPick } from '@gameslate/sdk';
 import { Bytes, isCoreInput } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { DOOM_CAMPAIGNS, campaignForWads, campaignMapId } from '../campaigns.js';
 import { packAtlas } from './atlas.js';
+import { buildIcons, ICON_ASSET, iconNotes } from './icons.js';
 
 type Atlas = ReturnType<typeof packAtlas>;
 import { readLevel, unsupportedReason, type Level } from './level.js';
@@ -132,6 +134,10 @@ function buildMap(c: Campaign, m: CampaignMap): AssetOutput[] {
     ];
 }
 
+/* every campaign's IWAD, in campaign order: the pictures are the game's, not one campaign's */
+const iwadsOf = (campaigns: readonly Campaign[]): Wad[] =>
+    campaigns.flatMap(c => c.wads.filter(w => w.kind === 'IWAD'));
+
 /** One extractor instance per run: it keeps each campaign's parsed WADs between assets. */
 export function doomAssetExtractor(): AssetExtractor {
     let campaigns: Campaign[] | null = null;
@@ -144,19 +150,27 @@ export function doomAssetExtractor(): AssetExtractor {
             const found = campaignsOf(inputs, pick);
             if (found.length === 0)
                 return { assets: [], notes: ['no known Doom campaign in these files'] };
+            const iwads = iwadsOf(found);
+            const icons = iwads.length
+                ? [{ id: ICON_ASSET, label: "The inventory's pictures" }]
+                : [];
             return {
-                assets: found.flatMap(c => [
-                    { id: `${ATLAS_PREFIX}${c.id}`, label: `${c.title ?? c.id}: textures` },
-                    ...c.maps.map(m => ({
-                        id: m.id,
-                        /* a title already starts with the map's name (`MAP01: Hangar`) */
-                        label: `${c.title ?? c.id}: ${m.title ?? m.map.name}`,
-                    })),
-                ]),
-                notes: found.flatMap(c => c.skipped),
+                assets: [
+                    ...icons,
+                    ...found.flatMap(c => [
+                        { id: `${ATLAS_PREFIX}${c.id}`, label: `${c.title ?? c.id}: textures` },
+                        ...c.maps.map(m => ({
+                            id: m.id,
+                            /* a title already starts with the map's name (`MAP01: Hangar`) */
+                            label: `${c.title ?? c.id}: ${m.title ?? m.map.name}`,
+                        })),
+                    ]),
+                ],
+                notes: [...iconNotes(iwads), ...found.flatMap(c => c.skipped)],
             };
         },
         buildAsset: (id, inputs): AssetOutput[] => {
+            if (id === ICON_ASSET) return buildIcons(iwadsOf(campaignsOf(inputs)));
             for (const c of campaignsOf(inputs)) {
                 if (id === `${ATLAS_PREFIX}${c.id}`) {
                     const { image } = buildCampaign(c).atlas;

@@ -1,5 +1,5 @@
 import type { GamePack, GameState, StatusStripView } from '@gameslate/sdk';
-import { readCounter, themeFromSeeds } from '@gameslate/sdk';
+import { mixColours, readCounter, themeFromSeeds } from '@gameslate/sdk';
 import { catalogue } from './catalogue.js';
 import { DOOM_SKILL_LABELS, DOOM_SKILLS } from './decode.js';
 import { mapNameOf } from './campaigns.js';
@@ -18,18 +18,25 @@ function clock(seconds: number): string {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
+/* the automap's three level stats, spelled out where the strip has room and as K, I, S on a
+ * narrow one; a ratio not read is left out, since the strip can't draw the unknown mark */
+const STRIP_STATS = [
+    { id: 'kills', label: 'Kills', short: 'K' },
+    { id: 'items', label: 'Items', short: 'I' },
+    { id: 'secrets', label: 'Secrets', short: 'S' },
+] as const;
+
 function statusStrip(state: GameState): StatusStripView | null {
-    const kills = ratio(state, 'kills');
-    if (kills === undefined) return null;
+    if (ratio(state, 'kills') === undefined) return null;
+    const read = STRIP_STATS.flatMap(s => {
+        const r = ratio(state, s.id);
+        return r === undefined ? [] : [{ ...s, ratio: r }];
+    });
     const seconds = readCounter(state, 'levelSeconds');
-    const parts = [
-        `K ${kills}`,
-        `I ${ratio(state, 'items') ?? '?'}`,
-        `S ${ratio(state, 'secrets') ?? '?'}`,
-    ];
     return {
         label: mapNameOf(state.locationId),
-        detail: parts.join(' · '),
+        detail: read.map(s => `${s.label} ${s.ratio}`).join(' · '),
+        detailShort: read.map(s => `${s.short} ${s.ratio}`).join(' · '),
         ...(seconds !== undefined ? { right: clock(seconds) } : {}),
     };
 }
@@ -38,30 +45,45 @@ function describeState(state: GameState): string[] {
     const facts: string[] = [];
     const skill = DOOM_SKILLS.find(s => s === state.difficulty);
     if (skill) facts.push(`playing on ${DOOM_SKILL_LABELS[skill]}`);
-    for (const id of ['kills', 'items', 'secrets']) {
+    for (const { id } of STRIP_STATS) {
         const r = ratio(state, id);
         if (r) facts.push(`${r} ${id} this level`);
     }
+    /* each figure only when read: an unread armour is not 0% (fail-loud.md, DOOM-06) */
     const health = readCounter(state, 'health');
     const armor = readCounter(state, 'armor');
-    if (health !== undefined) facts.push(`${health}% health, ${armor ?? 0}% armor`);
+    if (health !== undefined) facts.push(`${health}% health`);
+    if (armor !== undefined) facts.push(`${armor}% armor`);
     return facts;
 }
 
 /* the status bar's grey-brown, near-black hell skies and the menu's gold lettering; picked by
  * eye from Doom's screens, not sampled: resample from a screenshot if they read off */
 const DOOM_BASE = '#140f0d';
+const DOOM_PAGE_TOP = '#6e6252';
 const seededTheme = themeFromSeeds({
     base: DOOM_BASE,
     accent: '#d9a441',
-    page: ['#6e6252', '#433a31'],
+    page: [DOOM_PAGE_TOP, '#433a31'],
 });
+/* the pickups' pictures (icons.ts) stood 2.3:1 on the dark surface (DOOM-10, icons.test.ts
+ * measures them): their slots are the page's stone lit 55% of the way to white, as Doom 64's
+ * are, with the names on them in the base */
+const DOOM_SLOT_BG = mixColours(DOOM_PAGE_TOP, '#ffffff', 0.55);
 
 const pack: GamePack = {
     /* the bar sits flush on the base, not 3% lighter: the current tab's plate is a 13% tint of the
      * page's top, and this dim a page (any lighter and its light lettering drops under 4.5:1)
      * stands only 1.04:1 off a lifted bar, where the core's SHELL-16 wants 1.08 */
-    theme: { ...seededTheme, colors: { ...seededTheme.colors, panelBg: DOOM_BASE } },
+    theme: {
+        ...seededTheme,
+        colors: {
+            ...seededTheme.colors,
+            panelBg: DOOM_BASE,
+            slotBg: DOOM_SLOT_BG,
+            slotInk: DOOM_BASE,
+        },
+    },
     id: 'doom',
     title: 'Doom',
     catalogue,

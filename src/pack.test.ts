@@ -36,6 +36,27 @@ describe('doom pack', () => {
         expect(counterByRole(pack.catalogue, s, 'armor')?.text).toBe('50%');
     });
 
+    it('DOOM-06: tells the AI the health alone when the armour was not read', () => {
+        const facts = pack.describeState?.(state({ health: 100 })) ?? [];
+        expect(facts).toContain('100% health');
+        expect(facts.join(' ')).not.toMatch(/armor/);
+        expect(pack.describeState?.(state({ health: 100, armor: 0 }))).toEqual([
+            '100% health',
+            '0% armor',
+        ]);
+    });
+
+    it('DOOM-07: leaves an unread ratio out of the status strip, and spells the rest out', () => {
+        const strip = pack.ui?.statusStrip?.(
+            state({ kills: 3, killsTotal: 24, secrets: 1, secretsTotal: 2 }),
+        );
+        expect(strip).toEqual({
+            label: 'DOOM2_MAP01',
+            detail: 'Kills 3/24 · Secrets 1/2',
+            detailShort: 'K 3/24 · S 1/2',
+        });
+    });
+
     it('ships a schema-aligned support README and top-level summary row', () => {
         const gameReadme = fs.readFileSync(new URL('./README.md', import.meta.url), 'utf8');
         const repoReadme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');

@@ -156,3 +156,29 @@ export function twoRoomsLumps(
     ];
     return lumps;
 }
+
+/** A picture-format lump: `width` columns of one post each, every pixel palette index `index`. */
+export function pictureLump(width: number, height: number, index: number): Buffer {
+    const columnBytes = height + 5;
+    const head = 8 + width * 4;
+    const buf = Buffer.alloc(head + width * columnBytes);
+    buf.writeInt16LE(width, 0);
+    buf.writeInt16LE(height, 2);
+    for (let x = 0; x < width; x++) {
+        const at = head + x * columnBytes;
+        buf.writeUInt32LE(at, 8 + x * 4);
+        buf[at + 1] = height;
+        buf.fill(index, at + 3, at + 3 + height);
+        buf[at + 4 + height] = 0xff;
+    }
+    return buf;
+}
+
+/** S_START, a sprite per name (each its own size and colour, to tell them apart), S_END. */
+export function spriteLumps(names: readonly string[]): LumpSpec[] {
+    return [
+        { name: 'S_START' },
+        ...names.map((name, i) => ({ name, data: pictureLump(2 + (i % 3), 3 + i, 1 + i) })),
+        { name: 'S_END' },
+    ];
+}
