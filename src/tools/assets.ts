@@ -49,13 +49,25 @@ function actFor(campaignTitle: string | undefined, mapName: string): string | un
     return episode ? `${campaignTitle} · Episode ${episode}` : campaignTitle;
 }
 
+const WAD_MAGICS = new Set(['IWAD', 'PWAD']);
+const MAGIC_BYTES = 4;
+
+/* by its header: the KEX re-release keeps .kpf zips, DLLs and logs beside its WADs */
+const isWad = (f: InputFile): boolean =>
+    f.size >= MAGIC_BYTES &&
+    WAD_MAGICS.has(new Bytes(f.read(0, MAGIC_BYTES)).subarray(0, MAGIC_BYTES).toString('latin1'));
+
+/** The player's own files picked one by one, the core's inputs left out. */
+const pickedFiles = (files: readonly InputFile[]) => files.filter(f => !isCoreInput(f.name));
+
 /**
  * The campaigns in the player's files: WADs picked one by one are one campaign (an IWAD and its
- * mods, in that order); in a folder, each known campaign whose WADs are all there.
+ * mods, in that order); in a folder, each known campaign whose WADs are all there. Only WADs:
+ * nothing else is ever read as one.
  */
 function groupCampaigns(files: readonly InputFile[], pick: InputPick): InputFile[][] {
     if (pick === 'files') {
-        const wads = files.filter(f => !isCoreInput(f.name));
+        const wads = pickedFiles(files).filter(isWad);
         return wads.length ? [wads] : [];
     }
     const byName = new Map(files.map(f => [f.name.toLowerCase(), f]));
@@ -64,6 +76,14 @@ function groupCampaigns(files: readonly InputFile[], pick: InputPick): InputFile
         return set.every((f): f is InputFile => f !== undefined) ? [set] : [];
     });
 }
+
+/* a picked file that isn't a WAD is said, not read */
+const notWadNotes = (files: readonly InputFile[], pick: InputPick): string[] =>
+    pick === 'files'
+        ? pickedFiles(files)
+              .filter(f => !isWad(f))
+              .map(f => `${f.name} is not a WAD: left out`)
+        : [];
 
 function readCampaign(files: InputFile[]): Campaign {
     const id = campaignForWads(files.map(f => f.name));
@@ -138,18 +158,56 @@ function buildMap(c: Campaign, m: CampaignMap): AssetOutput[] {
 const iwadsOf = (campaigns: readonly Campaign[]): Wad[] =>
     campaigns.flatMap(c => c.wads.filter(w => w.kind === 'IWAD'));
 
-/** One extractor instance per run: it keeps each campaign's parsed WADs between assets. */
+/* One asset's outputs from these campaigns, or null when none of them has it. */
+function buildFrom(campaigns: readonly Campaign[], id: string): AssetOutput[] | null {
+    if (id === ICON_ASSET) {
+        const iwads = iwadsOf(campaigns);
+        return iwads.length ? buildIcons(iwads) : null;
+    }
+    for (const c of campaigns) {
+        if (id === `${ATLAS_PREFIX}${c.id}`) {
+            const { image } = buildCampaign(c).atlas;
+            return [
+                {
+                    kind: 'image',
+                    id: c.id,
+                    width: image.width,
+                    height: image.height,
+                    pixels: image.pixels,
+                },
+            ];
+        }
+        const m = c.maps.find(x => x.id === id);
+        if (m) return buildMap(c, m);
+    }
+    return null;
+}
+
+/*
+ * The core builds in fresh sandboxes (one per builder thread) that never ran listAssets, and
+ * buildAsset isn't told the pick: such a build looks in a folder's known campaigns first, then
+ * in the WADs as picked one by one.
+ */
+const BUILD_PICKS: readonly InputPick[] = ['folder', 'files'];
+
+/** One extractor instance per sandbox: it keeps each campaign's parsed WADs between assets. */
 export function doomAssetExtractor(): AssetExtractor {
-    let campaigns: Campaign[] | null = null;
-    const campaignsOf = (inputs: readonly InputFile[], pick: InputPick = 'files') => {
-        campaigns ??= groupCampaigns(inputs, pick).map(readCampaign);
-        return campaigns;
+    const grouped = new Map<InputPick, Campaign[]>();
+    let listedPick: InputPick | undefined;
+    const campaignsOf = (inputs: readonly InputFile[], pick: InputPick) => {
+        const known = grouped.get(pick);
+        if (known) return known;
+        const found = groupCampaigns(inputs, pick).map(readCampaign);
+        grouped.set(pick, found);
+        return found;
     };
     return {
         listAssets: (inputs, pick): AssetList => {
+            listedPick = pick;
             const found = campaignsOf(inputs, pick);
+            const skipped = notWadNotes(inputs, pick);
             if (found.length === 0)
-                return { assets: [], notes: ['no known Doom campaign in these files'] };
+                return { assets: [], notes: ['no known Doom campaign in these files', ...skipped] };
             const iwads = iwadsOf(found);
             const icons = iwads.length
                 ? [{ id: ICON_ASSET, label: "The inventory's pictures" }]
@@ -166,26 +224,13 @@ export function doomAssetExtractor(): AssetExtractor {
                         })),
                     ]),
                 ],
-                notes: [...iconNotes(iwads), ...found.flatMap(c => c.skipped)],
+                notes: [...skipped, ...iconNotes(iwads), ...found.flatMap(c => c.skipped)],
             };
         },
         buildAsset: (id, inputs): AssetOutput[] => {
-            if (id === ICON_ASSET) return buildIcons(iwadsOf(campaignsOf(inputs)));
-            for (const c of campaignsOf(inputs)) {
-                if (id === `${ATLAS_PREFIX}${c.id}`) {
-                    const { image } = buildCampaign(c).atlas;
-                    return [
-                        {
-                            kind: 'image',
-                            id: c.id,
-                            width: image.width,
-                            height: image.height,
-                            pixels: image.pixels,
-                        },
-                    ];
-                }
-                const m = c.maps.find(x => x.id === id);
-                if (m) return buildMap(c, m);
+            for (const pick of listedPick ? [listedPick] : BUILD_PICKS) {
+                const out = buildFrom(campaignsOf(inputs, pick), id);
+                if (out) return out;
             }
             throw new Error(`no asset ${id}`);
         },

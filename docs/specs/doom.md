@@ -19,6 +19,11 @@
 - **DOOM-05** Any map builds in the core's sandbox, however many vertices or edges it has: no
   call spreads more arguments than the sandbox takes (65,535). _(found 2026-12-06 when sdk
   0.3.25's build refused spread arguments)_
+- **DOOM-11** Every asset builds from the Steam re-release's folder, whose .kpf archives, DLLs and
+  logs sit beside its WADs: only a file whose header says WAD is ever read as one, and an asset
+  builds the same in a builder that never listed the folder. A picked file that isn't a WAD is
+  named in the list's notes and left out. _(found 2026-12-16: on the PC every asset of 0.8.4
+  failed with "Common.kpf: not a WAD")_
 
 ## What the AI and the status strip are told
 

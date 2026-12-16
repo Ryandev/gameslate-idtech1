@@ -140,6 +140,15 @@ describe('DOOM-09: a picture missing from the IWADs', () => {
         expect(out.map(o => o.id)).toContain('super_shotgun');
     });
 
+    it("DOOM-11: builds in a fresh extractor from the KEX folder, its .kpf zip left unread", () => {
+        const folder = [
+            inputOf('Common.kpf', new Uint8Array([0x50, 0x4b, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0])),
+            inputOf('doom2.wad', iwad(SPRITES)),
+        ];
+        const out = doomAssetExtractor().buildAsset(ICON_ASSET, folder);
+        expect(out.map(o => o.id)).toEqual(Object.keys(DOOM_ICON_SPRITES));
+    });
+
     it('stops on any other, naming its sprite', () => {
         const wad = readWad(iwad(SPRITES.filter(s => s !== 'SHOTA0')), 'doom.wad');
         expect(() => buildIcons([wad])).toThrow(
