@@ -119,17 +119,19 @@ describe("DOOM-08: the inventory's pictures", () => {
 });
 
 describe('DOOM-09: a picture missing from the IWADs', () => {
+    /* id's Doom IWAD has neither the Super Shotgun nor a pistol pickup */
     it("leaves out the Super Shotgun's, which only Doom II carries, and says so", () => {
-        const doom1 = SPRITES.filter(s => s !== 'SGN2A0');
+        const doom1 = SPRITES.filter(s => s !== 'SGN2A0' && s !== 'PISTA0');
         expect([...OPTIONAL_ICONS.keys()]).toEqual(['pistol', 'super_shotgun']);
         const out = buildIcons([readWad(iwad(doom1), 'doom.wad')]);
         expect(out.map(o => o.id)).toEqual(
-            Object.keys(DOOM_ICON_SPRITES).filter(id => id !== 'super_shotgun'),
+            Object.keys(DOOM_ICON_SPRITES).filter(id => id !== 'super_shotgun' && id !== 'pistol'),
         );
         const list = doomAssetExtractor().listAssets([inputOf('doom.wad', iwad(doom1))], 'files');
-        expect(list.notes).toContain(
+        expect(list.notes).toEqual([
+            "id's IWADs have no picture of the pistol: its slot shows its name",
             "the super shotgun's picture needs Doom II's IWAD: its slot shows its name",
-        );
+        ]);
     });
 
     /* id's IWADs (Doom, Doom II, Final Doom) have no PISTA0: the engine names no pistol pickup
@@ -151,6 +153,11 @@ describe('DOOM-09: a picture missing from the IWADs', () => {
     it('builds the Pistol and Super Shotgun from Freedoom 2, which has both', () => {
         const out = buildIcons([readWad(iwad(SPRITES), 'freedoom2.wad')]);
         expect(out.map(o => o.id)).toEqual(expect.arrayContaining(['pistol', 'super_shotgun']));
+        const list = doomAssetExtractor().listAssets(
+            [inputOf('freedoom2.wad', iwad(SPRITES))],
+            'files',
+        );
+        expect(list.notes).toEqual([]);
     });
 
     it('takes it from Doom II when the folder has both', () => {
