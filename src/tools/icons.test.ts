@@ -9,7 +9,7 @@ import {
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from '../catalogue.js';
-import { DOOM2_ONLY_ICONS, DOOM_ICON_SPRITES } from '../icons.js';
+import { DOOM_ICON_SPRITES, OPTIONAL_ICONS } from '../icons.js';
 import pack from '../pack.js';
 import { doomAssetExtractor } from './assets.js';
 import { buildIcons, ICON_ASSET } from './icons.js';
@@ -121,7 +121,7 @@ describe("DOOM-08: the inventory's pictures", () => {
 describe('DOOM-09: a picture missing from the IWADs', () => {
     it("leaves out the Super Shotgun's, which only Doom II carries, and says so", () => {
         const doom1 = SPRITES.filter(s => s !== 'SGN2A0');
-        expect([...DOOM2_ONLY_ICONS]).toEqual(['super_shotgun']);
+        expect([...OPTIONAL_ICONS.keys()]).toEqual(['pistol', 'super_shotgun']);
         const out = buildIcons([readWad(iwad(doom1), 'doom.wad')]);
         expect(out.map(o => o.id)).toEqual(
             Object.keys(DOOM_ICON_SPRITES).filter(id => id !== 'super_shotgun'),
@@ -130,6 +130,27 @@ describe('DOOM-09: a picture missing from the IWADs', () => {
         expect(list.notes).toContain(
             "the super shotgun's picture needs Doom II's IWAD: its slot shows its name",
         );
+    });
+
+    /* id's IWADs (Doom, Doom II, Final Doom) have no PISTA0: the engine names no pistol pickup
+     * sprite, and GZDoom ships its own. Only Freedoom's carry one. Why: on 2026-12-17 the PC's
+     * inventory pictures failed "no IWAD in these files has the sprite PISTA0 (pistol)" */
+    it("leaves out the Pistol's, which only Freedoom's IWADs carry, and says so", () => {
+        const ids = SPRITES.filter(s => s !== 'PISTA0');
+        const out = buildIcons([readWad(iwad(ids), 'doom2.wad')]);
+        expect(out.map(o => o.id)).toEqual(
+            Object.keys(DOOM_ICON_SPRITES).filter(id => id !== 'pistol'),
+        );
+        const list = doomAssetExtractor().listAssets([inputOf('doom2.wad', iwad(ids))], 'files');
+        expect(list.assets.map(a => a.id)).toContain(ICON_ASSET);
+        expect(list.notes).toEqual([
+            "id's IWADs have no picture of the pistol: its slot shows its name",
+        ]);
+    });
+
+    it('builds the Pistol and Super Shotgun from Freedoom 2, which has both', () => {
+        const out = buildIcons([readWad(iwad(SPRITES), 'freedoom2.wad')]);
+        expect(out.map(o => o.id)).toEqual(expect.arrayContaining(['pistol', 'super_shotgun']));
     });
 
     it('takes it from Doom II when the folder has both', () => {

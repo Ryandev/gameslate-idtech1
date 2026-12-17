@@ -42,7 +42,9 @@
   Fist, which has no pickup, keeps its name. _(design audit, 2026-12-16, design rules 1 and 5:
   every slot was a word)_
 - **DOOM-09** The Super Shotgun's picture, which only Doom II's IWADs carry, is left out (its slot
-  keeps its name) when the player's IWADs are Doom's alone; any other picture missing from an IWAD
-  stops the build, naming it. _(design audit, 2026-12-16)_
+  keeps its name) when the player's IWADs are Doom's alone; so is the Pistol's, which only
+  Freedoom's IWADs carry (id's have no pistol pickup picture); the asset list says which. Any other
+  picture missing from an IWAD stops the build, naming it. _(design audit, 2026-12-16; the Pistol
+  found 2026-12-17: on the PC the pictures failed "no IWAD in these files has the sprite PISTA0")_
 - **DOOM-10** The pictures stand at 3:1 or better off their slots. _(design audit, 2026-12-16;
   the build skill's §5)_

@@ -5,7 +5,7 @@
  * change the game-wide picture.
  */
 import type { AssetOutput } from '@gameslate/sdk';
-import { DOOM2_ONLY_ICONS, DOOM_ICON_SPRITES, type DoomIconId } from '../icons.js';
+import { DOOM_ICON_SPRITES, OPTIONAL_ICONS, type DoomIconId } from '../icons.js';
 import { findSprite, type Rgba } from './textures.js';
 import type { Wad } from './wad.js';
 
@@ -44,22 +44,19 @@ function spriteIn(iwads: readonly Wad[], name: string): Rgba | null {
 export function iconNotes(iwads: readonly Wad[]): string[] {
     if (iwads.length === 0) return ["no IWAD in these files: the inventory's pictures need one"];
     const has = (name: string) => iwads.some(w => w.lumps.some(l => l.name === name));
-    const missing = [...DOOM2_ONLY_ICONS].filter(id => !has(DOOM_ICON_SPRITES[id]));
-    return missing.map(
-        id => `the ${id.replace('_', ' ')}'s picture needs Doom II's IWAD: its slot shows its name`,
-    );
+    return [...OPTIONAL_ICONS].flatMap(([id, note]) => (has(DOOM_ICON_SPRITES[id]) ? [] : [note]));
 }
 
 /**
  * Every picture the catalogue names, as images the core writes to `icons/<id>.webp`. Throws on a
- * sprite no IWAD has, but those only Doom II's carry (DOOM-09).
+ * sprite no IWAD has, but those some IWADs lack (OPTIONAL_ICONS, DOOM-09).
  */
 export function buildIcons(iwads: readonly Wad[]): AssetOutput[] {
     return ICON_IDS.flatMap((id): AssetOutput[] => {
         const sprite = DOOM_ICON_SPRITES[id];
         const img = spriteIn(iwads, sprite);
         if (!img) {
-            if (DOOM2_ONLY_ICONS.has(id)) return [];
+            if (OPTIONAL_ICONS.has(id)) return [];
             throw new Error(`no IWAD in these files has the sprite ${sprite} (${id})`);
         }
         if (!img.pixels.some((v, i) => i % 4 === 3 && v !== 0)) {

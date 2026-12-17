@@ -5,7 +5,7 @@
  */
 export const DOOM_ICON_SPRITES = {
     chainsaw: 'CSAWA0',
-    /* never placed in a map, but the IWADs carry its pickup picture */
+    /* never placed in a map; only Freedoom's IWADs draw it (OPTIONAL_ICONS) */
     pistol: 'PISTA0',
     shotgun: 'SHOTA0',
     super_shotgun: 'SGN2A0',
@@ -29,6 +29,13 @@ export const DOOM_ICON_SPRITES = {
 
 export type DoomIconId = keyof typeof DOOM_ICON_SPRITES;
 
-/* only Doom II's IWADs (and Final Doom's, Freedoom 2's) have the Super Shotgun: a player with
- * Doom's alone has no picture of it, and its slot keeps its name (DOOM-09) */
-export const DOOM2_ONLY_ICONS: ReadonlySet<DoomIconId> = new Set<DoomIconId>(['super_shotgun']);
+/*
+ * Pictures some IWADs lack, each with the note the asset list gives then: the slot keeps its name
+ * (DOOM-09). Only Doom II's IWADs (and Final Doom's, Freedoom 2's) have the Super Shotgun. No id
+ * IWAD has PISTA0: the engine names no pistol pickup sprite (info.c's sprnames), so only
+ * Freedoom's draw one.
+ */
+export const OPTIONAL_ICONS: ReadonlyMap<DoomIconId, string> = new Map<DoomIconId, string>([
+    ['pistol', "id's IWADs have no picture of the pistol: its slot shows its name"],
+    ['super_shotgun', "the super shotgun's picture needs Doom II's IWAD: its slot shows its name"],
+]);
