@@ -1,7 +1,14 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { packViewsFor, type AssetOutput, type GameState, type InputFile } from '@gameslate/sdk';
+import {
+    packViewsFor,
+    progressCountProblems,
+    spoilerProblems,
+    type AssetOutput,
+    type GameState,
+    type InputFile,
+} from '@gameslate/sdk';
 import { buildPlugin } from '@gameslate/sdk/build';
 import {
     AssetSandbox,
@@ -47,6 +54,7 @@ beforeAll(async () => {
     const inspected = inspectPlugin(await loadQuickJs(), out, read.manifest, {
         coreVersion: 'test',
         log: () => {},
+        now: stillClock,
     });
     if (typeof inspected === 'string') throw new Error(inspected);
     plugin = inspected;
@@ -62,6 +70,20 @@ describe('in the sandbox', () => {
         expect(plugin.warnings).toEqual([]);
         /* Doom's registry entry (plugin/registry) ships in the build */
         expect(plugin.registryGames).toEqual(['doom']);
+    });
+
+    it('names nothing it holds back in always-drawn text', () => {
+        for (const pack of plugin.live.packs) expect(spoilerProblems(pack.catalogue)).toEqual([]);
+    });
+
+    /*
+     * Design rule 12 (ITEMS-42): a count toward a whole opens the checklist of what's left. The
+     * level's kills, items and secrets open none yet (README, Limitations): each is a list to
+     * build from the level's THINGS and sectors. Only shrinks.
+     */
+    it('lists every count toward a whole that opens nothing', () => {
+        const open = plugin.live.packs.flatMap(p => progressCountProblems(p.catalogue).map(m => /"([^"]+)"/.exec(m)?.[1]));
+        expect(open).toEqual(['kills', 'items', 'secrets']);
     });
 
     it('decodes dsda-doom exactly as natively, poll after poll', () => {

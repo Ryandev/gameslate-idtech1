@@ -103,13 +103,14 @@ const COUNTERS: CatalogueCounter[] = [
     { id: 'secretsTotal', label: 'Secrets in level' },
     { id: 'secretsLeft', label: 'Secrets left' },
     { id: 'levelSeconds', label: 'Level time (s)' },
-    { id: 'bullets', icon: 'bullets', label: 'Bullets', max: 'bulletsMax' },
+    /* ammo is a quantity held against the backpack's capacity, not a count toward a whole (design rule 12) */
+    { id: 'bullets', icon: 'bullets', label: 'Bullets', max: 'bulletsMax', amount: true },
     { id: 'bulletsMax', label: 'Bullet capacity' },
-    { id: 'shells', icon: 'shells', label: 'Shells', max: 'shellsMax' },
+    { id: 'shells', icon: 'shells', label: 'Shells', max: 'shellsMax', amount: true },
     { id: 'shellsMax', label: 'Shell capacity' },
-    { id: 'rockets', icon: 'rockets', label: 'Rockets', max: 'rocketsMax' },
+    { id: 'rockets', icon: 'rockets', label: 'Rockets', max: 'rocketsMax', amount: true },
     { id: 'rocketsMax', label: 'Rocket capacity' },
-    { id: 'cells', icon: 'cells', label: 'Cells', max: 'cellsMax' },
+    { id: 'cells', icon: 'cells', label: 'Cells', max: 'cellsMax', amount: true },
     { id: 'cellsMax', label: 'Cell capacity' },
 ];
 
