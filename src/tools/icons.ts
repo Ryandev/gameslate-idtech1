@@ -49,8 +49,9 @@ export function iconNotes(iwads: readonly Wad[]): string[] {
 
 /**
  * Every picture the catalogue names, as images the core writes to `icons/<id>.png`. Throws on a
- * sprite no IWAD has, but those some IWADs lack (OPTIONAL_ICONS, DOOM-09). PNG, the core's
- * default, like the textures atlases: the core takes one image format per game (#9).
+ * sprite no IWAD has, but those some IWADs lack (OPTIONAL_ICONS, DOOM-09). PNG (no
+ * encoding), like the textures atlases: the core takes one image format per game and keeps it
+ * across runs, and the app asks for each picture in it (#9).
  */
 export function buildIcons(iwads: readonly Wad[]): AssetOutput[] {
     return ICON_IDS.flatMap((id): AssetOutput[] => {

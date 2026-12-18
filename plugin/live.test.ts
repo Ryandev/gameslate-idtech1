@@ -160,8 +160,9 @@ describe('in the sandbox', () => {
     }, 60_000);
 
     /*
-     * The core writes one image format per game (its writer refuses a second), and its default,
-     * when an image names none, is PNG. Why: on 2026-12-18 the PC's build failed "chainsaw: a
+     * The core writes one image format per game (its writer refuses a second) and keeps it across
+     * runs; an image naming none is PNG, and the player's earlier runs wrote the atlases as PNG,
+     * so PNG it stays. Why: on 2026-12-18 the PC's build failed "chainsaw: a
      * webp image, but this game's images are png": the pictures were webp, the atlases png (#9).
      */
     it("DOOM-08: builds every inventory picture in the format of the game's other images", async () => {
@@ -179,6 +180,7 @@ describe('in the sandbox', () => {
         inputs.close();
         expect(icons).toEqual(Object.keys(DOOM_ICON_SPRITES));
         expect(formats.size).toBeGreaterThan(icons.length);
+        expect(new Set(formats.values())).toEqual(new Set(['png']));
         expect([...formats].filter(([, f]) => f !== 'png')).toEqual([]);
     }, 60_000);
 });

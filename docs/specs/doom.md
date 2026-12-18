@@ -40,7 +40,9 @@
 - **DOOM-08** Every weapon, key and the Backpack shows its pickup's own picture, and the Ammo
   cards theirs (clip, shells, rocket, cell), built from the player's IWAD on their PC; only the
   Fist, which has no pickup, keeps its name. _(design audit, 2026-12-16, design rules 1 and 5:
-  every slot was a word)_
+  every slot was a word)_ The pictures build in the format of the game's other images (PNG, as
+  the textures are), since the core takes one per game and keeps it across runs. _(#9,
+  2026-12-18: the pictures were WebP, and the PC's build failed on the chainsaw)_
 - **DOOM-09** The Super Shotgun's picture, which only Doom II's IWADs carry, is left out (its slot
   keeps its name) when the player's IWADs are Doom's alone; so is the Pistol's, which only
   Freedoom's IWADs carry (id's have no pistol pickup picture); the asset list says which. Any other
