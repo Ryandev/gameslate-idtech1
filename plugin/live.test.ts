@@ -22,6 +22,13 @@ import { DSDA_0_30_1 as O } from '../src/offsets.js';
 import { HEAD, IMP, fakeDoom } from '../src/fake-dsda.js';
 
 /*
+ * A clock that never moves: this test isn't about the sandbox's time budgets, and on the real
+ * clock a load or poll slow on a loaded machine was cut off as over its budget (2026-12-18).
+ * The core holds each budget with its own test. The plugin's code here must end by itself.
+ */
+const stillClock = (): number => 0;
+
+/*
  * The plugin as the core runs it: built with the sdk's builder, checked and loaded by the sdk's
  * host (the core's own sandbox), and compared with the same code run natively.
  */
@@ -97,6 +104,7 @@ describe('in the sandbox', () => {
             code: plugin.assets?.code ?? '',
             inputs,
             log: () => {},
+            now: stillClock,
         });
         const native = doomAssetExtractor();
         const input: InputFile = { name: 'doom2.wad', size: wad.length, read: (o, l) => wad.subarray(o, o + l) };
