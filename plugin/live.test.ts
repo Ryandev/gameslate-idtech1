@@ -63,6 +63,35 @@ beforeAll(async () => {
 const withoutClock = (s: GameState | null | undefined) =>
     s ? { ...s, provenance: { ...s.provenance, asOf: 0 } } : s;
 
+/* an IWAD with every inventory sprite and one map, written to disk, and the core's asset sandbox
+ * over it */
+async function iwadSandbox() {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idtech1-wad-'));
+    const wadFile = path.join(dir, 'doom2.wad');
+    const wad = buildWad(
+        [
+            { name: 'PLAYPAL', data: Buffer.alloc(768, 90) },
+            /* the inventory's pictures, built in the sandbox too (DOOM-08) */
+            ...spriteLumps(Object.values(DOOM_ICON_SPRITES)),
+            ...squareRoomLumps([
+                { x: 128, y: 128, type: 1 },
+                { x: 64, y: 64, type: 2011 },
+            ]),
+        ],
+        'IWAD',
+    );
+    fs.writeFileSync(wadFile, wad);
+    const inputs = new InputSet([wadFile]);
+    const boxed = new AssetSandbox(await loadQuickJs(), {
+        name: 'idtech1',
+        code: plugin.assets?.code ?? '',
+        inputs,
+        log: () => {},
+        now: stillClock,
+    });
+    return { wad, inputs, boxed };
+}
+
 describe('in the sandbox', () => {
     it('is accepted by the core, with no warnings', () => {
         expect(plugin.live.sources.map(s => s.gameId)).toEqual(['doom']);
@@ -105,29 +134,7 @@ describe('in the sandbox', () => {
     });
 
     it('extracts a map exactly as natively', async () => {
-        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idtech1-wad-'));
-        const wadFile = path.join(dir, 'doom2.wad');
-        const wad = buildWad(
-            [
-                { name: 'PLAYPAL', data: Buffer.alloc(768, 90) },
-                /* the inventory's pictures, built in the sandbox too (DOOM-08) */
-                ...spriteLumps(Object.values(DOOM_ICON_SPRITES)),
-                ...squareRoomLumps([
-                    { x: 128, y: 128, type: 1 },
-                    { x: 64, y: 64, type: 2011 },
-                ]),
-            ],
-            'IWAD',
-        );
-        fs.writeFileSync(wadFile, wad);
-        const inputs = new InputSet([wadFile]);
-        const boxed = new AssetSandbox(await loadQuickJs(), {
-            name: 'idtech1',
-            code: plugin.assets?.code ?? '',
-            inputs,
-            log: () => {},
-            now: stillClock,
-        });
+        const { wad, inputs, boxed } = await iwadSandbox();
         const native = doomAssetExtractor();
         const input: InputFile = { name: 'doom2.wad', size: wad.length, read: (o, l) => wad.subarray(o, o + l) };
         const nativeList = native.listAssets([input], 'files');
@@ -150,5 +157,28 @@ describe('in the sandbox', () => {
         }
         boxed.dispose();
         inputs.close();
+    }, 60_000);
+
+    /*
+     * The core writes one image format per game (its writer refuses a second), and its default,
+     * when an image names none, is PNG. Why: on 2026-12-18 the PC's build failed "chainsaw: a
+     * webp image, but this game's images are png": the pictures were webp, the atlases png (#9).
+     */
+    it("DOOM-08: builds every inventory picture in the format of the game's other images", async () => {
+        const { inputs, boxed } = await iwadSandbox();
+        const formats = new Map<string, string>();
+        const icons: string[] = [];
+        for (const { id } of boxed.list('doom', 'files').assets) {
+            for (const o of boxed.build('doom', id).outputs) {
+                if (o.kind !== 'image') continue;
+                formats.set(`${id}/${o.id}`, o.encoding?.format ?? 'png');
+                if (id === ICON_ASSET) icons.push(o.id);
+            }
+        }
+        boxed.dispose();
+        inputs.close();
+        expect(icons).toEqual(Object.keys(DOOM_ICON_SPRITES));
+        expect(formats.size).toBeGreaterThan(icons.length);
+        expect([...formats].filter(([, f]) => f !== 'png')).toEqual([]);
     }, 60_000);
 });
