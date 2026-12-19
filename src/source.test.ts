@@ -64,9 +64,10 @@ describe('dsda-doom source', () => {
         expect(session?.poll()).toBeNull();
     });
 
-    it('only attaches to the pinned dsda-doom 0.30.1 build', () => {
+    it('only attaches to the pinned dsda-doom 0.30.1 build and the demo engine build', () => {
         expect([...doomPlugin.supportedBuildIds.keys()]).toEqual([
             '4c82b6ce72a4173179c49c6b13538376fe92e3e4',
+            'd7571049a9455d37f275caf452832f9fee9fc7d7802128c2beffe7d9011eb2ce',
         ]);
     });
 });
