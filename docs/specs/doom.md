@@ -2,14 +2,23 @@
 
 ## The title screen and its attract demos
 
-- **DOOM-01** On the title and while its attract demos play, the player is at the title, not in
-  the demo's map: no map, no difficulty and no status strip. _(found in review, 2026-12-07: the
-  title showed the demo's map and skill as the player's)_
-- **DOOM-02** On the title, nothing the demo marine reads is shown as the player's: health,
-  armour, ammo, kills, items, secrets, monsters and position are left out, so the app says "Not
-  tracked". _(found in review, 2026-12-06)_
-- **DOOM-03** "Where is the exit?" isn't offered on the title, where there is no exit to find.
-  _(found in review, 2026-12-07)_
+- **DOOM-01** On the title, between its attract demos' reels, the player is at the title: no map,
+  no difficulty and no status strip. _(found in review, 2026-12-07: the title showed the demo's
+  map and skill as the player's)_ While a demo plays a level, DOOM-12 holds instead.
+- **DOOM-02** On the title and in its attract demos, nothing the demo marine reads is shown as
+  the player's: health, armour, ammo, kills, items, secrets and monsters are left out, so the app
+  says "Not tracked"; between the demos' reels the position is left out too. _(found in review,
+  2026-12-06)_ While a demo plays a level, its marine's position is carried (DOOM-12).
+- **DOOM-03** "Where is the exit?" isn't offered on the title, where there is no exit to find,
+  nor while an attract demo plays a level, whose exit isn't the player's to find. _(found in
+  review, 2026-12-07)_
+- **DOOM-12** While an attract demo plays a level, the Map shows the demo's level and follows its
+  marine: the state carries the demo's map as the location, the marine's position, and the
+  `attract_demo` flag; items the demo's marine saw aren't carried into the player's own game of
+  that map, and the status strip reads "Watching the game's demo". It carries nothing
+  else the demo reads: no difficulty, vitals, ammo, kills, items, secrets, item flags, monsters
+  or held items, which stay "Not tracked". _(#86, 2026-12-19: "The companion app doesn't work
+  on the attract demo either. That would have been a good selling point for it??")_
 
 ## Building maps from the player's WADs
 

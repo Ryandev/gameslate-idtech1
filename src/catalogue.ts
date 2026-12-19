@@ -1,5 +1,5 @@
 import type { Catalogue, CatalogueChip, CatalogueCounter, CatalogueItem } from '@gameslate/sdk';
-import { TITLE_LOCATION_ID } from './campaigns.js';
+import { ATTRACT_DEMO_FLAG, TITLE_LOCATION_ID } from './campaigns.js';
 import { EMPTY_CATALOGUE } from './empty-catalogue.js';
 
 /*
@@ -132,7 +132,8 @@ const CHIPS: CatalogueChip[] = [
         id: 'find_exit',
         label: 'Where is the exit?',
         prompt: 'Where is the exit of {location}, and what do I need to reach it?',
-        when: { not: { at: TITLE_LOCATION_ID } },
+        /* a demo's level has an exit, but finding it isn't the player's (DOOM-12) */
+        when: { all: [{ not: { at: TITLE_LOCATION_ID } }, { not: { flag: ATTRACT_DEMO_FLAG } }] },
     },
     ...KEY_CHIPS,
 ];

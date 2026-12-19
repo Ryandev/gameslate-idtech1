@@ -133,6 +133,26 @@ describe('in the sandbox', () => {
         );
     });
 
+    /* DOOM-12: the core's sandbox passes an attract demo's map and marine through, and its views */
+    it("follows an attract demo's marine in its map, with none of the player's progress", () => {
+        const cmd = ['/g/dsda-doom', '-iwad', '/s/doom2.wad'];
+        const mem = fakeDoom();
+        mem.global('demoplayback', 1);
+        const state = plugin.live.sources[0]?.createSession(mem.memory(cmd))?.poll();
+        expect(state?.locationId).toBe('doom2.map01');
+        expect(state?.position).toEqual({ x: -64, y: 0, z: 128, headingDeg: 180 });
+        expect(state?.flags).toEqual({ attract_demo: true });
+        const progress = ['difficulty', 'inventory', 'equipped', 'counters', 'flagSets', 'enemies'];
+        for (const field of progress) {
+            expect(state).not.toHaveProperty(field);
+        }
+        const pack = plugin.live.packs[0];
+        expect(pack && state && packViewsFor(pack, state).statusStrip).toEqual({
+            label: 'MAP01',
+            detail: "Watching the game's demo",
+        });
+    });
+
     it('extracts a map exactly as natively', async () => {
         const { wad, inputs, boxed } = await iwadSandbox();
         const native = doomAssetExtractor();

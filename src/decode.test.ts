@@ -33,7 +33,8 @@ function raw(over: Partial<DoomRawSnapshot> = {}): DoomRawSnapshot {
         totalKills: 40,
         totalItems: 20,
         totalSecrets: 4,
-        mobj: { x: 1056 * FIXED, y: -3616 * FIXED, z: 8 * FIXED, angle: 0x40000000 },
+        /* made-up values, no map's player start */
+        mobj: { x: 300 * FIXED, y: -700 * FIXED, z: 8 * FIXED, angle: 0x40000000 },
         sectorFlags: [],
         things: [],
         itemsSeen: [],
@@ -60,50 +61,55 @@ describe('mapIdFor', () => {
     });
 });
 
-describe('the title screen demo', () => {
-    /* Regression: the attract demos play real levels, which read as the player in E1M5 */
+/* the title between the demos' reels: its pictures, and a demo's tally screen */
+const TITLE_ROWS = [
+    { gamestate: O.gamestate.demoscreen },
+    { demoPlayback: 1, gamestate: O.gamestate.demoscreen },
+    { demoPlayback: 1, gamestate: O.gamestate.intermission },
+    { demoPlayback: 1, gamestate: O.gamestate.finale },
+];
+/* an attract demo playing a level, seeded apart from the player's run in every field */
+/* made-up values, on no game's record of its demos */
+const DEMO = { demoPlayback: 1, episode: 2, map: 3, skill: 2 };
+
+describe('the title screen', () => {
     it('reads as the title screen, not a level', () => {
-        expect(decodeDoomSnapshot(raw({ demoPlayback: 1 })).phase).toBe('title');
+        for (const over of [...TITLE_ROWS, DEMO]) {
+            expect(decodeDoomSnapshot(raw(over)).phase).toBe('title');
+        }
         expect(decodeDoomSnapshot(raw()).phase).toBe('in_stage');
     });
 
     /* The player struct and the level there are the demo's, not the player's: unread, not empty */
-    it.each([{ demoPlayback: 1 }, { gamestate: O.gamestate.demoscreen }])(
-        'DOOM-02: %o leaves out everything the demo marine and its level read',
-        over => {
-            const s = decodeDoomSnapshot(raw(over));
-            for (const field of ['inventory', 'equipped', 'counters', 'flagSets', 'enemies']) {
-                expect(s).not.toHaveProperty(field);
-            }
-            expect(s.flags).toEqual({});
-            expect(s.position).toBeNull();
-            expect(readCounter(s, 'health')).toBeUndefined();
-        },
-    );
+    it.each(TITLE_ROWS)('DOOM-02: %o leaves out what the demo marine and its level read', over => {
+        const s = decodeDoomSnapshot(raw(over));
+        for (const field of ['inventory', 'equipped', 'counters', 'flagSets', 'enemies']) {
+            expect(s).not.toHaveProperty(field);
+        }
+        expect(s.flags).toEqual({});
+        expect(s.position).toBeNull();
+        expect(readCounter(s, 'health')).toBeUndefined();
+    });
 
     /* Regression: the title's locationId and difficulty were the attract demo's map and skill */
-    it.each([{ demoPlayback: 1 }, { gamestate: O.gamestate.demoscreen }])(
-        'DOOM-01: %o is at the title, with no difficulty, not in the demo\'s map',
-        over => {
-            const s = decodeDoomSnapshot(raw({ ...over, episode: 1, map: 5, skill: 2 }));
-            expect(s.locationId).toBe('title');
-            expect(s).not.toHaveProperty('difficulty');
-        },
+    it.each(TITLE_ROWS)("DOOM-01: %o is at the title, with no difficulty, not a map", over => {
+        const s = decodeDoomSnapshot(raw({ ...over, episode: 1, map: 5, skill: 2 }));
+        expect(s.locationId).toBe('title');
+        expect(s).not.toHaveProperty('difficulty');
+    });
+
+    /* The strip needs the kill counters, which the title leaves out: no "TITLE" with ratios */
+    it.each(TITLE_ROWS)('%o shows no status strip', over =>
+        expect(pack.ui?.statusStrip?.(decodeDoomSnapshot(raw(over)))).toBeNull(),
     );
 
-    /* The strip needs the kill counters, which the title leaves out: no "TITLE" label with a demo's ratios */
-    it.each([{ demoPlayback: 1 }, { gamestate: O.gamestate.demoscreen }])(
-        '%o shows no status strip',
-        over => expect(pack.ui?.statusStrip?.(decodeDoomSnapshot(raw(over)))).toBeNull(),
-    );
-
-    it('DOOM-03: offers no "Where is the exit?" chip on the title', () => {
+    it.each([...TITLE_ROWS, DEMO])('DOOM-03: offers no "Where is the exit?" chip in %o', over => {
         const chipIds = (r: DoomRawSnapshot) => {
             const state = decodeDoomSnapshot(r);
             const ctx = createEvaluationContext(pack.catalogue, state);
             return getActiveChips(pack.catalogue, state, { location: 'E1M5' }, ctx).map(c => c.id);
         };
-        expect(chipIds(raw({ demoPlayback: 1 }))).toEqual([]);
+        expect(chipIds(raw(over))).toEqual([]);
         expect(chipIds(raw())).toContain('find_exit');
     });
 
@@ -113,10 +119,11 @@ describe('the title screen demo', () => {
         expect(s.flagSets).toHaveProperty('secrets');
         expect(s).toHaveProperty('enemies');
         expect(s.position).not.toBeNull();
+        expect(s.flags).toMatchObject({ attract_demo: false });
     });
 
-    it('reads a held key as unknown there, not as missing', () => {
-        const s = decodeDoomSnapshot(raw({ demoPlayback: 1 }));
+    it.each([...TITLE_ROWS, DEMO])('reads a held key as unknown in %o, not as missing', over => {
+        const s = decodeDoomSnapshot(raw(over));
         const ctx = createEvaluationContext(pack.catalogue, s);
         expect(evaluate({ has: 'blue_keycard' }, s, ctx)).toBe('unknown');
     });
@@ -130,13 +137,84 @@ describe('the title screen demo', () => {
     );
 });
 
+describe('an attract demo playing a level (DOOM-12)', () => {
+    const { secret, wasSecret } = O.secf;
+    /* everything the player's run reads is set, so a field the demo leaks shows up */
+    const demo = () =>
+        decodeDoomSnapshot(
+            raw({
+                ...DEMO,
+                backpack: 1,
+                sectorFlags: [wasSecret, secret | wasSecret],
+                itemsSeen: ['item_64_96_2011'],
+                mobj: { x: 640 * FIXED, y: -1280 * FIXED, z: 16 * FIXED, angle: 0x80000000 },
+            }),
+        );
+
+    it("is in the demo's map, following its marine", () => {
+        const s = demo();
+        expect(s.locationId).toBe('doom.e2m3');
+        expect(s.position).toEqual({ x: 640, y: 16, z: -1280, headingDeg: 180 });
+        expect(s.flags).toEqual({ attract_demo: true });
+    });
+
+    it('follows the marine as the demo moves it', () => {
+        const at = (x: number) =>
+            decodeDoomSnapshot(raw({ ...DEMO, mobj: { x: x * FIXED, y: 0, z: 0, angle: 0 } }))
+                .position?.x;
+        expect([at(100), at(164)]).toEqual([100, 164]);
+    });
+
+    it("records none of the player's progress: skill, numbers, items, secrets, monsters", () => {
+        const s = demo();
+        expect(s).toEqual({
+            phase: 'title',
+            provenance: s.provenance,
+            locationId: 'doom.e2m3',
+            position: s.position,
+            objectives: {},
+            flags: { attract_demo: true },
+        });
+        const progress = ['difficulty', 'inventory', 'equipped', 'counters', 'flagSets', 'enemies'];
+        for (const field of progress) {
+            expect(s).not.toHaveProperty(field);
+        }
+    });
+
+    it('has no position while the demo marine has no map object', () => {
+        const s = decodeDoomSnapshot(raw({ ...DEMO, mobj: null }));
+        expect(s.locationId).toBe('doom.e2m3');
+        expect(s.position).toBeNull();
+    });
+
+    it("says it's watching the game's demo in the status strip, with no ratios", () => {
+        expect(pack.ui?.statusStrip?.(demo())).toEqual({
+            label: 'E2M3',
+            detail: "Watching the game's demo",
+        });
+    });
+
+    it("tells the AI the demo is playing, and nothing the demo's marine reads", () => {
+        expect(pack.describeState?.(demo())).toEqual([
+            "a demo of the game is playing E2M3; the player isn't playing",
+        ]);
+    });
+
+    it("leaves the item and secret pins not tracked, never collected", () => {
+        const s = demo();
+        const ctx = createEvaluationContext(pack.catalogue, s);
+        expect(evaluate({ flag: 'item_64_96_2011' }, s, ctx)).toBe('unknown');
+        expect(evaluate({ bit: { set: 'secrets', index: 0, mask: 1 } }, s, ctx)).toBe('unknown');
+    });
+});
+
 describe('decodeDoomSnapshot', () => {
     it('decodes a player in a level', () => {
         const s = decodeDoomSnapshot(raw());
         expect(s.phase).toBe('in_stage');
         expect(s.locationId).toBe('doom.e1m3');
         expect(s.difficulty).toBe('uv');
-        expect(s.position).toEqual({ x: 1056, y: 8, z: -3616, headingDeg: 90 });
+        expect(s.position).toEqual({ x: 300, y: 8, z: -700, headingDeg: 90 });
         expect(s.inventory).toEqual(['blue_keycard', 'red_skull', 'fist', 'pistol', 'shotgun']);
         expect(s.equipped).toBe('shotgun');
         expect(s.counters).toMatchObject({

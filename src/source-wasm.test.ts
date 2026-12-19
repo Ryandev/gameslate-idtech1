@@ -97,7 +97,7 @@ function fakeEngine() {
                 : new Bytes(Uint8Array.from(ram.subarray(at, at + length)));
         },
     });
-    return { ram, memory };
+    return { ram, memory, symbols };
 }
 
 describe('Chocolate Doom (WebAssembly) source', () => {
@@ -129,7 +129,35 @@ describe('Chocolate Doom (WebAssembly) source', () => {
         expect(state?.enemies).toEqual([
             { id: 'mobj_240000', label: 'Imp', x: 320, y: 0, z: -128, headingDeg: 0 },
         ]);
-        expect(state?.flags).toEqual({ item_64_96_2011: true });
+        expect(state?.flags).toEqual({ item_64_96_2011: true, attract_demo: false });
+    });
+
+    /* DOOM-12: the demo page's engine plays its attract demos through this source */
+    it("follows an attract demo's marine in its level, with none of the player's progress", () => {
+        const { ram, memory, symbols } = fakeEngine();
+        ram.writeInt32LE(1, symbols.get('demoplayback') ?? -1);
+        const state = doomPlugin.createSession(memory(['-iwad', 'freedoom1.wad']))?.poll();
+        expect(state).toEqual({
+            phase: 'title',
+            provenance: state?.provenance,
+            locationId: 'freedoom1.e1m1',
+            position: { x: -64, y: 0, z: 128, headingDeg: 180 },
+            objectives: {},
+            flags: { attract_demo: true },
+        });
+    });
+
+    it("doesn't carry the items an attract demo saw into the player's game of the same map", () => {
+        const { ram, memory, symbols } = fakeEngine();
+        const demoplayback = symbols.get('demoplayback') ?? -1;
+        ram.writeInt32LE(1, demoplayback);
+        const session = doomPlugin.createSession(memory(['-iwad', 'freedoom1.wad']));
+        /* the demo's poll records the Stimpack as seen (its flags hidden): the leak under test */
+        expect(session?.poll()?.flags).toEqual({ attract_demo: true });
+        /* the demo ends and the player starts the same map: the Stimpack is gone from the start */
+        ram.writeInt32LE(0, demoplayback);
+        ram.writeUInt32LE(HEAD, IMP + O.thinker.next);
+        expect(session?.poll()?.flags).toEqual({ attract_demo: false });
     });
 
     it('marks a secret found once the engine clears its special', () => {

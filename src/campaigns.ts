@@ -50,10 +50,18 @@ export const mapNameOf = (locationId: string): string =>
     (locationId.split('.').pop() ?? locationId).toUpperCase();
 
 /*
- * The location on the title screen and its attract demos: the level playing there is a demo's, not
- * the player's. A map id always has a campaign and a dot, so this can't name a map.
+ * The location on the title screen between its attract demos' reels, where no map plays (a demo
+ * playing a level is in that level, DOOM-12). A map id always has a campaign and a dot, so this
+ * can't name a map.
  */
 export const TITLE_LOCATION_ID = 'title';
+
+/*
+ * A flag: true while a demo plays a level (the title's attract loop, or one started with
+ * -playdemo), whose map and marine the state then carries and nothing else (DOOM-12); false in
+ * the player's own play. Never a progress flag.
+ */
+export const ATTRACT_DEMO_FLAG = 'attract_demo';
 
 /** A map's id within its campaign: `doom.e1m1`, `plutonia.map01`. */
 export const campaignMapId = (campaign: string, mapName: string): string =>

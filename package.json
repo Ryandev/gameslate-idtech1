@@ -23,7 +23,7 @@
     "postinstall": "git config core.hooksPath .githooks"
   },
   "dependencies": {
-    "@gameslate/sdk": "^0.13.1",
+    "@gameslate/sdk": "^0.16.1",
     "earcut": "3.0.1"
   },
   "devDependencies": {

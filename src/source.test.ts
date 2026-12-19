@@ -45,10 +45,25 @@ describe('dsda-doom source', () => {
         expect(first?.enemies).toEqual([
             { id: 'mobj_a00000', label: 'Imp', x: 320, y: 0, z: -128, headingDeg: 0 },
         ]);
-        expect(first?.flags).toEqual({ item_64_96_2011: true });
+        expect(first?.flags).toEqual({ item_64_96_2011: true, attract_demo: false });
         /* the player picks it up: the engine unlinks the Stimpack */
         mem.at(IMP + BigInt(O.thinker.next), 8).writeBigUInt64LE(HEAD);
-        expect(session?.poll()?.flags).toEqual({ item_64_96_2011: false });
+        expect(session?.poll()?.flags).toEqual({ item_64_96_2011: false, attract_demo: false });
+    });
+
+    /* DOOM-12: what a demo's marine saw in a level is not what the player saw there */
+    it("doesn't carry the items an attract demo saw into the player's game of the same map", () => {
+        const mem = fakeDoom();
+        const demoplayback = mem.symbols.get('demoplayback');
+        if (demoplayback === undefined) throw new Error('the fake has demoplayback');
+        mem.at(demoplayback, 4).writeInt32LE(1);
+        const session = doomPlugin.createSession(mem.memory());
+        /* the demo's poll records the Stimpack as seen (its flags hidden): the leak under test */
+        expect(session?.poll()?.flags).toEqual({ attract_demo: true });
+        /* the demo ends and the player starts the same map: the Stimpack is gone from the start */
+        mem.at(demoplayback, 4).writeInt32LE(0);
+        mem.at(IMP + BigInt(O.thinker.next), 8).writeBigUInt64LE(HEAD);
+        expect(session?.poll()?.flags).toEqual({ attract_demo: false });
     });
 
     it('refuses to start without the symbol table', () => {

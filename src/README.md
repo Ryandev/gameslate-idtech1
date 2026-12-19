@@ -64,6 +64,7 @@ panels:
 
 - **Geometry & Camera**: WAD sector floorplans and textured 3D sector meshes (`3d_mesh`) with pan/zoom, two-finger 2D rotation, and two-finger 3D tilt (`northIsPositiveZ: true`).
 - **Live Entities**: Doomguy's live `(x, y, z)` and heading, plus live awake/alive monsters as `enemies` markers.
+- **Attract demos**: while the title screen's attract demo plays a level, the Map shows that level and follows the demo's marine, and the status strip reads "Watching the game's demo". The plugin sends nothing else the demo reads (the `attract_demo` flag, `attractDemoState` in `src/decode.ts`, DOOM-12); what the core does with the demo's level is under Limitations.
 - **Pins & Wayfinding**: Categorized pins (Secrets, Locked Doors, Switches, Keys, Weapons, Power-ups, Health, Armor, Ammo), automatic hiding of picked-up items and discovered secret sectors (`secrets` bitset), custom map notes, and full `NavGraph` wayfinding routes.
 
 ## Vitals, Inventory, Missions & Reference
@@ -75,7 +76,7 @@ panels:
 ## Limitations
 
 - **Not tracked:** an item picked up before GameSlate attached to the level shows as not tracked, not collected: the live source marks an item pin collected only once it has seen that item in the level and then seen it gone (`itemFlags`, `src/things.ts`).
-- **Not tracked:** on the title screen and its attract demos the inventory, the held weapon, the vitals, ammo and level ratios, the item and secret flags, the monsters and the position read "Not tracked": the player struct and the level there are the demo's, not the player's (`runFields`, `src/decode.ts`). The location there is `title`, with no map and no difficulty, not the demo's level and skill (`TITLE_LOCATION_ID`, `src/campaigns.ts`).
+- **Not tracked:** on the title screen and while its attract demos play (or a demo started with `-playdemo`), the inventory, the held weapon, the vitals, ammo and level ratios, the difficulty, the item and secret flags and the monsters read "Not tracked": the player struct and the level there are the demo's, not the player's (`runFields`, `src/decode.ts`). Between the demos' reels the location is `title`, with no map and no position (`TITLE_LOCATION_ID`, `src/campaigns.ts`).
 - **Not tracked:** door and switch pins never show as opened or pressed: they carry no `collectedBy` (`src/tools/mechanisms.ts`).
 - **Not shown:** items dropped during play (a zombie's clip, a shotgun guy's shotgun) have no pins: pins come from the map's placed THINGS only.
 - **Not shown:** multiplayer-only items, and items placed on no single-player skill, have no pins (`skillGate`, `src/tools/pins.ts`).
@@ -84,6 +85,7 @@ panels:
 - **Not shown:** Items' "This level" counts (Kills, Items, Secrets) open no list of what's left: tapping one shows nothing more. The map's pins show where the level's items and secrets are (design rule 12, `plugin/live.test.ts`).
 - **Not shown:** the Fist has no pickup, so no picture: its slot shows its name. With only Doom's IWAD (no Doom II, Final Doom or Freedoom 2), the Super Shotgun has none either; nor has the Pistol with id's IWADs, which carry no pistol pickup picture (only Freedoom's do). The build says which (DOOM-09).
 - **Not shown:** the pictures come from the IWADs only: a PWAD that redraws a pickup doesn't change its picture.
+- **Can be wrong:** the core takes an attract demo's level as a place the player has been, from the location alone, and the plugin can't stop it: the daemon logs "entered" for the demo's level, so every device, including one that connects later, marks it visited (with spoilers held back, its name and pins then show as a played level's would); the AI is told the player recently entered it until another game starts; and if the game closes during a demo, "Last played" names the demo's level.
 - **Can be wrong:** when dsda-doom picks its IWAD by itself (no `-iwad` on the command line) and that IWAD is TNT or Plutonia, the map shows Doom II's level of the same number: without the file name the game mode only tells Doom II-style from Doom-style (`campaignOrDefault`, `src/decode.ts`).
 - **Can be wrong:** Chocolate Doom in WebAssembly (`d7571049…`, the GameSlate demo page's engine build: cloudflare/doom-wasm at 65e0d3ae with the core's patch) is read at the 32-bit offsets of `src/offsets-wasm32.ts`, which `tools/probe-offsets-wasm32.c` printed from the engine's headers; only that build, and the page supplies each global's address. A secret already found before attaching reads as not found (vanilla clears the sector's special).
 - **Not supported:** GZDoom, Crispy Doom and Windows builds of `dsda-doom` are not yet probed; only `dsda-doom` 0.30.1 on Linux x64 is read.
