@@ -2,7 +2,7 @@ import type { GamePack, GameState, StatusStripView } from '@gameslate/sdk';
 import { mixColours, readCounter, themeFromSeeds } from '@gameslate/sdk';
 import { catalogue } from './catalogue.js';
 import { DOOM_SKILL_LABELS, DOOM_SKILLS } from './decode.js';
-import { mapNameOf } from './campaigns.js';
+import { ATTRACT_DEMO_FLAG, mapNameOf } from './campaigns.js';
 
 /*
  * Doom / Doom II through dsda-doom (source.ts). The status strip is the automap's level stats:
@@ -26,7 +26,13 @@ const STRIP_STATS = [
     { id: 'secrets', label: 'Secrets', short: 'S' },
 ] as const;
 
+/* the strip's words while an attract demo plays a level: the map is the demo's (DOOM-12) */
+const WATCHING_DEMO = "Watching the game's demo";
+
+const isAttractDemo = (state: GameState) => state.flags[ATTRACT_DEMO_FLAG] === true;
+
 function statusStrip(state: GameState): StatusStripView | null {
+    if (isAttractDemo(state)) return { label: mapNameOf(state.locationId), detail: WATCHING_DEMO };
     if (ratio(state, 'kills') === undefined) return null;
     const read = STRIP_STATS.flatMap(s => {
         const r = ratio(state, s.id);
@@ -42,6 +48,11 @@ function statusStrip(state: GameState): StatusStripView | null {
 }
 
 function describeState(state: GameState): string[] {
+    /* the demo's marine isn't the player: the AI is told so, and told nothing it reads */
+    if (isAttractDemo(state)) {
+        const map = mapNameOf(state.locationId);
+        return [`a demo of the game is playing ${map}; the player isn't playing`];
+    }
     const facts: string[] = [];
     const skill = DOOM_SKILLS.find(s => s === state.difficulty);
     if (skill) facts.push(`playing on ${DOOM_SKILL_LABELS[skill]}`);

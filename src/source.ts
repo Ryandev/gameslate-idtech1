@@ -184,7 +184,9 @@ function createSession(reader: GameMemory): PluginSession | null {
     const level: LevelMemo = { campaign, secretSectors: [], itemsSeen: new Set() };
     const poll = (): GameState | null => {
         mem.refresh();
-        const key = `${mem.i32('gameepisode')}/${mem.i32('gamemap')}/${mem.ptr('sectors')}`;
+        /* a demo's run of a map is its own: what its marine saw isn't the player's (DOOM-12) */
+        const demo = mem.i32('demoplayback') !== 0;
+        const key = `${mem.i32('gameepisode')}/${mem.i32('gamemap')}/${mem.ptr('sectors')}/${demo}`;
         if (key !== mapKey) {
             level.secretSectors = findSecretSectors(mem);
             level.itemsSeen = new Set();

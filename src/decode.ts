@@ -1,5 +1,5 @@
 import type { GamePhase, GameState } from '@gameslate/sdk';
-import { campaignMapId, TITLE_LOCATION_ID } from './campaigns.js';
+import { ATTRACT_DEMO_FLAG, campaignMapId, TITLE_LOCATION_ID } from './campaigns.js';
 import { itemFlags, liveEnemies, presentItems, type RawThing } from './things.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
@@ -96,6 +96,10 @@ export function mapIdFor(raw: DoomRawSnapshot): string {
     return campaignMapId(campaignOrDefault(raw), mapNameFor(raw.gamemode, raw.episode, raw.map));
 }
 
+/* A demo playing a level, as opposed to the title's pictures between its reels. */
+const isAttractDemoLevel = (raw: DoomRawSnapshot) =>
+    raw.demoPlayback !== 0 && raw.gamestate === O.gamestate.level;
+
 function phaseFor(raw: DoomRawSnapshot): GamePhase {
     /* the title screen plays real levels as demos: that's the title, not the player in a level */
     if (raw.demoPlayback) return 'title';
@@ -158,7 +162,7 @@ function heldItems(raw: DoomRawSnapshot): Pick<GameState, 'inventory' | 'equippe
 
 /*
  * What the player's run reads: the marine's numbers, the map's secrets, items and monsters. On
- * the title these are an attract demo's, not the player's, so the caller leaves them out there.
+ * the title and in its attract demos these are a demo's, not the player's, so they're left out.
  */
 function runFields(
     raw: DoomRawSnapshot,
@@ -167,32 +171,55 @@ function runFields(
         counters: counters(raw),
         flagSets: { secrets: foundSecretsBitset(raw.sectorFlags) },
         ...heldItems(raw),
-        flags: itemFlags(new Set(raw.itemsSeen), presentItems(raw.things)),
+        flags: {
+            ...itemFlags(new Set(raw.itemsSeen), presentItems(raw.things)),
+            /* read, not assumed: demoplayback is 0 here, so a chip can ask "not in a demo" */
+            [ATTRACT_DEMO_FLAG]: false,
+        },
         ...(raw.gamestate === O.gamestate.level ? { enemies: liveEnemies(raw.things) } : {}),
     };
 }
 
+function positionOf(m: DoomRawSnapshot['mobj']): GameState['position'] {
+    return m
+        ? {
+              x: m.x / FIXED_ONE,
+              y: m.z / FIXED_ONE,
+              z: m.y / FIXED_ONE,
+              headingDeg: ((m.angle >>> 0) / ANGLE_FULL) * 360,
+          }
+        : null;
+}
+
+/*
+ * An attract demo playing a level: its map and its marine's position, so the Map follows the
+ * demo (DOOM-12). Its skill, numbers, items, secrets and monsters are the demo's, not the
+ * player's, and are left out, as on the title (DOOM-02).
+ */
+function attractDemoState(raw: DoomRawSnapshot): GameState {
+    return {
+        phase: 'title',
+        provenance: { source: 'ram', asOf: raw.timestamp, frame: raw.levelTimeTics },
+        locationId: mapIdFor(raw),
+        position: positionOf(raw.mobj),
+        objectives: {},
+        flags: { [ATTRACT_DEMO_FLAG]: true },
+    };
+}
+
 export function decodeDoomSnapshot(raw: DoomRawSnapshot): GameState {
-    const m = raw.mobj;
+    if (isAttractDemoLevel(raw)) return attractDemoState(raw);
     const skill = DOOM_SKILLS[raw.skill];
     const phase = phaseFor(raw);
-    const isDemo = phase === 'title';
+    const isTitle = phase === 'title';
     return {
         phase,
         provenance: { source: 'ram', asOf: raw.timestamp, frame: raw.levelTimeTics },
-        /* the demo's map and skill are not the player's: the title is a place of its own */
-        locationId: isDemo ? TITLE_LOCATION_ID : mapIdFor(raw),
-        ...(skill && !isDemo ? { difficulty: skill } : {}),
-        position:
-            m && !isDemo
-                ? {
-                      x: m.x / FIXED_ONE,
-                      y: m.z / FIXED_ONE,
-                      z: m.y / FIXED_ONE,
-                      headingDeg: ((m.angle >>> 0) / ANGLE_FULL) * 360,
-                  }
-                : null,
+        /* between the demos' reels the title is a place of its own, with no map and no skill */
+        locationId: isTitle ? TITLE_LOCATION_ID : mapIdFor(raw),
+        ...(skill && !isTitle ? { difficulty: skill } : {}),
+        position: isTitle ? null : positionOf(raw.mobj),
         objectives: {},
-        ...(isDemo ? { flags: {} } : runFields(raw)),
+        ...(isTitle ? { flags: {} } : runFields(raw)),
     };
 }
