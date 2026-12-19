@@ -33,7 +33,8 @@ function raw(over: Partial<DoomRawSnapshot> = {}): DoomRawSnapshot {
         totalKills: 40,
         totalItems: 20,
         totalSecrets: 4,
-        mobj: { x: 1056 * FIXED, y: -3616 * FIXED, z: 8 * FIXED, angle: 0x40000000 },
+        /* made-up values, no map's player start */
+        mobj: { x: 300 * FIXED, y: -700 * FIXED, z: 8 * FIXED, angle: 0x40000000 },
         sectorFlags: [],
         things: [],
         itemsSeen: [],
@@ -213,7 +214,7 @@ describe('decodeDoomSnapshot', () => {
         expect(s.phase).toBe('in_stage');
         expect(s.locationId).toBe('doom.e1m3');
         expect(s.difficulty).toBe('uv');
-        expect(s.position).toEqual({ x: 1056, y: 8, z: -3616, headingDeg: 90 });
+        expect(s.position).toEqual({ x: 300, y: 8, z: -700, headingDeg: 90 });
         expect(s.inventory).toEqual(['blue_keycard', 'red_skull', 'fist', 'pistol', 'shotgun']);
         expect(s.equipped).toBe('shotgun');
         expect(s.counters).toMatchObject({
