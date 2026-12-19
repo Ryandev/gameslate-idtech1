@@ -5,6 +5,9 @@ builds:
   - id: 4c82b6ce72a4173179c49c6b13538376fe92e3e4
     label: dsda-doom 0.30.1 (Linux x64)
     verification: live_played
+  - id: d7571049a9455d37f275caf452832f9fee9fc7d7802128c2beffe7d9011eb2ce
+    label: Chocolate Doom (WebAssembly, the demo page's engine)
+    verification: unit_only
 map:
   status: done
   assetSource: local_files
@@ -82,7 +85,8 @@ panels:
 - **Not shown:** the Fist has no pickup, so no picture: its slot shows its name. With only Doom's IWAD (no Doom II, Final Doom or Freedoom 2), the Super Shotgun has none either; nor has the Pistol with id's IWADs, which carry no pistol pickup picture (only Freedoom's do). The build says which (DOOM-09).
 - **Not shown:** the pictures come from the IWADs only: a PWAD that redraws a pickup doesn't change its picture.
 - **Can be wrong:** when dsda-doom picks its IWAD by itself (no `-iwad` on the command line) and that IWAD is TNT or Plutonia, the map shows Doom II's level of the same number: without the file name the game mode only tells Doom II-style from Doom-style (`campaignOrDefault`, `src/decode.ts`).
-- **Not supported:** GZDoom, Chocolate Doom, Crispy Doom and Windows builds of `dsda-doom` are not yet probed; only `dsda-doom` 0.30.1 on Linux x64 is read.
+- **Can be wrong:** Chocolate Doom in WebAssembly (`d7571049…`, the GameSlate demo page's engine build: cloudflare/doom-wasm at 65e0d3ae with the core's patch) is read at the 32-bit offsets of `src/offsets-wasm32.ts`, which `tools/probe-offsets-wasm32.c` printed from the engine's headers; only that build, and the page supplies each global's address. A secret already found before attaching reads as not found (vanilla clears the sector's special).
+- **Not supported:** GZDoom, Crispy Doom and Windows builds of `dsda-doom` are not yet probed; only `dsda-doom` 0.30.1 on Linux x64 is read.
 - **Not supported:** the closed-source KEX re-release (`doom.exe`) can't be read; GameSlate says so and points to `dsda-doom`.
 
 ## Verification

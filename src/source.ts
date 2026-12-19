@@ -14,6 +14,8 @@ interface LevelMemo {
 }
 import { decodeDoomSnapshot } from './decode.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
+import { CHOCOLATE_DOOM_WASM32_BUILD } from './offsets-wasm32.js';
+import { createWasmSession } from './source-wasm.js';
 
 /* Reads dsda-doom's globals (offsets.ts) into a DoomRawSnapshot each poll. */
 
@@ -172,6 +174,8 @@ function orNullOnReadFailure<T>(read: () => T): T | null {
 }
 
 function createSession(reader: GameMemory): PluginSession | null {
+    /* the core's engine build, read from a page: its own layout (offsets-wasm32.ts) */
+    if (reader.buildId === CHOCOLATE_DOOM_WASM32_BUILD) return createWasmSession(reader);
     const mem = DsdaMemory.open(reader);
     if (!mem) return null;
     const wads = wadsFromCommandLine(reader.commandLine);
@@ -209,6 +213,7 @@ export const doomPlugin: GamePlugin = {
      */
     supportedBuildIds: new Map([
         ['4c82b6ce72a4173179c49c6b13538376fe92e3e4', { region: 'dsda-doom 0.30.1' }],
+        [CHOCOLATE_DOOM_WASM32_BUILD, { region: 'Chocolate Doom (WebAssembly, the demo page)' }],
     ]),
     executableHints: ['dsda-doom'],
     unsupportedExecutables: [

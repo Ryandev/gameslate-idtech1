@@ -16,6 +16,10 @@
  * pointer is a table index in WebAssembly, so the page asks the engine which index marks a map
  * object (`gs_mobj_thinker`).
  */
+/** The sha256 of the wasm these offsets were checked against (the core's engine build, pinned there). */
+export const CHOCOLATE_DOOM_WASM32_BUILD =
+    'd7571049a9455d37f275caf452832f9fee9fc7d7802128c2beffe7d9011eb2ce';
+
 export const CHOCOLATE_DOOM_WASM32 = {
     symbols: [
         'players',
@@ -34,6 +38,8 @@ export const CHOCOLATE_DOOM_WASM32 = {
         'demoplayback',
         'thinkercap',
         'gametic',
+        /* the table index that marks a thinker as a map object: the engine says it (gs_mobj_thinker) */
+        'P_MobjThinker',
     ],
     player: {
         sizeof: 288,
