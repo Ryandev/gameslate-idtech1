@@ -211,7 +211,9 @@ export function createWasmSession(reader: GameMemory): PluginSession | null {
     let mapKey = '';
     const poll = (): GameState | null => {
         const sectors = mem.ptr(mem.addr('sectors'));
-        const key = `${mem.i32('gameepisode')}/${mem.i32('gamemap')}/${sectors}`;
+        /* a demo's run of a map is its own: what its marine saw isn't the player's (DOOM-12) */
+        const demo = mem.i32('demoplayback') !== 0;
+        const key = `${mem.i32('gameepisode')}/${mem.i32('gamemap')}/${sectors}/${demo}`;
         if (key !== mapKey) {
             level.secret = findSecretSectors(mem);
             level.itemsSeen = new Set();
