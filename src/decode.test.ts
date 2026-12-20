@@ -12,6 +12,7 @@ function raw(over: Partial<DoomRawSnapshot> = {}): DoomRawSnapshot {
     return {
         timestamp: 0,
         campaign: 'doom',
+        monsterNames: 'doom',
         gamestate: O.gamestate.level,
         gamemode: O.gamemode.retail,
         menuActive: 0,

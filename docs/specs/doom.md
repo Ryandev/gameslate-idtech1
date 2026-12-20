@@ -26,6 +26,20 @@
   attract freedom, the inventory isnt updating?")_; until then it was left out as "not the
   player's", which the core's title rule now holds.
 
+## Ref: the monsters
+
+- **DOOM-17** Ref has a Monsters section once the player's WADs are built: one entry per kind of
+  monster their levels place on a single-player skill, in the cast's order, each named as the
+  game being played names it (a Freedoom IWAD's monsters by Freedoom's names, never Doom's), with
+  its picture (its front-facing sprite from their WADs, built on their PC), its health, speed and
+  pain chance from the engine's table, what it drops, every level it's placed on, then for a skill group that leaves
+  some out a line naming only those, and a tip in our own words. A kind
+  Freedoom names nothing (its secret levels' guests) is left out and the asset list says so. The
+  Map's live dots carry the same names, so a dot's card finds its facts. The game keeps no record
+  of the monsters met, so the list is named at the Everything spoiler level and is a count below
+  it. _(#14, the maintainer, 2026-12-20, on the demo page: "theres no ref tab on the freedoom
+  demo, is that a todo?")_
+
 ## Co-op
 
 - **DOOM-16** In a co-op game, and while an attract demo plays a co-op reel (Freedoom 1's DEMO2,

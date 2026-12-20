@@ -44,7 +44,7 @@ panels:
     main: true
     side: false
     collectibles: false
-  reference: []
+  reference: [monsters]
   timelines: false
   ai:
     stateFacts: true
@@ -69,6 +69,8 @@ panels:
 
 ## Vitals, Inventory, Missions & Reference
 
+- **Ref (the monsters)**: a Monsters section built from the player's own WADs (`src/tools/bestiary.ts`, DOOM-17): every kind of monster their levels place on a single-player skill, in the cast's order, named as the game being played names it (Freedoom's IWADs by Freedoom's own names, never Doom's: `src/monsters.ts`), each with its front-facing sprite, its health, speed and pain chance from the engine's table, what it drops, every level it's placed on (and, where a skill group leaves some out, which) and a short tip. The Map's live dots take the same names, so a dot's card shows its facts and its picture.
+
 - **Missions (the level guide)**: each level's objectives card, built from the player's own WAD (`src/tools/guide.ts`, DOOM-13): the keys in the order the map's route graph lets the player take them, those the exit needs first, each with how many doors it opens ("Get the Blue Keycard (opens 2 doors)"); the exit and any secret exit with the keys each needs ("Reach the exit (needs the blue and yellow keys)"); and one row per secret, placed by its pin ("Find secret 2 of 4, about 8 m south-west of the Stimpack"). The key and exit rows' "On Map" shows their pins. Rows tick from flags naming the map (`src/guide-flags.ts`, DOOM-15): a key while held (and on the tally screen, where the game has taken it), a secret once found, the exit on the tally screen. A key placed on some skills only is a row on those skills only.
 
 - **Vitals & Status Strip**: Automap status strip (`Kills 3/24 · Items 1/5 · Secrets 0/2` + level clock; `K`, `I`, `S` on a narrow strip, and a ratio not read left out), health %, armor %, and active skill level (`I'm Too Young to Die` … `Nightmare!`).
@@ -81,13 +83,18 @@ panels:
 - **Not tracked:** on the title screen and while its attract demos play (or a demo started with `-playdemo`), the inventory, the held weapon, the vitals, ammo and level ratios, the difficulty, the item and secret flags read "Not tracked", and so do the monsters on the title between the reels (a demo playing a level shows its live monsters, DOOM-12): the player struct and the level there are the demo's, not the player's (`runFields`, `src/decode.ts`). Between the demos' reels the location is `title`, with no map and no position (`TITLE_LOCATION_ID`, `src/campaigns.ts`).
 - **Not tracked:** door and switch pins never show as opened or pressed: they carry no `collectedBy` (`src/tools/mechanisms.ts`).
 - **Not tracked:** which exit the player took: the exit row ticks on the tally screen after either exit, since the live source reads no field that tells them apart (`levelFinishedFlag`, `src/guide-flags.ts`).
+- **Not tracked:** which monsters the player has met: the game keeps no record, so Ref's Monsters are named only at the Everything spoiler level, and below it are counted as not tracked (DOOM-17).
 - **Not shown:** items dropped during play (a zombie's clip, a shotgun guy's shotgun) have no pins: pins come from the map's placed THINGS only.
 - **Not shown:** multiplayer-only items, and items placed on no single-player skill, have no pins (`skillGate`, `src/tools/pins.ts`).
 - **Not shown:** the map doesn't name the room or sector the player is in (front matter: `roomOrFloor: false`). Co-op's other marines, an attract demo's co-op reels included, are drawn as Player 2 and up (DOOM-16); deathmatch's are too, as partners, since the game doesn't tell a rival from a partner.
-- **Not shown:** there are no reference pages, timelines or written walkthrough, and the AI has no curated hints for Doom (`hints.json` is empty): Missions has the level guide the extractor generates from the map (DOOM-13) beside the kill, item and secret ratios.
+- **Not shown:** Ref has the monsters alone: no weapons or items section (the Inventory shows each weapon's and key's picture), no timelines or written walkthrough, and the AI has no curated hints for Doom (`hints.json` is empty): Missions has the level guide the extractor generates from the map (DOOM-13) beside the kill, item and secret ratios.
+- **Not shown:** Freedoom names no monster for its secret levels' Wolfenstein and Commander Keen guests: a Freedoom game leaves them out of Ref (the asset list says so) and labels their dots "Monster".
 - **Not shown:** Items' "This level" counts (Kills, Items, Secrets) open no list of what's left: tapping one shows nothing more. The map's pins show where the level's items and secrets are (design rule 12, `plugin/live.test.ts`).
 - **Not shown:** the Fist has no pickup, so no picture: its slot shows its name. With only Doom's IWAD (no Doom II, Final Doom or Freedoom 2), the Super Shotgun has none either; nor has the Pistol with id's IWADs, which carry no pistol pickup picture (only Freedoom's do). The build says which (DOOM-09).
 - **Not shown:** the pictures come from the IWADs only: a PWAD that redraws a pickup doesn't change its picture.
+- **Can be wrong:** Ref's health, speed, pain chance and drops are the stock engine's (`src/monsters.ts`): a PWAD's DEHACKED patch that changes a monster isn't read. The Inventory's item names are Doom's on Freedoom too; only the monsters, on Ref and the Map, take Freedoom's names.
+- **Can be wrong:** with several campaigns built at once (the Steam folder), a monster's levels line names each campaign's levels, and gives a count where they don't fit on one line; an add-on campaign (No Rest for the Living, the Master Levels, Legacy of Rust) carries Doom II's levels too, so they're named or counted again under it.
+- **Can be wrong:** when dsda-doom picks its IWAD by itself (no `-iwad`), the Map's monster dots take Doom's names, even for Freedoom; Ref, built from the WADs picked, still has Freedoom's, so those dots' cards show no facts (`monsterNamesFor`, `src/monsters.ts`).
 - **Can be wrong:** the guide's rows read as not done, not as untracked, wherever the live source doesn't stream their flags: on the title and in its attract demos (where the core also offers its own "How do I complete …" chips for them), and for every map but the current one (what the AI is told of earlier maps, and the progress the core keeps). The core reads a missing flag as not set (`completedByFlags`); each flag names its map, so a row is never ticked wrongly (DOOM-15).
 - **Can be wrong:** a key's map card shows its objective ("Linked to stage goal: Get the Blue Keycard (opens 2 doors)") in place of its own note, so a key lying inside a secret no longer says so on its card (the AI still gets it): the core's card shows one or the other (`requiresObjective`). A key placed on some skills only keeps its note and has no "On Map".
 - **Can be wrong:** the keys' order and what an exit needs come from the route graph, which takes every switch and walk-over line as already used; where no set of the map's keys reaches an exit on it, the row names none (DOOM-13, `routeLevel`, `src/tools/guide.ts`). A map whose start, keys or exit the graph can't connect lists its keys in the inventory's order.

@@ -12,6 +12,9 @@ import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { DOOM_CAMPAIGNS, campaignForWads, campaignMapId } from '../campaigns.js';
 import { packAtlas } from './atlas.js';
 import { buildIcons, ICON_ASSET, iconNotes } from './icons.js';
+import { bestiaryNotes, buildBestiary, type BestiaryCampaign } from './bestiary.js';
+import { BESTIARY_ASSET, monsterNamesFor, type MonsterNames } from '../monsters.js';
+import { parseThings } from './level.js';
 
 type Atlas = ReturnType<typeof packAtlas>;
 import { readLevel, unsupportedReason, type Level } from './level.js';
@@ -36,6 +39,8 @@ interface CampaignMap {
 interface Campaign {
     id: string;
     title: string | undefined;
+    /** the IWAD's file name: whose names its monsters go by (monsters.ts) */
+    iwadName: string;
     wads: Wad[];
     maps: CampaignMap[];
     skipped: string[];
@@ -99,7 +104,9 @@ function readCampaign(files: InputFile[]): Campaign {
         if (unsupported) skipped.push(`${id} ${map.name}: ${unsupported} is not supported yet`);
         else maps.push({ id: campaignMapId(id, map.name), map, title: titles.get(map.name) });
     }
-    return { id, title, wads, maps, skipped };
+    const iwadAt = wads.findIndex(w => w.kind === 'IWAD');
+    const iwadName = files[iwadAt >= 0 ? iwadAt : 0]?.name ?? id;
+    return { id, title, iwadName, wads, maps, skipped };
 }
 
 function imageFor(key: string, graphics: DoomGraphics): Rgba | null {
@@ -158,8 +165,36 @@ function buildMap(c: Campaign, m: CampaignMap): AssetOutput[] {
 const iwadsOf = (campaigns: readonly Campaign[]): Wad[] =>
     campaigns.flatMap(c => c.wads.filter(w => w.kind === 'IWAD'));
 
-/* One asset's outputs from these campaigns, or null when none of them has it. */
-function buildFrom(campaigns: readonly Campaign[], id: string): AssetOutput[] | null {
+/* Ref names its monsters one way, by the first campaign's IWAD: a pick of files is one campaign,
+ * and a folder's are all id's (DOOM_CAMPAIGNS), so they never disagree */
+const monsterNamesOf = (campaigns: readonly Campaign[]): MonsterNames =>
+    monsterNamesFor(campaigns[0]?.iwadName ?? null);
+
+const bestiaryCampaigns = (campaigns: readonly Campaign[]): BestiaryCampaign[] =>
+    campaigns.map(c => ({
+        title: c.title ?? c.id,
+        wads: c.wads,
+        maps: c.maps.map(m => ({ name: m.map.name, things: parseThings(m.map) })),
+    }));
+
+/*
+ * Ref's monsters span every campaign of a pick, so their asset names the pick: a fresh builder,
+ * which isn't told it, then builds them from the grouping the list showed (a mod picked with
+ * Doom II's IWAD, not Doom II alone from the folder grouping). Its notes file is the one name.
+ */
+const bestiaryAssetId = (pick: InputPick) => `${BESTIARY_ASSET}.${pick}`;
+
+/* One asset's outputs from these campaigns as this pick groups them, or null when none has it. */
+function buildFrom(
+    campaigns: readonly Campaign[],
+    id: string,
+    pick: InputPick,
+): AssetOutput[] | null {
+    if (id === bestiaryAssetId(pick)) {
+        return campaigns.length
+            ? buildBestiary(bestiaryCampaigns(campaigns), monsterNamesOf(campaigns))
+            : null;
+    }
     if (id === ICON_ASSET) {
         const iwads = iwadsOf(campaigns);
         return iwads.length ? buildIcons(iwads) : null;
@@ -215,6 +250,7 @@ export function doomAssetExtractor(): AssetExtractor {
             return {
                 assets: [
                     ...icons,
+                    { id: bestiaryAssetId(pick), label: "Ref's monsters" },
                     ...found.flatMap(c => [
                         { id: `${ATLAS_PREFIX}${c.id}`, label: `${c.title ?? c.id}: textures` },
                         ...c.maps.map(m => ({
@@ -224,12 +260,17 @@ export function doomAssetExtractor(): AssetExtractor {
                         })),
                     ]),
                 ],
-                notes: [...skipped, ...iconNotes(iwads), ...found.flatMap(c => c.skipped)],
+                notes: [
+                    ...skipped,
+                    ...iconNotes(iwads),
+                    ...found.flatMap(c => c.skipped),
+                    ...bestiaryNotes(bestiaryCampaigns(found), monsterNamesOf(found)),
+                ],
             };
         },
         buildAsset: (id, inputs): AssetOutput[] => {
             for (const pick of listedPick ? [listedPick] : BUILD_PICKS) {
-                const out = buildFrom(campaignsOf(inputs, pick), id);
+                const out = buildFrom(campaignsOf(inputs, pick), id, pick);
                 if (out) return out;
             }
             throw new Error(`no asset ${id}`);

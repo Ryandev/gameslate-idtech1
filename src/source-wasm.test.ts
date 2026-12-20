@@ -115,6 +115,17 @@ describe('Chocolate Doom (WebAssembly) source', () => {
         expect(doomPlugin.supportedBuildIds.has(CHOCOLATE_DOOM_WASM32_BUILD)).toBe(true);
     });
 
+    /* DOOM-17: the dots go by the names of the IWAD on the engine's command line */
+    it("names the monsters by Doom's names on id's IWAD, and Freedoom's on Freedoom's", () => {
+        const labels = (iwad: string) =>
+            doomPlugin
+                .createSession(fakeEngine().memory(['-iwad', iwad]))
+                ?.poll()
+                ?.enemies?.map(e => e.label);
+        expect(labels('doom.wad')).toEqual(['Imp']);
+        expect(labels('freedoom1.wad')).toEqual(['Serpentipede']);
+    });
+
     it('reads the player, the level, the monsters and the secrets from the 32-bit layout', () => {
         const { memory } = fakeEngine();
         const state = doomPlugin.createSession(memory(['-iwad', 'freedoom1.wad']))?.poll();
@@ -137,7 +148,7 @@ describe('Chocolate Doom (WebAssembly) source', () => {
             levelSeconds: 20,
         });
         expect(state?.enemies).toEqual([
-            { id: 'mobj_240000', label: 'Imp', x: 320, y: 0, z: -128, headingDeg: 0 },
+            { id: 'mobj_240000', label: 'Serpentipede', x: 320, y: 0, z: -128, headingDeg: 0 },
         ]);
         expect(itemAndDemoFlags(state?.flags)).toEqual({ item_64_96_2011: true, attract_demo: false });
         /* DOOM-15: the level guide's flags come through from the game's memory too */
@@ -155,7 +166,7 @@ describe('Chocolate Doom (WebAssembly) source', () => {
             locationId: 'freedoom1.e1m1',
             position: { x: -64, y: 0, z: 128, headingDeg: 180 },
             /* DOOM-12: the level's live monsters, read from the same thinkers as in play */
-            enemies: [expect.objectContaining({ label: 'Imp' })],
+            enemies: [expect.objectContaining({ label: 'Serpentipede' })],
             flags: { attract_demo: true },
         });
         /* the demo's own run, shown as it plays (DOOM-12) */

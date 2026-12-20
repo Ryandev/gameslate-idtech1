@@ -227,3 +227,40 @@ export function findSprite(wads: readonly Wad[], name: string): Rgba | null {
     drawPatch(painter(img, paletteOf(wads)), lump.data, { x: 0, y: 0 });
     return img;
 }
+
+/* a sprite lump's name: four letters, then a frame and its rotation, then maybe a second pair
+ * the engine draws mirrored (`SKELA1D1`, `SARGA2A8`) */
+const SPRITE_PREFIX_CHARS = 4;
+const SECOND_PAIR_AT = 6;
+const FRONT_ROTATIONS = ['1', '0'];
+
+/**
+ * A thing's first frame (A) seen from the front (rotation 1, or 0 for a sprite drawn the same
+ * from every side), from these WADs (later WADs win, as in the engine), or null when none has
+ * it. A frame found only as a lump's second, mirrored pair is drawn mirrored, as the engine does.
+ */
+export function findFrontFrame(wads: readonly Wad[], sprite: string): Rgba | null {
+    const names = [...lumpsBetween(wads, ['S_START', 'SS_START'], ['S_END', 'SS_END']).keys()];
+    const own = (name: string) =>
+        name.startsWith(sprite) && name.length >= SPRITE_PREFIX_CHARS + 2;
+    for (const rotation of FRONT_ROTATIONS) {
+        const pair = `A${rotation}`;
+        const first = names.find(n => own(n) && n.slice(SPRITE_PREFIX_CHARS, SECOND_PAIR_AT) === pair);
+        if (first) return findSprite(wads, first);
+        const second = names.find(n => own(n) && n.slice(SECOND_PAIR_AT) === pair);
+        const img = second ? findSprite(wads, second) : null;
+        if (img) return mirrored(img);
+    }
+    return null;
+}
+
+function mirrored(img: Rgba): Rgba {
+    const pixels = new Uint8Array(img.pixels.length);
+    for (let y = 0; y < img.height; y++) {
+        for (let x = 0; x < img.width; x++) {
+            const from = (y * img.width + x) * 4;
+            pixels.set(img.pixels.subarray(from, from + 4), (y * img.width + img.width - 1 - x) * 4);
+        }
+    }
+    return { width: img.width, height: img.height, pixels };
+}

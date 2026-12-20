@@ -2,6 +2,7 @@ import type { Catalogue, CatalogueChip, CatalogueCounter, CatalogueItem } from '
 import { ATTRACT_DEMO_FLAG, TITLE_LOCATION_ID } from './campaigns.js';
 import { EMPTY_CATALOGUE } from './empty-catalogue.js';
 import { KEY_COLOURS, keyLyingFlag } from './guide-flags.js';
+import { BESTIARY_NOTES_FILE } from './monsters.js';
 
 /*
  * Doom / Doom II via dsda-doom. Item ids match decode.ts (key cards in card_t order, weapons in
@@ -213,4 +214,17 @@ export const catalogue: Catalogue = {
         { id: 'ammo_small', label: 'Single ammo', shownByDefault: false, icon: 'ammo' },
         { id: 'bonuses', label: 'Health & armor bonuses', shownByDefault: false, icon: 'bonus' },
     ],
+    /*
+     * Ref's Monsters (DOOM-17): every kind the player's levels place, named as their game names
+     * it, built from their WADs (tools/bestiary.ts). Doom keeps no record of the monsters met, so
+     * no entry has a `seenWhen`: below the Everything spoiler level the list is a count.
+     */
+    actorNotes: {
+        file: BESTIARY_NOTES_FILE,
+        reference: {
+            id: 'monsters',
+            title: 'Monsters',
+            intro: "Every kind of monster your levels place, read from your own WADs. The game keeps no record of the ones you've met: the Everything spoiler level names them all.",
+        },
+    },
 };

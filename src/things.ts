@@ -1,5 +1,6 @@
 import type { Bytes, EnemyActor } from '@gameslate/sdk';
 import type { KeyColourName } from './guide-flags.js';
+import { findMonster, monsterName, type MonsterNames } from './monsters.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
 /*
@@ -84,44 +85,31 @@ export function readThings(mem: ThingMemory): RawThing[] {
 export const itemPresentFlag = (x: number, y: number, type: number): string =>
     `item_${x}_${y}_${type}`;
 
-const MONSTER_LABELS = new Map<number, string>([
-    [3004, 'Zombieman'],
-    [9, 'Shotgun Guy'],
-    [65, 'Heavy Weapon Dude'],
-    [3001, 'Imp'],
-    [3002, 'Demon'],
-    [58, 'Spectre'],
-    [3006, 'Lost Soul'],
-    [3005, 'Cacodemon'],
-    [69, 'Hell Knight'],
-    [3003, 'Baron of Hell'],
-    [68, 'Arachnotron'],
-    [71, 'Pain Elemental'],
-    [66, 'Revenant'],
-    [67, 'Mancubus'],
-    [64, 'Arch-vile'],
-    [7, 'Spider Mastermind'],
-    [16, 'Cyberdemon'],
-    [84, 'Wolfenstein SS'],
-    [72, 'Commander Keen'],
-]);
-
 const isAliveMonster = (t: RawThing) =>
     (t.flags & O.mf.countKill) !== 0n && (t.flags & O.mf.corpse) === 0n && t.health > 0;
 
 const isPlacedItem = (t: RawThing) => (t.flags & O.mf.special) !== 0n && t.spawn.type > 0;
 
-/** Monsters still alive, as live markers (world axes: x, height, y; Doom angles anticlockwise from east). */
-export function liveEnemies(things: readonly RawThing[]): EnemyActor[] {
-    return things.filter(isAliveMonster).map(t => ({
+/* a type no table names, or one this game names nothing (Freedoom's secret-level guests) */
+const UNNAMED_MONSTER = 'Monster';
+
+/**
+ * Monsters still alive, as live markers named as this game names them (monsters.ts), so a dot's
+ * card finds its Ref facts (world axes: x, height, y; Doom angles anticlockwise from east).
+ */
+export function liveEnemies(things: readonly RawThing[], names: MonsterNames): EnemyActor[] {
+    return things.filter(isAliveMonster).map(t => {
+        const monster = findMonster(t.doomednum);
+        return {
         id: `mobj_${t.addr.toString(16)}`,
-        label: MONSTER_LABELS.get(t.doomednum) ?? 'Monster',
+        label: (monster && monsterName(monster, names)) ?? UNNAMED_MONSTER,
         x: t.x / FIXED_ONE,
         y: t.z / FIXED_ONE,
         z: t.y / FIXED_ONE,
         /* the same convention as the player's heading (the map layer turns it to screen space) */
         headingDeg: (t.angle / ANGLE_FULL) * 360,
-    }));
+        };
+    });
 }
 
 /** The present-flags of placed items still lying in the level. */

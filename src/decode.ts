@@ -8,6 +8,7 @@ import {
     levelFinishedFlag,
     secretFoundFlag,
 } from './guide-flags.js';
+import type { MonsterNames } from './monsters.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
 /* What the memory source reads each tick, already split into plain fields (see source.ts). */
@@ -15,6 +16,8 @@ export interface DoomRawSnapshot {
     timestamp: number;
     /** The WAD set being played (campaigns.ts); null when the port found its IWAD by itself. */
     campaign: string | null;
+    /** whose names its monsters go by, from its IWAD's file name (monsters.ts) */
+    monsterNames: MonsterNames;
     gamestate: number;
     gamemode: number;
     menuActive: number;
@@ -227,7 +230,7 @@ function runFields(
              * "not in a demo" */
             [ATTRACT_DEMO_FLAG]: false,
         },
-        ...(raw.gamestate === O.gamestate.level ? { enemies: liveEnemies(raw.things) } : {}),
+        ...(raw.gamestate === O.gamestate.level ? { enemies: liveEnemies(raw.things, raw.monsterNames) } : {}),
     };
 }
 
@@ -277,7 +280,7 @@ function attractDemoState(raw: DoomRawSnapshot): GameState {
         position: positionOf(raw.mobj),
         objectives: {},
         ...run,
-        enemies: liveEnemies(raw.things),
+        enemies: liveEnemies(raw.things, raw.monsterNames),
         ...partnersOf(raw),
         flags: { ...run.flags, [ATTRACT_DEMO_FLAG]: true },
     };

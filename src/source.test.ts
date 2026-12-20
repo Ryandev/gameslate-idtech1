@@ -45,6 +45,21 @@ describe('dsda-doom source', () => {
         expect(doomPlugin.createSession(memory)?.poll()?.locationId).toBe('nerve.map01');
     });
 
+    /* DOOM-17: Freedoom's monsters go by Freedoom's names, a PWAD over it included */
+    it("names the monsters by the IWAD on its command line, not by the campaign's PWAD", () => {
+        const labels = (args: string[]) =>
+            doomPlugin
+                .createSession(fakeDoom().memory(args))
+                ?.poll()
+                ?.enemies?.map(e => e.label);
+        expect(labels(['dsda-doom', '-iwad', 'freedoom2.wad', '-file', 'mod.wad'])).toEqual([
+            'Serpentipede',
+        ]);
+        expect(labels(['dsda-doom', '-iwad', 'doom2.wad', '-file', 'freedoom2.wad'])).toEqual([
+            'Imp',
+        ]);
+    });
+
     it('streams live monsters, and marks a placed item collected once it leaves the level', () => {
         const mem = fakeDoom();
         const session = doomPlugin.createSession(mem.memory());

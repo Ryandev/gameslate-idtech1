@@ -1,7 +1,7 @@
-import type { InputFile } from '@gameslate/sdk';
+import { ActorNotesFileSchema, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { doomAssetExtractor } from './assets.js';
-import { buildWad, squareRoomLumps } from './synthetic-wad.js';
+import { buildWad, spriteLumps, squareRoomLumps } from './synthetic-wad.js';
 
 const inputOf = (name: string, bytes: Uint8Array): InputFile => ({
     name,
@@ -81,5 +81,65 @@ describe('DOOM-11: a fresh extractor builds from a folder of more than WADs', ()
         expect(() => doomAssetExtractor().buildAsset('plutonia.map01', folder())).toThrow(
             'no asset plutonia.map01',
         );
+    });
+});
+
+/* DOOM-17: Ref's monsters, named by whose IWAD is played */
+describe("DOOM-17: the extractor builds Ref's monsters", () => {
+    const PLAYPAL = { name: 'PLAYPAL', data: Buffer.alloc(768) };
+    const iwadNamed = (name: string) =>
+        inputOf(
+            name,
+            buildWad(
+                [PLAYPAL, ...squareRoomLumps([{ x: 32, y: 32, type: 3001 }]), ...spriteLumps(['TROOA1'])],
+                'IWAD',
+            ),
+        );
+    const namesIn = (out: ReturnType<ReturnType<typeof doomAssetExtractor>['buildAsset']>) =>
+        out.flatMap(o =>
+            o.kind === 'notes' ? Object.keys(ActorNotesFileSchema.parse(JSON.parse(o.json)).actors) : [],
+        );
+
+    it('lists them as an asset', () => {
+        const { assets } = doomAssetExtractor().listAssets([iwadNamed('doom2.wad')], 'files');
+        expect(assets).toContainEqual({ id: 'enemies.files', label: "Ref's monsters" });
+    });
+
+    it("names them by Freedoom's names from a Freedoom IWAD, and by Doom's from id's", () => {
+        expect(namesIn(doomAssetExtractor().buildAsset('enemies.files', [iwadNamed('freedoom2.wad')]))).toEqual([
+            'serpentipede',
+        ]);
+        expect(namesIn(doomAssetExtractor().buildAsset('enemies.files', [iwadNamed('doom2.wad')]))).toEqual([
+            'imp',
+        ]);
+    });
+    it('takes the names from the IWAD wherever it stands in the pick', () => {
+        const mod = inputOf('mod.wad', buildWad(squareRoomLumps([{ x: 32, y: 32, type: 3001 }])));
+        expect(
+            namesIn(doomAssetExtractor().buildAsset('enemies.files', [mod, iwadNamed('freedoom2.wad')])),
+        ).toEqual(['serpentipede']);
+    });
+
+    /* a fresh builder isn't told the pick: the monsters' asset names it, so a mod picked with
+     * Doom II's IWAD isn't built as the folder grouping's Doom II alone */
+    it("builds a fresh builder's monsters from the pick the list showed", () => {
+        const doom2 = inputOf(
+            'doom2.wad',
+            buildWad(
+                [
+                    PLAYPAL,
+                    ...squareRoomLumps([{ x: 32, y: 32, type: 3001 }]),
+                    ...spriteLumps(['TROOA1', 'CYBRA1']),
+                ],
+                'IWAD',
+            ),
+        );
+        const mod = inputOf('mod.wad', buildWad(squareRoomLumps([{ x: 32, y: 32, type: 16 }])));
+        expect(namesIn(doomAssetExtractor().buildAsset('enemies.files', [doom2, mod]))).toEqual([
+            'cyberdemon',
+        ]);
+        expect(namesIn(doomAssetExtractor().buildAsset('enemies.folder', [doom2, mod]))).toEqual([
+            'imp',
+        ]);
     });
 });
