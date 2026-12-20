@@ -28,7 +28,7 @@ map:
   pins:
     exits: true
     collectiblesOrItems: true
-    objectives: false
+    objectives: true
     pointsOfInterest: true
     autoHideCollected: true
     customNotes: true
@@ -41,7 +41,7 @@ panels:
     counters: true
     icons: rom
   missions:
-    main: false
+    main: true
     side: false
     collectibles: false
   reference: []
@@ -64,28 +64,33 @@ panels:
 
 - **Geometry & Camera**: WAD sector floorplans and textured 3D sector meshes (`3d_mesh`) with pan/zoom, two-finger 2D rotation, and two-finger 3D tilt (`northIsPositiveZ: true`).
 - **Live Entities**: Doomguy's live `(x, y, z)` and heading, plus live awake/alive monsters as `enemies` markers.
-- **Attract demos**: while the title screen's attract demo plays a level, the Map shows that level and follows the demo's marine, and the status strip reads "Watching the game's demo". The plugin sends nothing else the demo reads (the `attract_demo` flag, `attractDemoState` in `src/decode.ts`, DOOM-12); what the core does with the demo's level is under Limitations.
-- **Pins & Wayfinding**: Categorized pins (Secrets, Locked Doors, Switches, Keys, Weapons, Power-ups, Health, Armor, Ammo), automatic hiding of picked-up items and discovered secret sectors (`secrets` bitset), custom map notes, and full `NavGraph` wayfinding routes.
+- **Attract demos**: while the title screen's attract demo plays a level, the Map shows that level and follows the demo's marine, and the status strip reads "Watching the game's demo". The plugin sends nothing else the demo reads (the `attract_demo` flag, `attractDemoState` in `src/decode.ts`, DOOM-12); the core keeps nothing from it as the player's progress (a title-phase state, sdk 0.16.1).
+- **Pins & Wayfinding**: Categorized pins (Secrets, Locked Doors, Switches, Keys, Weapons, Power-ups, Health, Armor, Ammo), automatic hiding of picked-up items and discovered secret sectors (`secrets` bitset), custom map notes, and full `NavGraph` wayfinding routes. A key's pin links the doors of its colour ("Opens") and each door links back ("Opened with"); a door is tinted and routed as locked only while nothing unlocked also opens it, and a door that only a locked switch opens needs that key on the route (`src/tools/door-locks.ts`, DOOM-13, DOOM-14).
 
 ## Vitals, Inventory, Missions & Reference
 
+- **Missions (the level guide)**: each level's objectives card, built from the player's own WAD (`src/tools/guide.ts`, DOOM-13): the keys in the order the map's route graph lets the player take them, those the exit needs first, each with how many doors it opens ("Get the Blue Keycard (opens 2 doors)"); the exit and any secret exit with the keys each needs ("Reach the exit (needs the blue and yellow keys)"); and one row per secret, placed by its pin ("Find secret 2 of 4, about 8 m south-west of the Stimpack"). The key and exit rows' "On Map" shows their pins. Rows tick from flags naming the map (`src/guide-flags.ts`, DOOM-15): a key while held (and on the tally screen, where the game has taken it), a secret once found, the exit on the tally screen. A key placed on some skills only is a row on those skills only.
+
 - **Vitals & Status Strip**: Automap status strip (`Kills 3/24 · Items 1/5 · Secrets 0/2` + level clock; `K`, `I`, `S` on a narrow strip, and a ratio not read left out), health %, armor %, and active skill level (`I'm Too Young to Die` … `Nightmare!`).
 - **Inventory**: 3×3 Weapons grid (with active weapon `equipped`), 3×2 Keycards & Skull Keys grid, Ammo counters (`bullets`, `shells`, `rockets`, `cells` vs max), Backpack, and level ratios. Every weapon, key, the Backpack and each Ammo card shows its pickup's own picture, built from the player's IWAD (`src/icons.ts`, `src/tools/icons.ts`) on light stone slots so it reads (DOOM-08, DOOM-10).
-- **AI**: Live level/health/armour/secret facts (each only when read), dynamic key-door & remaining-secrets chips, and wayfind routing.
+- **AI**: Live level/health/armour/secret facts (each only when read), wayfind routing, and the guide's chips (DOOM-14): "Where is the blue key?" while a key of that colour lies in the level and none is held, "Which door needs the Blue Keycard?" while it's held, "How do I reach the exit?", and the remaining-secrets hint. The AI answers from the pins' links and the objectives; without it, the Map's cards and Missions' "On Map" give the same facts.
 
 ## Limitations
 
 - **Not tracked:** an item picked up before GameSlate attached to the level shows as not tracked, not collected: the live source marks an item pin collected only once it has seen that item in the level and then seen it gone (`itemFlags`, `src/things.ts`).
 - **Not tracked:** on the title screen and while its attract demos play (or a demo started with `-playdemo`), the inventory, the held weapon, the vitals, ammo and level ratios, the difficulty, the item and secret flags and the monsters read "Not tracked": the player struct and the level there are the demo's, not the player's (`runFields`, `src/decode.ts`). Between the demos' reels the location is `title`, with no map and no position (`TITLE_LOCATION_ID`, `src/campaigns.ts`).
 - **Not tracked:** door and switch pins never show as opened or pressed: they carry no `collectedBy` (`src/tools/mechanisms.ts`).
+- **Not tracked:** which exit the player took: the exit row ticks on the tally screen after either exit, since the live source reads no field that tells them apart (`levelFinishedFlag`, `src/guide-flags.ts`).
 - **Not shown:** items dropped during play (a zombie's clip, a shotgun guy's shotgun) have no pins: pins come from the map's placed THINGS only.
 - **Not shown:** multiplayer-only items, and items placed on no single-player skill, have no pins (`skillGate`, `src/tools/pins.ts`).
 - **Not shown:** the map doesn't name the room or sector the player is in, and shows no other players in co-op or deathmatch (front matter: `roomOrFloor: false`, `rivalsOrPlayers: none`).
-- **Not shown:** there are no missions, reference pages or timelines, and the AI has no curated hints for Doom (`hints.json` is empty); the level's kill, item and secret ratios stand in for progress.
+- **Not shown:** there are no reference pages, timelines or written walkthrough, and the AI has no curated hints for Doom (`hints.json` is empty): Missions has the level guide the extractor generates from the map (DOOM-13) beside the kill, item and secret ratios.
 - **Not shown:** Items' "This level" counts (Kills, Items, Secrets) open no list of what's left: tapping one shows nothing more. The map's pins show where the level's items and secrets are (design rule 12, `plugin/live.test.ts`).
 - **Not shown:** the Fist has no pickup, so no picture: its slot shows its name. With only Doom's IWAD (no Doom II, Final Doom or Freedoom 2), the Super Shotgun has none either; nor has the Pistol with id's IWADs, which carry no pistol pickup picture (only Freedoom's do). The build says which (DOOM-09).
 - **Not shown:** the pictures come from the IWADs only: a PWAD that redraws a pickup doesn't change its picture.
-- **Can be wrong:** the core takes an attract demo's level as a place the player has been, from the location alone, and the plugin can't stop it: the daemon logs "entered" for the demo's level, so every device, including one that connects later, marks it visited (with spoilers held back, its name and pins then show as a played level's would); the AI is told the player recently entered it until another game starts; and if the game closes during a demo, "Last played" names the demo's level.
+- **Can be wrong:** the guide's rows read as not done, not as untracked, wherever the live source doesn't stream their flags: on the title and in its attract demos (where the core also offers its own "How do I complete …" chips for them), and for every map but the current one (what the AI is told of earlier maps, and the progress the core keeps). The core reads a missing flag as not set (`completedByFlags`); each flag names its map, so a row is never ticked wrongly (DOOM-15).
+- **Can be wrong:** a key's map card shows its objective ("Linked to stage goal: Get the Blue Keycard (opens 2 doors)") in place of its own note, so a key lying inside a secret no longer says so on its card (the AI still gets it): the core's card shows one or the other (`requiresObjective`). A key placed on some skills only keeps its note and has no "On Map".
+- **Can be wrong:** the keys' order and what an exit needs come from the route graph, which takes every switch and walk-over line as already used; where no set of the map's keys reaches an exit on it, the row names none (DOOM-13, `routeLevel`, `src/tools/guide.ts`). A map whose start, keys or exit the graph can't connect lists its keys in the inventory's order.
 - **Can be wrong:** when dsda-doom picks its IWAD by itself (no `-iwad` on the command line) and that IWAD is TNT or Plutonia, the map shows Doom II's level of the same number: without the file name the game mode only tells Doom II-style from Doom-style (`campaignOrDefault`, `src/decode.ts`).
 - **Can be wrong:** Chocolate Doom in WebAssembly (`d7571049…`, the GameSlate demo page's engine build: cloudflare/doom-wasm at 65e0d3ae with the core's patch) is read at the 32-bit offsets of `src/offsets-wasm32.ts`, which `tools/probe-offsets-wasm32.c` printed from the engine's headers; only that build, and the page supplies each global's address. A secret already found before attaching reads as not found (vanilla clears the sector's special).
 - **Not supported:** GZDoom, Crispy Doom and Windows builds of `dsda-doom` are not yet probed; only `dsda-doom` 0.30.1 on Linux x64 is read.

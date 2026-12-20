@@ -1,6 +1,7 @@
 import { createEvaluationContext, evaluate, getActiveChips, readCounter } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import type { DoomRawSnapshot } from './decode.js';
+import type { RawThing } from './things.js';
 import { decodeDoomSnapshot, foundSecretsBitset, mapIdFor } from './decode.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 import pack from './pack.js';
@@ -103,7 +104,7 @@ describe('the title screen', () => {
         expect(pack.ui?.statusStrip?.(decodeDoomSnapshot(raw(over)))).toBeNull(),
     );
 
-    it.each([...TITLE_ROWS, DEMO])('DOOM-03: offers no "Where is the exit?" chip in %o', over => {
+    it.each([...TITLE_ROWS, DEMO])('DOOM-03: offers no "How do I reach the exit?" chip in %o', over => {
         const chipIds = (r: DoomRawSnapshot) => {
             const state = decodeDoomSnapshot(r);
             const ctx = createEvaluationContext(pack.catalogue, state);
@@ -301,6 +302,118 @@ describe('doom pack', () => {
         const state = decodeDoomSnapshot(raw());
         expect(pack.catalogue.counters.filter(c => state.counters?.[c.id] === undefined)).toEqual(
             [],
+        );
+    });
+});
+
+/* a placed thing still lying in the level (MF_SPECIAL, spawned by the map) */
+function placed(type: number, x = 64): RawThing {
+    return {
+        addr: BigInt(0x1000 + x),
+        x: x * FIXED,
+        y: 0,
+        z: 0,
+        angle: 0,
+        doomednum: type,
+        flags: O.mf.special,
+        health: 1000,
+        spawn: { x, y: 0, type },
+    };
+}
+
+describe("the level guide's flags", () => {
+    const flagsOf = (over: Partial<DoomRawSnapshot> = {}) => decodeDoomSnapshot(raw(over)).flags;
+    const { wasSecret, secret } = O.secf;
+
+    it('DOOM-15: each key held or not, named by the map', () => {
+        /* cards: blue keycard and red skull held (raw()'s defaults) */
+        expect(flagsOf()).toMatchObject({
+            'doom.e1m3.key_done.blue_keycard': true,
+            'doom.e1m3.key_done.yellow_keycard': false,
+            'doom.e1m3.key_done.red_keycard': false,
+            'doom.e1m3.key_done.blue_skull': false,
+            'doom.e1m3.key_done.yellow_skull': false,
+            'doom.e1m3.key_done.red_skull': true,
+        });
+        expect(flagsOf({ map: 4 })).toHaveProperty('doom.e1m4.key_done.blue_keycard', true);
+        expect(flagsOf({ map: 4 })).not.toHaveProperty('doom.e1m3.key_done.blue_keycard');
+    });
+
+    it('DOOM-15: every key row stays done on the tally screen, where the game has taken the keys', () => {
+        const tally = flagsOf({ gamestate: O.gamestate.intermission, cards: [0, 0, 0, 0, 0, 0] });
+        expect(tally).toMatchObject({
+            'doom.e1m3.key_done.blue_keycard': true,
+            'doom.e1m3.key_done.red_skull': true,
+        });
+        const playing = flagsOf({ cards: [0, 0, 0, 0, 0, 0] });
+        expect(playing).toHaveProperty('doom.e1m3.key_done.blue_keycard', false);
+    });
+
+    it('DOOM-15: each secret sector found or not, and no flag for a sector that is no secret', () => {
+        const flags = flagsOf({ sectorFlags: [0, wasSecret, wasSecret | secret, 0] });
+        expect(flags).toHaveProperty('doom.e1m3.secret_found.1', true);
+        expect(flags).toHaveProperty('doom.e1m3.secret_found.2', false);
+        expect(flags).not.toHaveProperty('doom.e1m3.secret_found.0');
+        expect(flags).not.toHaveProperty('doom.e1m3.secret_found.3');
+    });
+
+    it.each([
+        [O.gamestate.level, false],
+        [O.gamestate.intermission, true],
+        [O.gamestate.finale, true],
+    ])('DOOM-15: gamestate %i: the map finished is %s', (gamestate, finished) => {
+        expect(flagsOf({ gamestate })).toHaveProperty('doom.e1m3.finished', finished);
+    });
+
+    it("DOOM-14: which colours of key still lie in the level, a skull key's too", () => {
+        expect(flagsOf({ things: [placed(40), placed(6, 96)] })).toMatchObject({
+            blue_key_lying: true,
+            yellow_key_lying: true,
+            red_key_lying: false,
+        });
+        /* a key the player dropped in co-op isn't the map's: not placed, not lying */
+        const dropped = { ...placed(13), spawn: { x: 0, y: 0, type: 0 } };
+        expect(flagsOf({ things: [dropped] })).toHaveProperty('red_key_lying', false);
+        /* nor one the engine no longer counts as a pickup (MF_SPECIAL cleared) */
+        expect(flagsOf({ things: [{ ...placed(13), flags: 0n }] })).toHaveProperty(
+            'red_key_lying',
+            false,
+        );
+    });
+
+    it.each([...TITLE_ROWS, DEMO])('DOOM-15: streams none of them in %o', over => {
+        const keys = Object.keys(
+            flagsOf({ ...over, sectorFlags: [wasSecret], things: [placed(5)] }),
+        );
+        expect(keys.filter(k => k !== 'attract_demo')).toEqual([]);
+    });
+});
+
+describe("the level guide's chips", () => {
+    const chipIds = (over: Partial<DoomRawSnapshot>) => {
+        const state = decodeDoomSnapshot(raw(over));
+        const ctx = createEvaluationContext(pack.catalogue, state);
+        return getActiveChips(pack.catalogue, state, { location: 'E1M3' }, ctx).map(c => c.id);
+    };
+    const NO_KEYS = [0, 0, 0, 0, 0, 0];
+
+    it('DOOM-14: asks where a key is while one lies in the level and the player has none of its colour', () => {
+        expect(chipIds({ cards: NO_KEYS, things: [placed(5)] })).toContain('find_blue_key');
+        const labelOf = (id: string) => pack.catalogue.chips.find(c => c.id === id)?.label;
+        expect(labelOf('find_blue_key')).toBe('Where is the blue key?');
+        expect(labelOf('use_blue_keycard')).toBe('Which door needs the Blue Keycard?');
+        expect(labelOf('find_exit')).toBe('How do I reach the exit?');
+        /* the blue skull key held: the blue doors already open */
+        expect(chipIds({ cards: [0, 0, 0, 1, 0, 0], things: [placed(5)] })).not.toContain(
+            'find_blue_key',
+        );
+        /* none lying: taken, or the map has none */
+        expect(chipIds({ cards: NO_KEYS, things: [] })).not.toContain('find_blue_key');
+    });
+
+    it.each([...TITLE_ROWS, DEMO])('DOOM-14: asks where no key is in %o', over => {
+        expect(chipIds({ ...over, cards: NO_KEYS, things: [placed(5)] })).not.toContain(
+            'find_blue_key',
         );
     });
 });

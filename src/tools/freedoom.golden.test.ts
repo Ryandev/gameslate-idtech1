@@ -14,7 +14,44 @@ import { doomAssetExtractor } from './assets.js';
 
 const WAD = process.env.FREEDOOM2_WAD;
 const GOLDEN = path.join(__dirname, 'golden/freedoom2.json');
+/* the level guide, readable (DOOM-13): Freedoom is BSD, and these are its maps' own facts */
+const GUIDE_GOLDEN = path.join(__dirname, 'golden/freedoom-guide.json');
+/* the levels the guide's golden reads: the demo page's first level, and Doom II-style's first */
+const GUIDE_LEVELS = [
+    { wad: 'freedoom1.wad', map: 'freedoom1.e1m1' },
+    { wad: 'freedoom2.wad', map: 'freedoom2.map01' },
+] as const;
 const sha = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
+
+function inputFor(file: string): InputFile {
+    const bytes = fs.readFileSync(file);
+    return {
+        name: path.basename(file),
+        size: bytes.length,
+        read: (o, l) => bytes.subarray(o, o + l),
+    };
+}
+
+/* a level's guide as the app gets it: its objectives, and the pins they point at with their links */
+function guideOf(file: string, mapId: string) {
+    const input = inputFor(file);
+    const location = doomAssetExtractor()
+        .buildAsset(mapId, [input])
+        .find(o => o.kind === 'location');
+    if (location?.kind !== 'location') throw new Error(`${mapId}: no location`);
+    const pins = (location.location.map?.layers ?? []).flatMap(l => l.landmarks);
+    return {
+        objectives: location.location.objectives ?? [],
+        pins: pins
+            .filter(p => p.requiresObjective || p.links?.some(l => l.label === 'Opened with'))
+            .map(p => ({
+                id: p.id,
+                label: p.label,
+                requiresObjective: p.requiresObjective,
+                links: p.links,
+            })),
+    };
+}
 
 function hashOf(o: AssetOutput): string {
     switch (o.kind) {
@@ -56,5 +93,16 @@ describe.skipIf(!WAD)('Freedoom 2 extraction', () => {
             fs.writeFileSync(GOLDEN, `${JSON.stringify(actual, null, 2)}\n`);
         }
         expect(actual).toEqual(JSON.parse(fs.readFileSync(GOLDEN, 'utf8')));
+    }, 300_000);
+
+    it("gives each level's guide exactly as before", () => {
+        const dir = path.dirname(WAD ?? '');
+        const actual = Object.fromEntries(
+            GUIDE_LEVELS.map(l => [l.map, guideOf(path.join(dir, l.wad), l.map)]),
+        );
+        if (process.env.UPDATE_GOLDEN) {
+            fs.writeFileSync(GUIDE_GOLDEN, `${JSON.stringify(actual, null, 2)}\n`);
+        }
+        expect(actual).toEqual(JSON.parse(fs.readFileSync(GUIDE_GOLDEN, 'utf8')));
     }, 300_000);
 });

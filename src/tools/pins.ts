@@ -23,6 +23,9 @@ const SKILL_DIFFICULTIES: [number, string[]][] = [
     [SKILL_HARD, ['uv', 'nm']],
 ];
 
+/** Every single-player skill, easiest first. */
+export const ALL_SKILLS: readonly string[] = SKILL_DIFFICULTIES.flatMap(([, d]) => d);
+
 type SkillGate = { kind: 'always' } | { kind: 'never' } | { kind: 'gated'; hiddenWhen: Condition };
 
 function anyDifficulty(difficulties: string[]): Condition {
@@ -31,10 +34,16 @@ function anyDifficulty(difficulties: string[]): Condition {
     return conditions.length === 1 && only ? only : { any: conditions };
 }
 
+/** The single-player skills (state.difficulty values) that spawn a thing. */
+export function spawnSkills(flags: number): string[] {
+    if (flags & MULTIPLAYER_ONLY) return [];
+    return SKILL_DIFFICULTIES.filter(([bit]) => flags & bit).flatMap(([, d]) => d);
+}
+
 /** Which single-player skills spawn a thing, as a condition that hides its pin on the others. */
 export function skillGate(flags: number): SkillGate {
     if (flags & MULTIPLAYER_ONLY) return { kind: 'never' };
-    const shown = SKILL_DIFFICULTIES.filter(([bit]) => flags & bit).flatMap(([, d]) => d);
+    const shown = spawnSkills(flags);
     const hidden = SKILL_DIFFICULTIES.filter(([bit]) => !(flags & bit)).flatMap(([, d]) => d);
     if (shown.length === 0) return { kind: 'never' };
     if (hidden.length === 0) return { kind: 'always' };

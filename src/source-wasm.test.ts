@@ -4,6 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { CHOCOLATE_DOOM_WASM32 as O, CHOCOLATE_DOOM_WASM32_BUILD } from './offsets-wasm32.js';
 import { doomPlugin } from './source.js';
 
+/* the item and demo flags these tests are about; the level guide's flags have decode.test.ts */
+const itemAndDemoFlags = (flags: Record<string, boolean> | undefined) =>
+    Object.fromEntries(
+        Object.entries(flags ?? {}).filter(([k]) => k.startsWith('item_') || k === 'attract_demo'),
+    );
+
+
 /* A fake engine memory, laid out per offsets-wasm32.ts: one flat 32-bit address space. */
 const PLAYERS = 0x200000;
 const MOBJ = 0x210000;
@@ -129,7 +136,10 @@ describe('Chocolate Doom (WebAssembly) source', () => {
         expect(state?.enemies).toEqual([
             { id: 'mobj_240000', label: 'Imp', x: 320, y: 0, z: -128, headingDeg: 0 },
         ]);
-        expect(state?.flags).toEqual({ item_64_96_2011: true, attract_demo: false });
+        expect(itemAndDemoFlags(state?.flags)).toEqual({ item_64_96_2011: true, attract_demo: false });
+        /* DOOM-15: the level guide's flags come through from the game's memory too */
+        expect(state?.flags).toHaveProperty('freedoom1.e1m1.key_done.red_keycard', true);
+        expect(state?.flags).toHaveProperty('freedoom1.e1m1.key_done.blue_keycard', false);
     });
 
     /* DOOM-12: the demo page's engine plays its attract demos through this source */
@@ -157,7 +167,7 @@ describe('Chocolate Doom (WebAssembly) source', () => {
         /* the demo ends and the player starts the same map: the Stimpack is gone from the start */
         ram.writeInt32LE(0, demoplayback);
         ram.writeUInt32LE(HEAD, IMP + O.thinker.next);
-        expect(session?.poll()?.flags).toEqual({ attract_demo: false });
+        expect(itemAndDemoFlags(session?.poll()?.flags)).toEqual({ attract_demo: false });
     });
 
     it('marks a secret found once the engine clears its special', () => {

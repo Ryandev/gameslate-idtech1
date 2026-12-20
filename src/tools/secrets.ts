@@ -164,7 +164,7 @@ function heightSentence(c: SecretCtx): string | undefined {
 }
 
 /* where, when the map has no notable pin outside the secret to place it by */
-const NO_ANCHOR = 'No notable pin outside it to place it by; its marker shows where.';
+export const NO_ANCHOR = 'No notable pin outside it to place it by; its marker shows where.';
 
 /** The sentences for one secret: which one, where, its height, how it opens. */
 export function describeSecret(

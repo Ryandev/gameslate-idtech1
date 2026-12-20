@@ -8,7 +8,11 @@ import { findMaps, readWad } from './wad.js';
 const shotgun = { id: 'thing_1', label: 'Shotgun', world: [64, 0, 64] as [number, number, number] };
 
 function pins(...args: Parameters<typeof twoRoomsLumps>) {
-    const [map] = findMaps(readWad(buildWad(twoRoomsLumps(...args)), 'test'));
+    return mechanismPinsOf(twoRoomsLumps(...args));
+}
+
+function mechanismPinsOf(lumps: ReturnType<typeof twoRoomsLumps>) {
+    const [map] = findMaps(readWad(buildWad(lumps), 'test'));
     if (!map) throw new Error('no map');
     const level = readLevel(map);
     return mechanismPins(level, sectorEdges(level), [shotgun]);
@@ -41,5 +45,25 @@ describe('mechanismPins', () => {
             pins({ floor: 0, ceiling: 0, tag: 3 }, { special: 46, tag: 3 }).map(p => p.label),
         ).toContain('Shootable Switch');
         expect(pins({ floor: 0 })).toEqual([]);
+    });
+
+    it('DOOM-13: tints a door by its key only while nothing unlocked also opens it', () => {
+        /* the east room (tag 7) opened by the west wall's blue-locked switch (133) */
+        const door = (line: { special?: number; tag?: number }, wall: number) =>
+            mechanismPinsOf(
+                twoRoomsLumps({ floor: 0, ceiling: 0, tag: 7 }, line, {
+                    westWall: { special: wall, tag: 7 },
+                }),
+            ).find(p => p.category === 'doors');
+        expect(door({}, 133)).toMatchObject({ label: 'Blue Key Door', tint: 'blue' });
+        /* a plain door face (1) opens it too: no key needed */
+        expect(door({ special: 1 }, 133)?.label).toBe('Door');
+        expect(door({ special: 1 }, 133)).not.toHaveProperty('tint');
+        /* a yellow face and a blue switch: either key, so no one colour */
+        expect(door({ special: 27 }, 133)).not.toHaveProperty('tint');
+        /* Boom's any-key door (DR, key field 0) has no colour either */
+        expect(door({ special: 0x3806 }, 0)).not.toHaveProperty('tint');
+        /* a teleporter aimed at the door sector moves nothing: still the blue switch's alone */
+        expect(door({ special: 97, tag: 7 }, 133)).toMatchObject({ tint: 'blue' });
     });
 });

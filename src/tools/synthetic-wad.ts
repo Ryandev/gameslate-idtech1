@@ -111,11 +111,14 @@ export function squareRoomLumps(
 
 /*
  * Two rooms side by side, 0–128 and 128–256 along x, joined by one two-sided line at x=128.
- * The east room's floor height and the line's special/flags vary per test.
+ * The east room's floor height and the line's special/flags vary per test; `extra` adds things
+ * (after the player start, so the first is thing 1) and a special on the west room's west wall
+ * (a switch). No nodes: every point is in the west room.
  */
 export function twoRoomsLumps(
     east: { floor: number; ceiling?: number; tag?: number },
     line: { flags?: number; special?: number; tag?: number } = {},
+    extra: { things?: RoomThing[]; westWall?: { special: number; tag: number } } = {},
 ): LumpSpec[] {
     const v = [
         [0, 0],
@@ -127,7 +130,7 @@ export function twoRoomsLumps(
     ];
     /* v1, v2, flags, special, tag, right side, left side */
     const linedefs = [
-        [0, 1, 1, 0, 0, 0, 0xffff],
+        [0, 1, 1, extra.westWall?.special ?? 0, extra.westWall?.tag ?? 0, 0, 0xffff],
         [1, 2, 1, 0, 0, 1, 0xffff],
         [3, 0, 1, 0, 0, 2, 0xffff],
         [2, 3, line.flags ?? 4, line.special ?? 0, line.tag ?? 0, 3, 4],
@@ -137,7 +140,13 @@ export function twoRoomsLumps(
     ];
     const lumps: LumpSpec[] = [
         { name: 'MAP01' },
-        { name: 'THINGS', data: int16s([[64, 64, 0, 1, 7]]) },
+        {
+            name: 'THINGS',
+            data: int16s([
+                [64, 64, 0, 1, 7],
+                ...(extra.things ?? []).map(t => [t.x, t.y, 0, t.type, t.flags ?? 7]),
+            ]),
+        },
         { name: 'LINEDEFS', data: int16s(linedefs, true) },
         { name: 'SIDEDEFS', data: sidedefs([0, 0, 0, 0, 1, 1, 1, 1]) },
         { name: 'VERTEXES', data: int16s(v) },

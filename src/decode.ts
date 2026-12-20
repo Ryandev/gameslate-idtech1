@@ -1,6 +1,13 @@
 import type { GamePhase, GameState } from '@gameslate/sdk';
 import { ATTRACT_DEMO_FLAG, campaignMapId, TITLE_LOCATION_ID } from './campaigns.js';
-import { itemFlags, liveEnemies, presentItems, type RawThing } from './things.js';
+import { itemFlags, liveEnemies, lyingKeyColours, presentItems, type RawThing } from './things.js';
+import {
+    KEY_COLOURS,
+    keyDoneFlag,
+    keyLyingFlag,
+    levelFinishedFlag,
+    secretFoundFlag,
+} from './guide-flags.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
 /* What the memory source reads each tick, already split into plain fields (see source.ts). */
@@ -124,6 +131,44 @@ export function foundSecretsBitset(sectorFlags: readonly number[]): number[] {
     return bytes;
 }
 
+/* The map's secret sectors: found or not, each once dsda-doom marked it a secret. */
+function secretFlags(mapId: string, sectorFlags: readonly number[]): Record<string, boolean> {
+    const secretBits = O.secf.wasSecret | O.secf.secret;
+    const found = foundSecretsBitset(sectorFlags);
+    return Object.fromEntries(
+        sectorFlags.flatMap((flags, i) =>
+            flags & secretBits
+                ? [[secretFoundFlag(mapId, i), ((found[i >> 3] ?? 0) & (1 << (i & 7))) !== 0]]
+                : [],
+        ),
+    );
+}
+
+/*
+ * What the level guide's objectives tick from (guide-flags.ts): each key held, each secret found
+ * and the tally screen, named by this map; and which colours of key still lie in the level, for
+ * the "Where is the blue key?" chips. All from fields already read for the rest of the state.
+ */
+function guideFlags(raw: DoomRawSnapshot): Record<string, boolean> {
+    const mapId = mapIdFor(raw);
+    const lying = lyingKeyColours(raw.things);
+    const finished =
+        raw.gamestate === O.gamestate.intermission || raw.gamestate === O.gamestate.finale;
+    return {
+        /* the game takes the keys as the level ends (G_PlayerFinishLevel): on the tally screen a
+         * key row stays ticked rather than reading as lost */
+        ...Object.fromEntries(
+            DOOM_KEY_IDS.map((id, i) => [
+                keyDoneFlag(mapId, id),
+                finished || (raw.cards[i] ?? 0) !== 0,
+            ]),
+        ),
+        ...secretFlags(mapId, raw.sectorFlags),
+        [levelFinishedFlag(mapId)]: finished,
+        ...Object.fromEntries(KEY_COLOURS.map(c => [keyLyingFlag(c), lying.has(c)])),
+    };
+}
+
 function ownedIds(flags: readonly number[], ids: readonly string[]): string[] {
     return ids.filter((_, i) => (flags[i] ?? 0) !== 0);
 }
@@ -173,6 +218,7 @@ function runFields(
         ...heldItems(raw),
         flags: {
             ...itemFlags(new Set(raw.itemsSeen), presentItems(raw.things)),
+            ...guideFlags(raw),
             /* read, not assumed: demoplayback is 0 here, so a chip can ask "not in a demo" */
             [ATTRACT_DEMO_FLAG]: false,
         },

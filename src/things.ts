@@ -1,4 +1,5 @@
 import type { Bytes, EnemyActor } from '@gameslate/sdk';
+import type { KeyColourName } from './guide-flags.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
 /*
@@ -128,6 +129,27 @@ export function presentItems(things: readonly RawThing[]): string[] {
     return things
         .filter(isPlacedItem)
         .map(t => itemPresentFlag(t.spawn.x, t.spawn.y, t.spawn.type));
+}
+
+/* The keys' THINGS types (doomwiki.org/wiki/Thing_types): a keycard and a skull key per colour,
+ * by their inventory id (decode.ts's DOOM_KEY_IDS) */
+export const KEY_THINGS: ReadonlyMap<number, { id: string; colour: KeyColourName }> = new Map([
+    [5, { id: 'blue_keycard', colour: 'blue' }],
+    [6, { id: 'yellow_keycard', colour: 'yellow' }],
+    [13, { id: 'red_keycard', colour: 'red' }],
+    [40, { id: 'blue_skull', colour: 'blue' }],
+    [39, { id: 'yellow_skull', colour: 'yellow' }],
+    [38, { id: 'red_skull', colour: 'red' }],
+]);
+
+/** The colours of the keys the map placed that still lie in the level. */
+export function lyingKeyColours(things: readonly RawThing[]): Set<KeyColourName> {
+    return new Set(
+        things.filter(isPlacedItem).flatMap(t => {
+            const key = KEY_THINGS.get(t.spawn.type);
+            return key ? [key.colour] : [];
+        }),
+    );
 }
 
 /**

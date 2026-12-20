@@ -3,6 +3,13 @@ import { DSDA_0_30_1 as O } from './offsets.js';
 import { doomPlugin } from './source.js';
 import { HEAD, IMP, fakeDoom } from './fake-dsda.js';
 
+/* the item and demo flags these tests are about; the level guide's flags have decode.test.ts */
+const itemAndDemoFlags = (flags: Record<string, boolean> | undefined) =>
+    Object.fromEntries(
+        Object.entries(flags ?? {}).filter(([k]) => k.startsWith('item_') || k === 'attract_demo'),
+    );
+
+
 describe('dsda-doom source', () => {
     it('reads the player, level stats and found secrets', () => {
         const session = doomPlugin.createSession(fakeDoom().memory());
@@ -45,10 +52,13 @@ describe('dsda-doom source', () => {
         expect(first?.enemies).toEqual([
             { id: 'mobj_a00000', label: 'Imp', x: 320, y: 0, z: -128, headingDeg: 0 },
         ]);
-        expect(first?.flags).toEqual({ item_64_96_2011: true, attract_demo: false });
+        expect(itemAndDemoFlags(first?.flags)).toEqual({ item_64_96_2011: true, attract_demo: false });
+        /* DOOM-15: the level guide's flags come through from the game's memory too */
+        expect(first?.flags).toHaveProperty('doom2.map01.key_done.red_keycard', true);
+        expect(first?.flags).toHaveProperty('doom2.map01.key_done.blue_keycard', false);
         /* the player picks it up: the engine unlinks the Stimpack */
         mem.at(IMP + BigInt(O.thinker.next), 8).writeBigUInt64LE(HEAD);
-        expect(session?.poll()?.flags).toEqual({ item_64_96_2011: false, attract_demo: false });
+        expect(itemAndDemoFlags(session?.poll()?.flags)).toEqual({ item_64_96_2011: false, attract_demo: false });
     });
 
     /* DOOM-12: what a demo's marine saw in a level is not what the player saw there */
@@ -63,7 +73,7 @@ describe('dsda-doom source', () => {
         /* the demo ends and the player starts the same map: the Stimpack is gone from the start */
         mem.at(demoplayback, 4).writeInt32LE(0);
         mem.at(IMP + BigInt(O.thinker.next), 8).writeBigUInt64LE(HEAD);
-        expect(session?.poll()?.flags).toEqual({ attract_demo: false });
+        expect(itemAndDemoFlags(session?.poll()?.flags)).toEqual({ attract_demo: false });
     });
 
     it('refuses to start without the symbol table', () => {

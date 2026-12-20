@@ -1,6 +1,7 @@
 import type { Catalogue, CatalogueChip, CatalogueCounter, CatalogueItem } from '@gameslate/sdk';
 import { ATTRACT_DEMO_FLAG, TITLE_LOCATION_ID } from './campaigns.js';
 import { EMPTY_CATALOGUE } from './empty-catalogue.js';
+import { KEY_COLOURS, keyLyingFlag } from './guide-flags.js';
 
 /*
  * Doom / Doom II via dsda-doom. Item ids match decode.ts (key cards in card_t order, weapons in
@@ -114,11 +115,28 @@ const COUNTERS: CatalogueCounter[] = [
     { id: 'cellsMax', label: 'Cell capacity' },
 ];
 
+/* the level guide's questions (DOOM-14): the map's pins answer them (a key's pin links its
+ * doors, a door's its key, the exit's names what it needs), and wayfind routes to them */
 const KEY_CHIPS: CatalogueChip[] = KEYS.map(k => ({
     id: `use_${k.id}`,
-    label: `Where's the ${k.label} door?`,
-    prompt: `I have the ${k.label} in {location}. Where is the door it opens?`,
+    label: `Which door needs the ${k.label}?`,
+    prompt: `I have the ${k.label} in {location}. Which door does it open, and how do I get there from here?`,
     when: { has: k.id },
+}));
+
+/* offered while a key of that colour still lies in the level and the player holds neither of its
+ * keys; a demo's level, whose keys the live source doesn't stream, offers none */
+const FIND_KEY_CHIPS: CatalogueChip[] = KEY_COLOURS.map(colour => ({
+    id: `find_${colour}_key`,
+    label: `Where is the ${colour} key?`,
+    prompt: `Where is the ${colour} key in {location}, and how do I reach it from where I am?`,
+    when: {
+        all: [
+            { flag: keyLyingFlag(colour) },
+            { not: { has: `${colour}_keycard` } },
+            { not: { has: `${colour}_skull` } },
+        ],
+    },
 }));
 
 const CHIPS: CatalogueChip[] = [
@@ -130,11 +148,12 @@ const CHIPS: CatalogueChip[] = [
     },
     {
         id: 'find_exit',
-        label: 'Where is the exit?',
-        prompt: 'Where is the exit of {location}, and what do I need to reach it?',
+        label: 'How do I reach the exit?',
+        prompt: 'How do I reach the exit of {location} from where I am, and which keys do I need?',
         /* a demo's level has an exit, but finding it isn't the player's (DOOM-12) */
         when: { all: [{ not: { at: TITLE_LOCATION_ID } }, { not: { flag: ATTRACT_DEMO_FLAG } }] },
     },
+    ...FIND_KEY_CHIPS,
     ...KEY_CHIPS,
 ];
 

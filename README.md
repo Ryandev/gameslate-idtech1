@@ -23,7 +23,7 @@ sandbox, validates what it returns and owns the UI.
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Doom (idTech 1)](src/README.md) | `4c82b6ce…` (live), `d7571049…` (unit) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading), enemies (dots) | exits, items, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; no missions | chips, wayfind UI |
+| [Doom (idTech 1)](src/README.md) | `4c82b6ce…` (live), `d7571049…` (unit) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading), enemies (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main) | chips, wayfind UI |
 
 <!-- gameslate:support-table:end -->
 
@@ -67,5 +67,6 @@ GameSlate checks that URL for updates.
 
 ## Licence
 
-MIT. Freedoom, used only by the golden test and the pictures' contrast test and never committed,
-is BSD-licensed.
+MIT. Freedoom (BSD) is used by the golden tests and the pictures' contrast test; its WADs are
+never committed, and `src/tools/golden/freedoom-guide.json` holds the level guide generated
+from two of its maps (`THIRD_PARTY_NOTICES.md`).

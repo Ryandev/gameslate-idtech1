@@ -9,7 +9,7 @@
   the player's: health, armour, ammo, kills, items, secrets and monsters are left out, so the app
   says "Not tracked"; between the demos' reels the position is left out too. _(found in review,
   2026-12-06)_ While a demo plays a level, its marine's position is carried (DOOM-12).
-- **DOOM-03** "Where is the exit?" isn't offered on the title, where there is no exit to find,
+- **DOOM-03** "How do I reach the exit?" (until 0.10.0 "Where is the exit?") isn't offered on the title, where there is no exit to find,
   nor while an attract demo plays a level, whose exit isn't the player's to find. _(found in
   review, 2026-12-07)_
 - **DOOM-12** While an attract demo plays a level, the Map shows the demo's level and follows its
@@ -19,6 +19,37 @@
   else the demo reads: no difficulty, vitals, ammo, kills, items, secrets, item flags, monsters
   or held items, which stay "Not tracked". _(#86, 2026-12-19: "The companion app doesn't work
   on the attract demo either. That would have been a good selling point for it??")_
+
+## The level guide
+
+_(#13, the maintainer, 2026-12-20: "we have no guide data, anything we can do about that?")_ All
+of it is built by the asset extractor from the player's own WAD, worded by the pack's templates:
+no walkthrough text is written or committed.
+
+- **DOOM-13** Missions shows each level's guide as its place's objectives: the keys the map
+  places (single-player skills only), in the order its route graph lets the player take them
+  (those the exit needs first), each saying how many doors it opens (a door any key, or several
+  colours, open counts for each of them); the exit, and
+  the secret exit where there is one, each with the keys it needs ("no key needed"; nothing
+  said when no set of the map's keys reaches it on the graph); and each secret sector as a row,
+  numbered as its pin is and placed by its pin's description. A key's and an exit's pins name
+  their objective, so the row's "On Map" finds them. A key placed on some skills only is a row
+  on those skills only. A door needs a key (its pin tinted, the route graph's way through it
+  locked) only while nothing unlocked opens or moves it too: then any of its locked openers'
+  colours opens it, whether a face opened by hand or a switch or line elsewhere.
+- **DOOM-14** The Map's cards answer the guide's questions without the AI: a key's pin links
+  each door it opens ("Opens") and each door links back ("Opened with"), and the exit's pin
+  names its objective, with the keys it needs. Chat offers "Where is the blue key?" (and yellow,
+  red) while a key of that colour that the map placed still lies in the level and the player
+  holds neither of its keys, never on the title or in an attract demo; "Which door needs the
+  Blue Keycard?" while it's held; and "How do I reach the exit?" (DOOM-03).
+- **DOOM-15** The guide's rows tick from flags the live source streams, each naming its map
+  (`doom.e1m3.key_done.blue_keycard`, `.secret_found.<sector>`, `.finished`), since the core judges
+  every map's objectives against the state it has now: holding the blue key on one map ticks no
+  other map's row. A key row ticks while the key is held, and stays ticked on the tally screen
+  or the episode's ending, where the game has taken the keys; a secret row ticks once the secret
+  is found; the exit row on the tally screen or the episode's ending. None of these flags is streamed on
+  the title or in an attract demo.
 
 ## Building maps from the player's WADs
 

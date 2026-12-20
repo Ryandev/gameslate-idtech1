@@ -2,13 +2,15 @@
  * A Doom map → the navigation graph the web routes over (sdk NavGraph): one area per sector, and a
  * one-way link through each two-sided line the player can cross that way, by Doom's movement
  * rules: a step up of at most 24, at least 56 of headroom, no impassable lines. Drops are one-way;
- * doors and lifts count as passable (keyed doors need the key, card or skull of that colour);
+ * doors and lifts count as passable (keyed doors need the key, card or skull of that colour, as do
+ * doors only a locked switch opens);
  * walk-over teleporters link to their destination; damaging floors cost more to cross.
  */
 import type { Condition, NavGraph, NavLink } from '@gameslate/sdk';
 import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef } from './level.js';
 import { edgesToLoops, sectorEdges } from './sectors.js';
-import { lineRole, lineTrigger, type KeyColour } from './specials.js';
+import { doorLocks } from './door-locks.js';
+import { lineTrigger, type KeyColour } from './specials.js';
 
 /* doomwiki.org/wiki/Player: the highest step, and the room the player needs to stand. */
 const MAX_STEP = 24;
@@ -73,16 +75,24 @@ function movingSectors(level: Level): { doors: Set<number>; lifts: Set<number> }
     return { doors, lifts };
 }
 
-/** The key a door line needs, if it's locked. */
-function keyFor(line: Linedef): { requires: Condition; label: string } | undefined {
-    const role = lineRole(line.special);
-    if (role.role !== 'keyDoor') return undefined;
-    return role.key === 'any' ? ANY_KEY : KEY_NEEDS[role.key];
-}
 
 interface Moving {
     doors: Set<number>;
     lifts: Set<number>;
+    /** locked door sectors and the key colours that open them (door-locks.ts) */
+    locked: Map<number, KeyColour[]>;
+}
+
+/* what a locked door sector needs: its one key, or any of several */
+function needsFor(colours: readonly KeyColour[]): { requires: Condition; label: string } {
+    if (colours.includes('any')) return ANY_KEY;
+    const needs = colours.flatMap(c => (c === 'any' ? [] : [KEY_NEEDS[c]]));
+    const [only] = needs;
+    if (only && needs.length === 1) return only;
+    return {
+        requires: { any: needs.map(n => n.requires) },
+        label: needs.map(n => n.label).join(' or '),
+    };
 }
 
 /** Whether (and how) the player can cross `line` from sector `from` into `to`. */
@@ -126,7 +136,9 @@ function walkLinks(level: Level, moving: Moving): NavLink[] {
         ] as const) {
             const kind = crossing(level, line, { from, to }, moving);
             if (!kind) continue;
-            const key = kind === 'door' ? keyFor(line) : undefined;
+            /* into or out of a door sector only locked openers open (door-locks.ts) */
+            const lock = moving.locked.get(to) ?? moving.locked.get(from);
+            const key = kind === 'door' && lock ? needsFor(lock) : undefined;
             links.push({
                 from,
                 to,
@@ -176,6 +188,9 @@ export function levelToNavGraph(level: Level): NavGraph {
     return {
         schemaVersion: 1,
         areas,
-        links: [...walkLinks(level, movingSectors(level)), ...teleportLinks(level)],
+        links: [
+            ...walkLinks(level, { ...movingSectors(level), locked: doorLocks(level) }),
+            ...teleportLinks(level),
+        ],
     };
 }

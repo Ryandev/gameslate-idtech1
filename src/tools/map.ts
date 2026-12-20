@@ -1,11 +1,14 @@
-/* One Doom map → its floorplan SVG and registry LocationMeta (one layer, pins as landmarks). */
+/* One Doom map → its floorplan SVG and registry LocationMeta (one layer, pins as landmarks, and
+ * the level guide's objectives). */
 import {
     extent,
     type FloorplanDrawing,
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
+import { levelGuide } from './guide.js';
 import type { Level } from './level.js';
+import { levelToNavGraph } from './nav.js';
 import { levelToLandmarks } from './pins.js';
 import { sectorEdges } from './sectors.js';
 import { levelToDrawing, projectionAffine, projectionFor } from './svg.js';
@@ -63,9 +66,13 @@ export function levelToLocation(
     const edges = sectorEdges(level);
     const projection = projectionFor(level.vertices);
     const act = opts.act ?? actFor(level.name);
+    const landmarks = padWithCalibration(level, levelToLandmarks(level, edges));
+    /* the level guide marks the key and exit pins its objectives point at (DOOM-13) */
+    const objectives = levelGuide(level, id, levelToNavGraph(level), landmarks);
     const location: DoomLocation = {
         name,
         ...(act ? { act } : {}),
+        ...(objectives.length ? { objectives } : {}),
         map: {
             viewBox: [projection.width, projection.height],
             hysteresisMs: HYSTERESIS_MS,
@@ -79,7 +86,7 @@ export function levelToLocation(
                     affine: projectionAffine(projection),
                     headingOffsetDeg: HEADING_OFFSET_DEG,
                     headingSign: HEADING_SIGN,
-                    landmarks: padWithCalibration(level, levelToLandmarks(level, edges)),
+                    landmarks,
                 },
             ],
         },

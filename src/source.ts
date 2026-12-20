@@ -207,7 +207,7 @@ function createSession(reader: GameMemory): PluginSession | null {
 export const doomPlugin: GamePlugin = {
     gameId: 'doom',
     stateSchemaVersion: 1,
-    capabilities: ['location', 'map_2d', 'inventory', 'stats', 'chat_chips'],
+    capabilities: ['location', 'map_2d', 'inventory', 'stats', 'chat_chips', 'objectives'],
     /*
      * dsda-doom v0.30.1 at commit 8ed581ad (the commit offsets.ts was probed against), built on the
      * PC in an Arch container with its symbol table (RelWithDebInfo). Any other build refuses to

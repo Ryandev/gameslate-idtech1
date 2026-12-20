@@ -5,6 +5,7 @@
  */
 import type { MapLandmark } from '@gameslate/sdk';
 import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef, type Vertex } from './level.js';
+import { doorLocks, doorTint } from './door-locks.js';
 import { relativeTo } from './secrets.js';
 import { interiorPoint, type Edge } from './sectors.js';
 import {
@@ -121,15 +122,19 @@ function doorSectors(level: Level): Map<number, DoorInfo> {
             const d = entry(back);
             d.manual = true;
             d.face ??= line;
-            d.key ??= keyOf(line);
         } else if (line.tag !== 0) {
             level.sectors.forEach((s, i) => {
                 if (s.tag !== line.tag) return;
                 const d = entry(i);
                 d.openedBy.push(line);
-                d.key ??= keyOf(line);
             });
         }
+    }
+    /* the key, by the rule the route graph uses too (door-locks.ts) */
+    const locks = doorLocks(level);
+    for (const [sector, d] of doors) {
+        const key = doorTint(locks.get(sector));
+        if (key) d.key = key;
     }
     return doors;
 }
