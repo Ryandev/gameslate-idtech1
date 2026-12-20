@@ -133,5 +133,519 @@
         "requiresObjective": "freedoom2.map01.exit"
       }
     ]
+  },
+  "freedoom1.e1m2": {
+    "objectives": [
+      {
+        "id": "freedoom1.e1m2.key.blue_keycard",
+        "label": "Get the Blue Passcard (opens 2 doors)",
+        "completedByFlags": [
+          "freedoom1.e1m2.key_done.blue_keycard"
+        ]
+      },
+      {
+        "id": "freedoom1.e1m2.key.red_keycard",
+        "label": "Get the Red Passcard (opens 2 doors)",
+        "completedByFlags": [
+          "freedoom1.e1m2.key_done.red_keycard"
+        ]
+      },
+      {
+        "id": "freedoom1.e1m2.key.yellow_keycard",
+        "label": "Get the Yellow Passcard (opens 1 door)",
+        "completedByFlags": [
+          "freedoom1.e1m2.key_done.yellow_keycard"
+        ]
+      },
+      {
+        "id": "freedoom1.e1m2.exit",
+        "label": "Reach the exit (needs the blue, yellow and red keys)",
+        "completedByFlags": [
+          "freedoom1.e1m2.finished"
+        ]
+      },
+      {
+        "id": "freedoom1.e1m2.secret.156",
+        "label": "Find secret 1 of 7, right by the Backpack",
+        "completedByFlags": [
+          "freedoom1.e1m2.secret_found.156"
+        ]
+      },
+      {
+        "id": "freedoom1.e1m2.secret.173",
+        "label": "Find secret 2 of 7, about 15 m north-east of the Large Health Refill",
+        "completedByFlags": [
+          "freedoom1.e1m2.secret_found.173"
+        ]
+      },
+      {
+        "id": "freedoom1.e1m2.secret.206",
+        "label": "Find secret 3 of 7, about 5 m north-west of the Small Health Refill",
+        "completedByFlags": [
+          "freedoom1.e1m2.secret_found.206"
+        ]
+      },
+      {
+        "id": "freedoom1.e1m2.secret.259",
+        "label": "Find secret 4 of 7, about 7 m north-east of the Force Field Armor Vest",
+        "completedByFlags": [
+          "freedoom1.e1m2.secret_found.259"
+        ]
+      },
+      {
+        "id": "freedoom1.e1m2.secret.308",
+        "label": "Find secret 5 of 7, about 20 m west of the Pump-action Shotgun",
+        "completedByFlags": [
+          "freedoom1.e1m2.secret_found.308"
+        ]
+      },
+      {
+        "id": "freedoom1.e1m2.secret.335",
+        "label": "Find secret 6 of 7, right by the Area Survey Map",
+        "completedByFlags": [
+          "freedoom1.e1m2.secret_found.335"
+        ]
+      },
+      {
+        "id": "freedoom1.e1m2.secret.358",
+        "label": "Find secret 7 of 7, about 4 m north-west of the Yellow Passcard",
+        "completedByFlags": [
+          "freedoom1.e1m2.secret_found.358"
+        ]
+      }
+    ],
+    "pins": [
+      {
+        "id": "thing_15",
+        "label": "Blue Passcard",
+        "requiresObjective": "freedoom1.e1m2.key.blue_keycard",
+        "links": [
+          {
+            "label": "Opens",
+            "to": "door_54"
+          },
+          {
+            "label": "Opens",
+            "to": "door_63"
+          }
+        ]
+      },
+      {
+        "id": "thing_104",
+        "label": "Red Passcard",
+        "requiresObjective": "freedoom1.e1m2.key.red_keycard",
+        "links": [
+          {
+            "label": "Opens",
+            "to": "door_29"
+          },
+          {
+            "label": "Opens",
+            "to": "door_139"
+          }
+        ]
+      },
+      {
+        "id": "thing_164",
+        "label": "Yellow Passcard",
+        "requiresObjective": "freedoom1.e1m2.key.yellow_keycard",
+        "links": [
+          {
+            "label": "Opens",
+            "to": "door_100"
+          }
+        ]
+      },
+      {
+        "id": "exit_737",
+        "label": "Exit",
+        "requiresObjective": "freedoom1.e1m2.exit"
+      },
+      {
+        "id": "door_29",
+        "label": "Red Key Door",
+        "links": [
+          {
+            "label": "Opened with",
+            "to": "thing_104"
+          }
+        ]
+      },
+      {
+        "id": "door_54",
+        "label": "Blue Key Door",
+        "links": [
+          {
+            "label": "Opened with",
+            "to": "thing_15"
+          }
+        ]
+      },
+      {
+        "id": "door_100",
+        "label": "Yellow Key Door",
+        "links": [
+          {
+            "label": "Opened with",
+            "to": "thing_164"
+          }
+        ]
+      },
+      {
+        "id": "door_63",
+        "label": "Blue Key Door",
+        "links": [
+          {
+            "label": "Opened with",
+            "to": "thing_15"
+          }
+        ]
+      },
+      {
+        "id": "door_139",
+        "label": "Red Key Door",
+        "links": [
+          {
+            "label": "Opened with",
+            "to": "thing_104"
+          }
+        ]
+      }
+    ]
+  },
+  "freedoom1.e4m3": {
+    "objectives": [
+      {
+        "id": "freedoom1.e4m3.key.yellow_keycard",
+        "label": "Get the Yellow Passcard (opens 1 door)",
+        "completedByFlags": [
+          "freedoom1.e4m3.key_done.yellow_keycard"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.key.red_keycard",
+        "label": "Get the Red Passcard (opens 1 door)",
+        "completedByFlags": [
+          "freedoom1.e4m3.key_done.red_keycard"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.key.blue_keycard",
+        "label": "Get the Blue Passcard (opens 2 doors)",
+        "completedByFlags": [
+          "freedoom1.e4m3.key_done.blue_keycard"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.exit",
+        "label": "Reach the exit (needs the yellow and red keys)",
+        "completedByFlags": [
+          "freedoom1.e4m3.finished"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.secret.246",
+        "label": "Find secret 1 of 11, right by the Attuned Force Field Armor Vest",
+        "completedByFlags": [
+          "freedoom1.e4m3.secret_found.246"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.secret.249",
+        "label": "Find secret 2 of 11, about 15 m west of the Small Health Refill",
+        "completedByFlags": [
+          "freedoom1.e4m3.secret_found.249"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.secret.263",
+        "label": "Find secret 3 of 11, about 7 m east of the Small Health Refill",
+        "completedByFlags": [
+          "freedoom1.e4m3.secret_found.263"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.secret.270",
+        "label": "Find secret 4 of 11, about 4 m south of the Polaric Energy Weapon",
+        "completedByFlags": [
+          "freedoom1.e4m3.secret_found.270"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.secret.276",
+        "label": "Find secret 5 of 11, about 14 m north-east of the Small Health Refill",
+        "completedByFlags": [
+          "freedoom1.e4m3.secret_found.276"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.secret.289",
+        "label": "Find secret 6 of 11, about 14 m south of the Yellow Passcard",
+        "completedByFlags": [
+          "freedoom1.e4m3.secret_found.289"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.secret.322",
+        "label": "Find secret 7 of 11, right by the Blue Passcard",
+        "completedByFlags": [
+          "freedoom1.e4m3.secret_found.322"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.secret.362",
+        "label": "Find secret 8 of 11, about 7 m east of the Small Health Refill",
+        "completedByFlags": [
+          "freedoom1.e4m3.secret_found.362"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.secret.378",
+        "label": "Find secret 9 of 11, about 23 m north-east of the Small Health Refill",
+        "completedByFlags": [
+          "freedoom1.e4m3.secret_found.378"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.secret.393",
+        "label": "Find secret 10 of 11, about 6 m east of the Low-Light Goggles",
+        "completedByFlags": [
+          "freedoom1.e4m3.secret_found.393"
+        ]
+      },
+      {
+        "id": "freedoom1.e4m3.secret.395",
+        "label": "Find secret 11 of 11, about 7 m south of the Case of Bullets",
+        "completedByFlags": [
+          "freedoom1.e4m3.secret_found.395"
+        ]
+      }
+    ],
+    "pins": [
+      {
+        "id": "thing_7",
+        "label": "Yellow Passcard",
+        "requiresObjective": "freedoom1.e4m3.key.yellow_keycard",
+        "links": [
+          {
+            "label": "Opens",
+            "to": "door_80"
+          }
+        ]
+      },
+      {
+        "id": "thing_14",
+        "label": "Red Passcard",
+        "requiresObjective": "freedoom1.e4m3.key.red_keycard",
+        "links": [
+          {
+            "label": "Opens",
+            "to": "door_292"
+          }
+        ]
+      },
+      {
+        "id": "thing_22",
+        "label": "Blue Passcard",
+        "requiresObjective": "freedoom1.e4m3.key.blue_keycard",
+        "links": [
+          {
+            "label": "Opens",
+            "to": "door_250"
+          },
+          {
+            "label": "Opens",
+            "to": "door_273"
+          }
+        ]
+      },
+      {
+        "id": "exit_1443",
+        "label": "Exit",
+        "requiresObjective": "freedoom1.e4m3.exit"
+      },
+      {
+        "id": "door_80",
+        "label": "Yellow Key Door",
+        "links": [
+          {
+            "label": "Opened with",
+            "to": "thing_7"
+          }
+        ]
+      },
+      {
+        "id": "door_292",
+        "label": "Red Key Door",
+        "links": [
+          {
+            "label": "Opened with",
+            "to": "thing_14"
+          }
+        ]
+      },
+      {
+        "id": "door_250",
+        "label": "Blue Key Door",
+        "links": [
+          {
+            "label": "Opened by",
+            "to": "switch_1208"
+          },
+          {
+            "label": "Leads to",
+            "to": "secret_249"
+          },
+          {
+            "label": "Opened with",
+            "to": "thing_22"
+          }
+        ]
+      },
+      {
+        "id": "door_273",
+        "label": "Blue Key Door",
+        "links": [
+          {
+            "label": "Opened with",
+            "to": "thing_22"
+          }
+        ]
+      }
+    ]
+  },
+  "freedoom2.map26": {
+    "objectives": [
+      {
+        "id": "freedoom2.map26.key.yellow_skull",
+        "label": "Get the Yellow Skeleton Key (opens 1 door)",
+        "completedByFlags": [
+          "freedoom2.map26.key_done.yellow_skull"
+        ]
+      },
+      {
+        "id": "freedoom2.map26.key.blue_skull",
+        "label": "Get the Blue Skeleton Key (opens 2 doors)",
+        "completedByFlags": [
+          "freedoom2.map26.key_done.blue_skull"
+        ]
+      },
+      {
+        "id": "freedoom2.map26.exit",
+        "label": "Reach the exit (needs the yellow key)",
+        "completedByFlags": [
+          "freedoom2.map26.finished"
+        ]
+      },
+      {
+        "id": "freedoom2.map26.secret.4",
+        "label": "Find secret 1 of 6, about 5 m west of the Player Start",
+        "completedByFlags": [
+          "freedoom2.map26.secret_found.4"
+        ]
+      },
+      {
+        "id": "freedoom2.map26.secret.63",
+        "label": "Find secret 2 of 6, about 7 m west of the Case of Bullets",
+        "completedByFlags": [
+          "freedoom2.map26.secret_found.63"
+        ]
+      },
+      {
+        "id": "freedoom2.map26.secret.102",
+        "label": "Find secret 3 of 6, about 6 m north-west of the Large Health Refill",
+        "completedByFlags": [
+          "freedoom2.map26.secret_found.102"
+        ]
+      },
+      {
+        "id": "freedoom2.map26.secret.132",
+        "label": "Find secret 4 of 6, about 21 m south-east of the Case of Bullets",
+        "completedByFlags": [
+          "freedoom2.map26.secret_found.132"
+        ]
+      },
+      {
+        "id": "freedoom2.map26.secret.202",
+        "label": "Find secret 5 of 6, about 15 m south of the Case of Bullets",
+        "completedByFlags": [
+          "freedoom2.map26.secret_found.202"
+        ]
+      },
+      {
+        "id": "freedoom2.map26.secret.331",
+        "label": "Find secret 6 of 6, about 11 m south-east of the Small Health Refill",
+        "completedByFlags": [
+          "freedoom2.map26.secret_found.331"
+        ]
+      }
+    ],
+    "pins": [
+      {
+        "id": "thing_256",
+        "label": "Yellow Skeleton Key",
+        "requiresObjective": "freedoom2.map26.key.yellow_skull",
+        "links": [
+          {
+            "label": "Opens",
+            "to": "door_85"
+          }
+        ]
+      },
+      {
+        "id": "thing_367",
+        "label": "Blue Skeleton Key",
+        "requiresObjective": "freedoom2.map26.key.blue_skull",
+        "links": [
+          {
+            "label": "Opens",
+            "to": "door_48"
+          },
+          {
+            "label": "Opens",
+            "to": "door_341"
+          }
+        ]
+      },
+      {
+        "id": "exit_11",
+        "label": "Exit",
+        "requiresObjective": "freedoom2.map26.exit"
+      },
+      {
+        "id": "door_48",
+        "label": "Blue Key Door",
+        "links": [
+          {
+            "label": "Opened with",
+            "to": "thing_367"
+          }
+        ]
+      },
+      {
+        "id": "door_85",
+        "label": "Yellow Key Door",
+        "links": [
+          {
+            "label": "Opened with",
+            "to": "thing_256"
+          }
+        ]
+      },
+      {
+        "id": "door_341",
+        "label": "Blue Key Door",
+        "links": [
+          {
+            "label": "Opened by",
+            "to": "switch_2016"
+          },
+          {
+            "label": "Opened with",
+            "to": "thing_367"
+          }
+        ]
+      }
+    ]
   }
 }

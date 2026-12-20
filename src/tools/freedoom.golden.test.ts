@@ -16,10 +16,16 @@ const WAD = process.env.FREEDOOM2_WAD;
 const GOLDEN = path.join(__dirname, 'golden/freedoom2.json');
 /* the level guide, readable (DOOM-13): Freedoom is BSD, and these are its maps' own facts */
 const GUIDE_GOLDEN = path.join(__dirname, 'golden/freedoom-guide.json');
-/* the levels the guide's golden reads: the demo page's first level, and Doom II-style's first */
+/* the levels the guide's golden reads: the demo page's first level, and Doom II-style's first;
+ * then one for each way the route finds DOOM-19 added: a red key taken from beside its ledge
+ * (E1M2), an exit switch in an alcove too low to stand in (E4M3), and a start whose only way on
+ * is a lift resting shut against its ceiling (MAP26) */
 const GUIDE_LEVELS = [
     { wad: 'freedoom1.wad', map: 'freedoom1.e1m1' },
     { wad: 'freedoom2.wad', map: 'freedoom2.map01' },
+    { wad: 'freedoom1.wad', map: 'freedoom1.e1m2' },
+    { wad: 'freedoom1.wad', map: 'freedoom1.e4m3' },
+    { wad: 'freedoom2.wad', map: 'freedoom2.map26' },
 ] as const;
 const sha = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
 
@@ -95,7 +101,7 @@ describe.skipIf(!WAD)('Freedoom 2 extraction', () => {
         expect(actual).toEqual(JSON.parse(fs.readFileSync(GOLDEN, 'utf8')));
     }, 300_000);
 
-    it("gives each level's guide exactly as before", () => {
+    it("DOOM-13, DOOM-19: gives each level's guide exactly as before", () => {
         const dir = path.dirname(WAD ?? '');
         const actual = Object.fromEntries(
             GUIDE_LEVELS.map(l => [l.map, guideOf(path.join(dir, l.wad), l.map)]),

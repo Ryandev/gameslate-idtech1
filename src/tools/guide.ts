@@ -19,6 +19,7 @@ import {
 import { doorLocks } from './door-locks.js';
 import { KEY_THINGS } from '../things.js';
 import { getSectorAt, sideSector, type Level } from './level.js';
+import { pickupSectors, switchSectors } from './reach.js';
 import { ALL_SKILLS, spawnSkills } from './pins.js';
 import { NO_ANCHOR } from './secrets.js';
 import { isSecretSector, lineRole, lineTrigger, type KeyColour } from './specials.js';
@@ -31,7 +32,7 @@ const PLAYER_1_START = 1;
 export interface KeyPlace {
     id: KeyId;
     colour: KeyColourName;
-    /** the sectors it lies in (a map may place the same key more than once) */
+    /** the sectors it can be picked up from (a map may place the same key more than once) */
     sectors: number[];
     /** its THINGS indices, as the map's pins name them (`thing_<index>`) */
     things: number[];
@@ -41,7 +42,8 @@ export interface KeyPlace {
 
 export interface ExitPlace {
     secret: boolean;
-    /** where the player stands to use it: an exit switch's front, either side of a line walked over */
+    /** where the player stands to use it: an exit switch's front (or beside a low alcove), either
+     * side of a line walked over */
     sectors: number[];
     line: number;
 }
@@ -70,7 +72,9 @@ function keyPlaces(level: Level): KeyPlace[] {
             things: [],
             skills: [],
         };
-        place.sectors.push(getSectorAt(level, thing.x, thing.y));
+        for (const sector of pickupSectors(level, thing)) {
+            if (!place.sectors.includes(sector)) place.sectors.push(sector);
+        }
         place.things.push(index);
         for (const s of skills) if (!place.skills.includes(s)) place.skills.push(s);
         byId.set(id, place);
@@ -84,8 +88,13 @@ function exitPlaces(level: Level): ExitPlace[] {
         if (role.role !== 'exit') return [];
         /* a switch is pressed from its front; a line walked over (or Boom's shot exits, which
          * lineTrigger doesn't name) from either side */
-        const sides = lineTrigger(line.special)?.activation === 'switch' ? [0] : [0, 1];
-        const sectors = sides.flatMap(s => sideSector(level, line, s) ?? []);
+        const front = sideSector(level, line, 0);
+        const sectors =
+            lineTrigger(line.special)?.activation === 'switch'
+                ? front === undefined
+                    ? []
+                    : switchSectors(level, line, front)
+                : [0, 1].flatMap(s => sideSector(level, line, s) ?? []);
         return [{ secret: role.secret, sectors, line: index }];
     });
 }

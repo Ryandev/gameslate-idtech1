@@ -69,4 +69,4 @@ GameSlate checks that URL for updates.
 
 MIT. Freedoom (BSD) is used by the golden tests and the pictures' contrast test; its WADs are
 never committed, and `src/tools/golden/freedoom-guide.json` holds the level guide generated
-from two of its maps (`THIRD_PARTY_NOTICES.md`).
+from five of its maps (`THIRD_PARTY_NOTICES.md`).

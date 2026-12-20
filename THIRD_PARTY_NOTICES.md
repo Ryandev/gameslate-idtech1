@@ -16,7 +16,7 @@ only check the memory offsets, through `src/tools/probe-offsets.c`, which is not
 ## Freedoom (data in a test golden, and its monster and item names)
 
 Freedoom 0.13.0, <https://freedoom.github.io/>. The level guide the extractor generates from
-Freedoom 1's E1M1 and Freedoom 2's MAP01 is kept, readable, in
+Freedoom 1's E1M1, E1M2 and E4M3 and Freedoom 2's MAP01 and MAP26 is kept, readable, in
 `src/tools/golden/freedoom-guide.json` (its sector, thing and line numbers, and where each
 secret is from the map's pins), and hashes of every Freedoom 2 output in
 `src/tools/golden/freedoom2.json`. Both are read only by `src/tools/freedoom.golden.test.ts` and

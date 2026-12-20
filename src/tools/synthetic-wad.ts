@@ -111,13 +111,13 @@ export function squareRoomLumps(
 
 /*
  * Two rooms side by side, 0–128 and 128–256 along x, joined by one two-sided line at x=128.
- * The east room's floor height and the line's special/flags vary per test; `extra` adds things
+ * The east room's floor height and the line's special/flags (and which way it faces) vary per test; `extra` adds things
  * (after the player start, so the first is thing 1) and a special on the west room's west wall
  * (a switch). No nodes: every point is in the west room.
  */
 export function twoRoomsLumps(
     east: { floor: number; ceiling?: number; tag?: number },
-    line: { flags?: number; special?: number; tag?: number } = {},
+    line: { flags?: number; special?: number; tag?: number; flip?: boolean } = {},
     extra: { things?: RoomThing[]; westWall?: { special: number; tag: number } } = {},
 ): LumpSpec[] {
     const v = [
@@ -133,7 +133,10 @@ export function twoRoomsLumps(
         [0, 1, 1, extra.westWall?.special ?? 0, extra.westWall?.tag ?? 0, 0, 0xffff],
         [1, 2, 1, 0, 0, 1, 0xffff],
         [3, 0, 1, 0, 0, 2, 0xffff],
-        [2, 3, line.flags ?? 4, line.special ?? 0, line.tag ?? 0, 3, 4],
+        /* flipped, the shared line's front faces the east room */
+        line.flip
+            ? [3, 2, line.flags ?? 4, line.special ?? 0, line.tag ?? 0, 4, 3]
+            : [2, 3, line.flags ?? 4, line.special ?? 0, line.tag ?? 0, 3, 4],
         [2, 4, 1, 0, 0, 5, 0xffff],
         [4, 5, 1, 0, 0, 6, 0xffff],
         [5, 3, 1, 0, 0, 7, 0xffff],

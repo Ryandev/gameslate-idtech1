@@ -99,6 +99,17 @@ no walkthrough text is written or committed.
   or the episode's ending, where the game has taken the keys; a secret row ticks once the secret
   is found; the exit row on the tally screen or the episode's ending. None of these flags is streamed on
   the title or in an attract demo.
+- **DOOM-19** The route graph the guide's order and the exit's keys come from (the Map's
+  wayfinding routes over it too) finds the ways the game opens: a lift goes down as far as the lowest floor beside it, so a lift resting shut
+  against its ceiling, or one whose way off is open only lowered, is a way on and off (each
+  perpetual lift too); every switch that raises or lowers a floor (the donut among them) moves its
+  sector out of the way, as the other floor switches do; a key is picked up from beside its
+  ledge or rail as well as from its own sector, when its box overlaps the line between and it lies
+  no higher above that floor than the player is tall, nor more than 8 below it; and an exit
+  switch in an alcove too low to stand in is pressed from beside the alcove, across a line of
+  the alcove that is open and within use range (64) of the switch. _(found 2026-12-20
+  building on #13: the guide named no keys for 27 of Freedoom's 68 levels' exits, the start of
+  Freedoom 2's MAP15 and MAP26 reached 11 and 5 sectors)_
 
 ## Building maps from the player's WADs
 

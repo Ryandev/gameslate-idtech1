@@ -16,6 +16,17 @@ describe('lineTrigger', () => {
         [1, { activation: 'door', action: 'door' }],
         [103, { activation: 'switch', action: 'door' }],
         [88, { activation: 'walk', action: 'lift' }],
+        /* DOOM-19: the perpetual lifts, and the switched floors Freedoom's levels use */
+        [53, { activation: 'walk', action: 'lift' }],
+        [87, { activation: 'walk', action: 'lift' }],
+        [9, { activation: 'switch', action: 'floor' }],
+        [14, { activation: 'switch', action: 'floor' }],
+        [15, { activation: 'switch', action: 'floor' }],
+        [45, { activation: 'switch', action: 'floor' }],
+        [60, { activation: 'switch', action: 'floor' }],
+        [66, { activation: 'switch', action: 'floor' }],
+        [67, { activation: 'switch', action: 'floor' }],
+        [68, { activation: 'switch', action: 'floor' }],
         [46, { activation: 'shoot', action: 'door' }],
         [97, { activation: 'walk', action: 'teleport' }],
         /* Boom generalized floor, switch-once trigger (low bits 2) */

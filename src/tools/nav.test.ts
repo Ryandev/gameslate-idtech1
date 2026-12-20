@@ -81,6 +81,35 @@ describe('levelToNavGraph', () => {
         expect(holding(['freedoom_red_keycard'])).toBe('unmet');
     });
 
+    it('DOOM-19: a lift resting shut against its ceiling lowers to let the player on and off', () => {
+        /* the east room is a lift (tag 7, the west wall's SR lift switch, 62) whose floor rests
+         * at its ceiling: only lowered, to the west room's floor, is there room to stand */
+        const lift = (special: number) =>
+            twoRooms({ floor: 160, ceiling: 160, tag: 7 }, {}, { westWall: { special, tag: 7 } });
+        expect(kinds(lift(62))).toEqual(['0->1:lift', '1->0:lift']);
+        /* the same sector with no lift trigger is a wall */
+        expect(kinds(lift(0))).toEqual([]);
+    });
+
+    it('DOOM-19: a lift goes no higher than it rests', () => {
+        /* the east lift rests 100 below the west room: lowering it never lifts the player up */
+        const lift = twoRooms(
+            { floor: -100, ceiling: 160, tag: 7 },
+            {},
+            { westWall: { special: 62, tag: 7 } },
+        );
+        expect(kinds(lift)).toEqual(['0->1:drop']);
+    });
+
+    it('DOOM-19: stepping on or off a lift at rest is a walk or a drop, not a lift ride', () => {
+        const lift = twoRooms(
+            { floor: 64, ceiling: 160, tag: 7 },
+            {},
+            { westWall: { special: 62, tag: 7 } },
+        );
+        expect(kinds(lift)).toEqual(['0->1:lift', '1->0:drop']);
+    });
+
     it('DOOM-13: a door only a locked switch opens needs that key, as a locked door does', () => {
         /* the east room is a door (tag 7) that the west wall's S1 blue-locked switch (133) opens */
         const east = (special: number) =>

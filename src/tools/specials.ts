@@ -90,7 +90,8 @@ const VANILLA_TRIGGERS: ReadonlyArray<[Activation, TriggerAction, readonly numbe
         [29, 42, 50, 61, 63, 99, 103, 111, 112, 113, 114, 115, 116, 133, 134, 135, 136, 137],
     ],
     ['shoot', 'door', [46]],
-    ['walk', 'lift', [10, 88, 120, 121]],
+    /* 53 and 87 start a perpetual lift */
+    ['walk', 'lift', [10, 53, 87, 88, 120, 121]],
     ['switch', 'lift', [21, 62, 122, 123]],
     [
         'walk',
@@ -100,7 +101,15 @@ const VANILLA_TRIGGERS: ReadonlyArray<[Activation, TriggerAction, readonly numbe
             129, 130,
         ],
     ],
-    ['switch', 'floor', [18, 20, 22, 23, 55, 64, 65, 69, 70, 71, 101, 102, 131, 132, 140]],
+    /* 9 is the donut: its pillar lowers and the ring around it rises */
+    [
+        'switch',
+        'floor',
+        [
+            9, 14, 15, 18, 20, 22, 23, 45, 55, 60, 64, 65, 66, 67, 68, 69, 70, 71, 101, 102, 131,
+            132, 140,
+        ],
+    ],
     ['shoot', 'floor', [24, 47]],
     ['walk', 'stairs', [8, 100]],
     ['switch', 'stairs', [7, 127]],

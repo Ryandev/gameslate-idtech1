@@ -1,4 +1,5 @@
 import type { Condition, NavGraph } from '@gameslate/sdk';
+import { guardNotNull } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import {
     exitLabel,
@@ -109,6 +110,85 @@ describe('levelFacts: the keys, exits and secrets a map holds', () => {
         expect(room([], { special: 9 }).secrets).toEqual([0]);
         expect(room([], { special: 0x80 }).secrets).toEqual([0]);
         expect(room([], { special: 8 }).secrets).toEqual([]);
+    });
+
+    /* the two rooms have no nodes, so every thing lies in the west room (0), whose floor is 0;
+     * the shared line runs along x = 128 */
+    it.each([
+        ['on a ledge 40 above the east room, by the line', -40, 120, [0, 1]],
+        ['as high above the east room as the player is tall', -56, 120, [0, 1]],
+        ['higher above the east room than the player is tall', -57, 120, [0]],
+        ['8 below the east room', 8, 120, [0, 1]],
+        ['9 below the east room', 9, 120, [0]],
+        ['on a ledge 40 above the east room, out of reach of the line', -40, 108, [0]],
+    ])('DOOM-19: a key %s is picked up from beside it or not', (_, eastFloor, x, sectors) => {
+        const level = levelOf(
+            twoRoomsLumps(
+                { floor: eastFloor },
+                {},
+                { things: [START, { x, y: 64, type: 5 }] },
+            ),
+        );
+        expect(levelFacts(level).keys.map(k => k.sectors)).toEqual([sectors]);
+    });
+
+    it.each([
+        ['too low to stand in, is pressed from beside it too', 40, [0, 1]],
+        ['just tall enough to stand in, is pressed from there', 56, [0]],
+    ])('DOOM-19: an exit switch in front of a room %s', (_, height, sectors) => {
+        /* the shared line is an S1 exit (11) facing the west room; make the west room low */
+        const level = levelOf(twoRoomsLumps({ floor: 0 }, { special: 11 }));
+        const west = level.sectors[0];
+        guardNotNull(west, 'no west room');
+        level.sectors[0] = { ...west, floor: 0, ceiling: height };
+        expect(levelFacts(level).exits).toEqual([{ secret: false, sectors, line: 3 }]);
+    });
+
+    it('DOOM-19: an exit switch in a shut alcove, or out of use range of the line beside it, is pressed from the alcove only', () => {
+        const lowWest = (lumps: LumpSpec[], ceiling: number) => {
+            const level = levelOf(lumps);
+            const west = level.sectors[0];
+            guardNotNull(west, 'no west room');
+            level.sectors[0] = { ...west, floor: 0, ceiling };
+            return levelFacts(level).exits.map(e => e.sectors);
+        };
+        /* a shut alcove (a closed door): the use trace stops at its line */
+        expect(lowWest(twoRoomsLumps({ floor: 0 }, { special: 11 }), 0)).toEqual([[0]]);
+        /* the switch on the west wall, 128 from the open line to the east room */
+        expect(
+            lowWest(twoRoomsLumps({ floor: 0 }, {}, { westWall: { special: 11, tag: 0 } }), 40),
+        ).toEqual([[0]]);
+    });
+
+    it('DOOM-19: a key on the back side of its line is picked up from its front too', () => {
+        const level = levelOf(
+            twoRoomsLumps({ floor: -40 }, { flip: true }, { things: [START, { x: 120, y: 64, type: 5 }] }),
+        );
+        expect(levelFacts(level).keys.map(k => k.sectors)).toEqual([[0, 1]]);
+    });
+
+    it('DOOM-19: a low alcove on the front of a flipped exit line is pressed from behind it too', () => {
+        const level = levelOf(twoRoomsLumps({ floor: 0 }, { special: 11, flip: true }));
+        const east = level.sectors[1];
+        guardNotNull(east, 'no east room');
+        level.sectors[1] = { ...east, floor: 0, ceiling: 40 };
+        expect(levelFacts(level).exits.map(e => e.sectors)).toEqual([[1, 0]]);
+    });
+
+    it.each([
+        [64, [0, 1]],
+        [65, [0]],
+    ])('DOOM-19: an exit switch %i from the open line beside its alcove', (gapToLine, sectors) => {
+        /* the switch on the west wall (x = 0); move the shared line to x = gapToLine */
+        const level = levelOf(
+            twoRoomsLumps({ floor: 0 }, {}, { westWall: { special: 11, tag: 0 } }),
+        );
+        const west = level.sectors[0];
+        guardNotNull(west, 'no west room');
+        level.sectors[0] = { ...west, floor: 0, ceiling: 40 };
+        level.vertices[2] = { x: gapToLine, y: 128 };
+        level.vertices[3] = { x: gapToLine, y: 0 };
+        expect(levelFacts(level).exits.map(e => e.sectors)).toEqual([sectors]);
     });
 
     it('has no start on a map with no player 1 start', () => {

@@ -7,7 +7,7 @@
  * walk-over teleporters link to their destination; damaging floors cost more to cross.
  */
 import type { Condition, NavGraph, NavLink } from '@gameslate/sdk';
-import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef } from './level.js';
+import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef, type Sector } from './level.js';
 import { edgesToLoops, sectorEdges } from './sectors.js';
 import { doorLocks } from './door-locks.js';
 import { lineTrigger, type KeyColour } from './specials.js';
@@ -46,10 +46,11 @@ function sectorSides(level: Level, line: Linedef): [number | undefined, number |
     return [side(line.right), side(line.left)];
 }
 
-/** Sectors that move out of the way: doors (opened by hand or remotely), moving floors/ceilings, lifts. */
-function movingSectors(level: Level): { doors: Set<number>; lifts: Set<number> } {
+/** Sectors that move out of the way: doors (opened by hand or remotely), moving floors/ceilings,
+ * and lifts, each with the lowest floor it goes down to. */
+function movingSectors(level: Level): { doors: Set<number>; lifts: Map<number, number> } {
     const doors = new Set<number>();
-    const lifts = new Set<number>();
+    const liftSectors = new Set<number>();
     const tagged = (tag: number, into: Set<number>) =>
         level.sectors.forEach((s, i) => tag !== 0 && s.tag === tag && into.add(i));
     for (const line of level.linedefs) {
@@ -58,17 +59,44 @@ function movingSectors(level: Level): { doors: Set<number>; lifts: Set<number> }
         if (t.activation === 'door') {
             const [, back] = sectorSides(level, line);
             if (back !== undefined) doors.add(back);
-        } else if (t.action === 'lift') tagged(line.tag, lifts);
+        } else if (t.action === 'lift') tagged(line.tag, liftSectors);
         /* doors, floors, ceilings and stairs moved by a switch, line or shot elsewhere: the
          * secret's or room's description says what to trigger; the route assumes it's done */
         else if (t.action !== 'teleport' && t.action !== 'exit') tagged(line.tag, doors);
     }
-    return { doors, lifts };
+    return { doors, lifts: liftBottoms(level, liftSectors) };
 }
+
+/*
+ * A lift goes down to the lowest floor beside it, or stays at its own when that is lower
+ * (EV_DoPlat's P_FindLowestFloorSurrounding, p_plats.c), and back up to where it rests. So the
+ * player can step on or off it at any height between: a lift resting closed against its ceiling,
+ * or one whose way off is only open at the bottom, is still a way through. DOOM-19.
+ */
+function liftBottoms(level: Level, lifts: ReadonlySet<number>): Map<number, number> {
+    const bottoms = new Map<number, number>();
+    for (const lift of lifts) bottoms.set(lift, getSector(level, lift).floor);
+    for (const line of level.linedefs) {
+        const [front, back] = sectorSides(level, line);
+        if (front === undefined || back === undefined) continue;
+        for (const [lift, beside] of [
+            [front, back],
+            [back, front],
+        ] as const) {
+            const bottom = bottoms.get(lift);
+            const floor = getSector(level, beside).floor;
+            if (bottom !== undefined && floor < bottom) bottoms.set(lift, floor);
+        }
+    }
+    return bottoms;
+}
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 interface Moving {
     doors: Set<number>;
-    lifts: Set<number>;
+    /** each lift sector and the lowest floor it goes down to */
+    lifts: Map<number, number>;
     /** locked door sectors and the key colours that open them (door-locks.ts) */
     locked: Map<number, KeyColour[]>;
 }
@@ -96,10 +124,29 @@ function crossing(
     const b = getSector(level, to);
     if (line.flags & ML_BLOCKING) return null;
     if (moving.doors.has(to) || moving.doors.has(from)) return 'door';
-    const rise = b.floor - a.floor;
-    if (rise > MAX_STEP) return moving.lifts.has(to) ? 'lift' : null;
-    const headroom = Math.min(a.ceiling, b.ceiling) - Math.max(a.floor, b.floor);
-    if (headroom < PLAYER_HEIGHT && !moving.doors.has(from)) return null;
+    const plain = step(a, b, { from: a.floor, to: b.floor });
+    if (plain) return plain;
+    /* a lift's floor stops wherever suits the crossing, between its bottom and its rest: level
+     * with the other side's floor if it can */
+    const floorFor = (sector: number, rest: number, other: number) => {
+        const bottom = moving.lifts.get(sector);
+        return bottom === undefined ? rest : clamp(other, bottom, rest);
+    };
+    const fromFloor = floorFor(from, a.floor, b.floor);
+    const toFloor = floorFor(to, b.floor, fromFloor);
+    if (fromFloor === a.floor && toFloor === b.floor) return null;
+    return step(a, b, { from: fromFloor, to: toFloor }) ? 'lift' : null;
+}
+
+/* a walk or a drop between floors at these heights, under the two sectors' ceilings, or neither */
+function step(
+    a: Sector,
+    b: Sector,
+    floors: { from: number; to: number },
+): 'walk' | 'drop' | null {
+    const rise = floors.to - floors.from;
+    const headroom = Math.min(a.ceiling, b.ceiling) - Math.max(floors.from, floors.to);
+    if (rise > MAX_STEP || headroom < PLAYER_HEIGHT) return null;
     return rise < -MAX_STEP ? 'drop' : 'walk';
 }
 
