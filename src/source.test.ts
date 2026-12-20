@@ -69,7 +69,11 @@ describe('dsda-doom source', () => {
         mem.at(demoplayback, 4).writeInt32LE(1);
         const session = doomPlugin.createSession(mem.memory());
         /* the demo's poll records the Stimpack as seen (its flags hidden): the leak under test */
-        expect(session?.poll()?.flags).toEqual({ attract_demo: true });
+        const demo = session?.poll();
+        expect(demo?.flags).toEqual({ attract_demo: true });
+        /* DOOM-12: the level's live monsters, read from the same thinkers as in play */
+        expect(demo?.enemies).toEqual([expect.objectContaining({ label: 'Imp' })]);
+        expect(demo).not.toHaveProperty('counters');
         /* the demo ends and the player starts the same map: the Stimpack is gone from the start */
         mem.at(demoplayback, 4).writeInt32LE(0);
         mem.at(IMP + BigInt(O.thinker.next), 8).writeBigUInt64LE(HEAD);

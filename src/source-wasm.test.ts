@@ -152,6 +152,8 @@ describe('Chocolate Doom (WebAssembly) source', () => {
             provenance: state?.provenance,
             locationId: 'freedoom1.e1m1',
             position: { x: -64, y: 0, z: 128, headingDeg: 180 },
+            /* DOOM-12: the level's live monsters, read from the same thinkers as in play */
+            enemies: [expect.objectContaining({ label: 'Imp' })],
             objectives: {},
             flags: { attract_demo: true },
         });

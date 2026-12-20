@@ -8,17 +8,20 @@
 - **DOOM-02** On the title and in its attract demos, nothing the demo marine reads is shown as
   the player's: health, armour, ammo, kills, items, secrets and monsters are left out, so the app
   says "Not tracked"; between the demos' reels the position is left out too. _(found in review,
-  2026-12-06)_ While a demo plays a level, its marine's position is carried (DOOM-12).
+  2026-12-06)_ While a demo plays a level, its marine's position and the level's monsters are carried
+  (DOOM-12).
 - **DOOM-03** "How do I reach the exit?" (until 0.10.0 "Where is the exit?") isn't offered on the title, where there is no exit to find,
   nor while an attract demo plays a level, whose exit isn't the player's to find. _(found in
   review, 2026-12-07)_
 - **DOOM-12** While an attract demo plays a level, the Map shows the demo's level and follows its
-  marine: the state carries the demo's map as the location, the marine's position, and the
-  `attract_demo` flag; items the demo's marine saw aren't carried into the player's own game of
+  marine: the state carries the demo's map as the location, the marine's position, the level's
+  live monsters (as in play: level data, not progress) and the `attract_demo` flag; items the demo's marine saw aren't carried into the player's own game of
   that map, and the status strip reads "Watching the game's demo". It carries nothing
-  else the demo reads: no difficulty, vitals, ammo, kills, items, secrets, item flags, monsters
-  or held items, which stay "Not tracked". _(#86, 2026-12-19: "The companion app doesn't work
-  on the attract demo either. That would have been a good selling point for it??")_
+  else the demo reads: no difficulty, vitals, ammo, kills, items, secrets, item flags or held
+  items, which stay "Not tracked". _(#86, 2026-12-19: "The companion app doesn't work
+  on the attract demo either. That would have been a good selling point for it??")_ The monsters
+  since 0.10.0 _(the maintainer, 2026-12-20, watching the demo page: "the cursor/user moves
+  correctly however enemies are not displayed")_.
 
 ## The level guide
 

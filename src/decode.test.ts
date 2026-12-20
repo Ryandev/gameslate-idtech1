@@ -83,7 +83,9 @@ describe('the title screen', () => {
 
     /* The player struct and the level there are the demo's, not the player's: unread, not empty */
     it.each(TITLE_ROWS)('DOOM-02: %o leaves out what the demo marine and its level read', over => {
-        const s = decodeDoomSnapshot(raw(over));
+        /* a live monster in memory, so leaving the monsters out is the decoder's doing */
+        const imp = { ...placed(3001), flags: O.mf.countKill, health: 60 };
+        const s = decodeDoomSnapshot(raw({ ...over, things: [imp] }));
         for (const field of ['inventory', 'equipped', 'counters', 'flagSets', 'enemies']) {
             expect(s).not.toHaveProperty(field);
         }
@@ -166,20 +168,44 @@ describe('an attract demo playing a level (DOOM-12)', () => {
         expect([at(100), at(164)]).toEqual([100, 164]);
     });
 
-    it("records none of the player's progress: skill, numbers, items, secrets, monsters", () => {
+    it("records none of the player's progress: skill, numbers, kills, items, secrets", () => {
         const s = demo();
         expect(s).toEqual({
             phase: 'title',
             provenance: s.provenance,
             locationId: 'doom.e2m3',
             position: s.position,
+            enemies: [],
             objectives: {},
             flags: { attract_demo: true },
         });
-        const progress = ['difficulty', 'inventory', 'equipped', 'counters', 'flagSets', 'enemies'];
+        expect(readCounter(s, 'kills')).toBeUndefined();
+        expect(readCounter(s, 'killsTotal')).toBeUndefined();
+        const progress = ['difficulty', 'inventory', 'equipped', 'counters', 'flagSets'];
         for (const field of progress) {
             expect(s).not.toHaveProperty(field);
         }
+    });
+
+    it("DOOM-12: shows the level's live monsters, as in play, and still no kill count", () => {
+        const imp: RawThing = {
+            addr: 0xa00000n,
+            x: 320 * FIXED,
+            y: -128 * FIXED,
+            z: 0,
+            angle: 0,
+            doomednum: 3001,
+            flags: O.mf.countKill,
+            health: 60,
+            spawn: { x: 320, y: -128, type: 3001 },
+        };
+        const dead = { ...imp, addr: 0xb00000n, health: 0, flags: O.mf.countKill | O.mf.corpse };
+        const s = decodeDoomSnapshot(raw({ ...DEMO, things: [imp, dead], kills: 7 }));
+        expect(s.enemies).toEqual([
+            { id: 'mobj_a00000', label: 'Imp', x: 320, y: 0, z: -128, headingDeg: 0 },
+        ]);
+        expect(s).not.toHaveProperty('counters');
+        expect(readCounter(s, 'kills')).toBeUndefined();
     });
 
     it('has no position while the demo marine has no map object', () => {

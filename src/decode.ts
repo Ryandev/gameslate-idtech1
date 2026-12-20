@@ -238,9 +238,10 @@ function positionOf(m: DoomRawSnapshot['mobj']): GameState['position'] {
 }
 
 /*
- * An attract demo playing a level: its map and its marine's position, so the Map follows the
- * demo (DOOM-12). Its skill, numbers, items, secrets and monsters are the demo's, not the
- * player's, and are left out, as on the title (DOOM-02).
+ * An attract demo playing a level: its map, its marine's position and the level's live monsters,
+ * so the Map follows the demo as it would the player (DOOM-12). Monsters are the level's, not
+ * progress. Its skill, numbers, kills, items and secrets are the demo's run, not the player's,
+ * and are left out, as on the title (DOOM-02).
  */
 function attractDemoState(raw: DoomRawSnapshot): GameState {
     return {
@@ -248,6 +249,7 @@ function attractDemoState(raw: DoomRawSnapshot): GameState {
         provenance: { source: 'ram', asOf: raw.timestamp, frame: raw.levelTimeTics },
         locationId: mapIdFor(raw),
         position: positionOf(raw.mobj),
+        enemies: liveEnemies(raw.things),
         objectives: {},
         flags: { [ATTRACT_DEMO_FLAG]: true },
     };

@@ -142,10 +142,12 @@ describe('in the sandbox', () => {
         expect(state?.locationId).toBe('doom2.map01');
         expect(state?.position).toEqual({ x: -64, y: 0, z: 128, headingDeg: 180 });
         expect(state?.flags).toEqual({ attract_demo: true });
-        const progress = ['difficulty', 'inventory', 'equipped', 'counters', 'flagSets', 'enemies'];
+        const progress = ['difficulty', 'inventory', 'equipped', 'counters', 'flagSets'];
         for (const field of progress) {
             expect(state).not.toHaveProperty(field);
         }
+        /* the level's live monsters are shown, as in play: level data, not progress (DOOM-12) */
+        expect(state?.enemies?.map(e => e.label)).toEqual(['Imp']);
         const pack = plugin.live.packs[0];
         expect(pack && state && packViewsFor(pack, state).statusStrip).toEqual({
             label: 'MAP01',
