@@ -1,6 +1,7 @@
 import type { Bytes, EnemyActor } from '@gameslate/sdk';
 import type { KeyColourName } from './guide-flags.js';
-import { findMonster, monsterName, type MonsterNames } from './monsters.js';
+import { findMonster, monsterName } from './monsters.js';
+import type { GameNames } from './names.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
 /*
@@ -97,17 +98,17 @@ const UNNAMED_MONSTER = 'Monster';
  * Monsters still alive, as live markers named as this game names them (monsters.ts), so a dot's
  * card finds its Ref facts (world axes: x, height, y; Doom angles anticlockwise from east).
  */
-export function liveEnemies(things: readonly RawThing[], names: MonsterNames): EnemyActor[] {
+export function liveEnemies(things: readonly RawThing[], names: GameNames): EnemyActor[] {
     return things.filter(isAliveMonster).map(t => {
         const monster = findMonster(t.doomednum);
         return {
-        id: `mobj_${t.addr.toString(16)}`,
-        label: (monster && monsterName(monster, names)) ?? UNNAMED_MONSTER,
-        x: t.x / FIXED_ONE,
-        y: t.z / FIXED_ONE,
-        z: t.y / FIXED_ONE,
-        /* the same convention as the player's heading (the map layer turns it to screen space) */
-        headingDeg: (t.angle / ANGLE_FULL) * 360,
+            id: `mobj_${t.addr.toString(16)}`,
+            label: (monster && monsterName(monster, names)) ?? UNNAMED_MONSTER,
+            x: t.x / FIXED_ONE,
+            y: t.z / FIXED_ONE,
+            z: t.y / FIXED_ONE,
+            /* the same convention as the player's heading (the map layer turns it to screen space) */
+            headingDeg: (t.angle / ANGLE_FULL) * 360,
         };
     });
 }

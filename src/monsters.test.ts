@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dropName, findMonster, MONSTERS, monsterName, monsterNamesFor } from './monsters.js';
+import { dropName, findMonster, MONSTERS, monsterName } from './monsters.js';
+import { namesFor } from './names.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 import { liveEnemies, type RawThing } from './things.js';
 
@@ -15,7 +16,7 @@ describe('DOOM-17: whose names a game uses, by its IWAD', () => {
         ['tnt.wad', 'doom'],
         [null, 'doom'],
     ] as const)('%s is %s', (iwad, names) => {
-        expect(monsterNamesFor(iwad)).toBe(names);
+        expect(namesFor(iwad)).toBe(names);
     });
 });
 
@@ -54,7 +55,7 @@ describe('DOOM-17: the monster table', () => {
         ]);
     });
 
-    it("writes each tip on a fact line (80 characters), naming no monster or weapon", () => {
+    it('writes each tip on a fact line (80 characters), naming no monster or weapon', () => {
         for (const m of MONSTERS) {
             expect(m.tip.length, m.names.doom).toBeLessThanOrEqual(80);
             const tip = m.tip.toLowerCase();
@@ -63,7 +64,7 @@ describe('DOOM-17: the monster table', () => {
         }
     });
 
-    it("names a drop as each game names it", () => {
+    it('names a drop as each game names it', () => {
         const zombie = findMonster(3004);
         const imp = findMonster(3001);
         if (!zombie || !imp) throw new Error('no zombie or imp in the table');

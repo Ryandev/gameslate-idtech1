@@ -8,6 +8,7 @@ import type { AssetOutput } from '@gameslate/sdk';
 import { DOOM_ICON_SPRITES, OPTIONAL_ICONS, type DoomIconId } from '../icons.js';
 import { findSprite, type Rgba } from './textures.js';
 import type { Wad } from './wad.js';
+import type { GameNames } from '../names.js';
 
 export const ICON_ASSET = 'icons';
 /* a sprite is drawn this many times as large, square pixels: the app would scale a small one
@@ -40,11 +41,14 @@ function spriteIn(iwads: readonly Wad[], name: string): Rgba | null {
     return null;
 }
 
-/** What the pictures can't be built from these IWADs: a note for the asset list, or none. */
-export function iconNotes(iwads: readonly Wad[]): string[] {
+/** What the pictures can't be built from these IWADs: a note for the asset list, naming the
+ * weapon as `names` does, or none. */
+export function iconNotes(iwads: readonly Wad[], names: GameNames): string[] {
     if (iwads.length === 0) return ["no IWAD in these files: the inventory's pictures need one"];
     const has = (name: string) => iwads.some(w => w.lumps.some(l => l.name === name));
-    return [...OPTIONAL_ICONS].flatMap(([id, note]) => (has(DOOM_ICON_SPRITES[id]) ? [] : [note]));
+    return [...OPTIONAL_ICONS].flatMap(([id, note]) =>
+        has(DOOM_ICON_SPRITES[id]) ? [] : [note(names)],
+    );
 }
 
 /**

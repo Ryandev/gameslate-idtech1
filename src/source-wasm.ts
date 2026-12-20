@@ -2,7 +2,7 @@ import { seqlockSample } from '@gameslate/sdk/plugin';
 import type { GameMemory, PluginSession } from '@gameslate/sdk/plugin';
 import type { Bytes, GameState } from '@gameslate/sdk';
 import { campaignForWads, wadsFromCommandLine } from './campaigns.js';
-import { monsterNamesFor, type MonsterNames } from './monsters.js';
+import { namesFor, type GameNames } from './names.js';
 import { decodeDoomSnapshot, type DoomRawSnapshot } from './decode.js';
 import { DSDA_0_30_1 as DSDA } from './offsets.js';
 import { CHOCOLATE_DOOM_WASM32 as O } from './offsets-wasm32.js';
@@ -23,7 +23,15 @@ const MAX_THINGS = 8192;
 /* vanilla's sector special for a secret */
 const SECRET_SPECIAL = 9;
 /* campaigns whose maps are MAP01-MAP32 (GameMode commercial); the rest are ExMy */
-const COMMERCIAL = new Set(['doom2', 'tnt', 'plutonia', 'nerve', 'masterlevels', 'id1', 'freedoom2']);
+const COMMERCIAL = new Set([
+    'doom2',
+    'tnt',
+    'plutonia',
+    'nerve',
+    'masterlevels',
+    'id1',
+    'freedoom2',
+]);
 
 type SymbolName = (typeof O.symbols)[number];
 
@@ -148,13 +156,15 @@ function sectorFlags(mem: WasmMemory, secret: readonly number[]): number[] {
 function readPlayerMobj(mem: WasmMemory, player: Bytes) {
     const mo = player.readUInt32LE(O.player.mo);
     const mobj = mo > POINTER_FLOOR ? mem.bytes(mo, O.mobj.health + 4) : null;
-    return mobj && {
-        x: mobj.readInt32LE(O.mobj.x),
-        y: mobj.readInt32LE(O.mobj.y),
-        z: mobj.readInt32LE(O.mobj.z),
-        angle: mobj.readUInt32LE(O.mobj.angle),
-        health: mobj.readInt32LE(O.mobj.health),
-    };
+    return (
+        mobj && {
+            x: mobj.readInt32LE(O.mobj.x),
+            y: mobj.readInt32LE(O.mobj.y),
+            z: mobj.readInt32LE(O.mobj.z),
+            angle: mobj.readUInt32LE(O.mobj.angle),
+            health: mobj.readInt32LE(O.mobj.health),
+        }
+    );
 }
 
 function readPlayer(mem: WasmMemory, player: Bytes) {
@@ -191,7 +201,7 @@ function readOthers(mem: WasmMemory, consolePlayer: number): DoomRawSnapshot['ot
 
 interface Level {
     campaign: string | null;
-    monsterNames: MonsterNames;
+    names: GameNames;
     secret: number[];
     itemsSeen: Set<string>;
 }
@@ -204,7 +214,7 @@ function readSnapshot(mem: WasmMemory, level: Level, gamemode: number): DoomRawS
     return {
         timestamp: Date.now(),
         campaign: level.campaign,
-        monsterNames: level.monsterNames,
+        names: level.names,
         gamestate: mem.i32('gamestate'),
         gamemode,
         menuActive: mem.i32('menuactive'),
@@ -233,10 +243,12 @@ export function createWasmSession(reader: GameMemory): PluginSession | null {
     const campaign = wads.length > 0 ? campaignForWads(wads) : null;
     /* the engine does not export its game mode: the maps' names follow from the campaign */
     const gamemode =
-        campaign !== null && COMMERCIAL.has(campaign) ? DSDA.gamemode.commercial : DSDA.gamemode.retail;
+        campaign !== null && COMMERCIAL.has(campaign)
+            ? DSDA.gamemode.commercial
+            : DSDA.gamemode.retail;
     const level: Level = {
         campaign,
-        monsterNames: monsterNamesFor(wads[0] ?? null),
+        names: namesFor(wads[0] ?? null),
         secret: [],
         itemsSeen: new Set(),
     };

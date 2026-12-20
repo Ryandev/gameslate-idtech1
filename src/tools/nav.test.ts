@@ -1,4 +1,4 @@
-import { NavGraphSchema } from '@gameslate/sdk';
+import { evaluate, NavGraphSchema, type Condition } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { readLevel } from './level.js';
 import { levelToNavGraph } from './nav.js';
@@ -10,6 +10,29 @@ function twoRooms(...args: Parameters<typeof twoRoomsLumps>) {
     if (!map) throw new Error('no map');
     return NavGraphSchema.parse(levelToNavGraph(readLevel(map)));
 }
+
+/* a colour's keycard and skull key, under Doom's ids and Freedoom's (names.ts, DOOM-18) */
+const keyOf = (colour: string) => ({
+    any: [
+        { has: `${colour}_keycard` },
+        { has: `freedoom_${colour}_keycard` },
+        { has: `${colour}_skull` },
+        { has: `freedoom_${colour}_skull` },
+    ],
+});
+const EITHER_GAMES_KEY = { blue: keyOf('blue'), yellow: keyOf('yellow') };
+
+/* a link's key requirement, for a player holding `inventory` */
+const holdingIn = (requires: Condition, inventory: string[]) =>
+    evaluate(requires, {
+        phase: 'in_stage',
+        provenance: { source: 'ram', asOf: 0 },
+        locationId: '',
+        position: null,
+        objectives: {},
+        flags: {},
+        inventory,
+    });
 
 const kinds = (g: ReturnType<typeof twoRooms>) =>
     g.links.map(l => `${l.from}->${l.to}:${l.kind}`).sort();
@@ -43,18 +66,31 @@ describe('levelToNavGraph', () => {
             l => l.to === 1,
         );
         expect(blue?.requiresLabel).toBe('the blue key');
-        expect(blue?.requires).toEqual({ any: [{ has: 'blue_keycard' }, { has: 'blue_skull' }] });
+        expect(blue?.requires).toEqual(EITHER_GAMES_KEY.blue);
+    });
+
+    it("DOOM-18: a locked door opens to the key Freedoom names apart, as to Doom's", () => {
+        const requires = twoRooms({ floor: 0, ceiling: 0 }, { special: 26 }).links.find(
+            l => l.to === 1,
+        )?.requires;
+        if (!requires) throw new Error('the blue door needs no key');
+        const holding = (inventory: string[]) => holdingIn(requires, inventory);
+        expect(holding(['freedoom_blue_keycard'])).toBe('met');
+        expect(holding(['freedoom_blue_skull'])).toBe('met');
+        expect(holding(['blue_keycard'])).toBe('met');
+        expect(holding(['freedoom_red_keycard'])).toBe('unmet');
     });
 
     it('DOOM-13: a door only a locked switch opens needs that key, as a locked door does', () => {
         /* the east room is a door (tag 7) that the west wall's S1 blue-locked switch (133) opens */
         const east = (special: number) =>
-            twoRooms({ floor: 0, ceiling: 0, tag: 7 }, {}, { westWall: { special, tag: 7 } })
-                .links.find(l => l.to === 1);
+            twoRooms(
+                { floor: 0, ceiling: 0, tag: 7 },
+                {},
+                { westWall: { special, tag: 7 } },
+            ).links.find(l => l.to === 1);
         expect(east(133)?.requiresLabel).toBe('the blue key');
-        expect(east(133)?.requires).toEqual({
-            any: [{ has: 'blue_keycard' }, { has: 'blue_skull' }],
-        });
+        expect(east(133)?.requires).toEqual(EITHER_GAMES_KEY.blue);
         /* an unlocked switch (S1 open door, 103) needs nothing */
         expect(east(103)).not.toHaveProperty('requires');
     });
@@ -78,10 +114,7 @@ describe('levelToNavGraph', () => {
         /* in the order of the lines: the west wall's switch comes first */
         expect(east?.requiresLabel).toBe('the blue key or the yellow key');
         expect(east?.requires).toEqual({
-            any: [
-                { any: [{ has: 'blue_keycard' }, { has: 'blue_skull' }] },
-                { any: [{ has: 'yellow_keycard' }, { has: 'yellow_skull' }] },
-            ],
+            any: [EITHER_GAMES_KEY.blue, EITHER_GAMES_KEY.yellow],
         });
     });
 
@@ -96,7 +129,11 @@ describe('levelToNavGraph', () => {
     });
 
     it('DOOM-13: the way out of a locked door sector is locked too', () => {
-        const g = twoRooms({ floor: 0, ceiling: 0, tag: 7 }, {}, { westWall: { special: 133, tag: 7 } });
+        const g = twoRooms(
+            { floor: 0, ceiling: 0, tag: 7 },
+            {},
+            { westWall: { special: 133, tag: 7 } },
+        );
         const back = g.links.find(l => l.from === 1 && l.to === 0);
         expect(back?.requiresLabel).toBe('the blue key');
     });
@@ -122,5 +159,15 @@ describe('levelToNavGraph', () => {
             ).links.find(l => l.to === 1);
         expect(any(0)?.requiresLabel).toBe('a key');
         expect(any(133)?.requiresLabel).toBe('a key');
+    });
+
+    it("DOOM-18: a door any key opens takes either game's key", () => {
+        const requires = twoRooms({ floor: 0, ceiling: 0 }, { special: ANY_KEY_DOOR }).links.find(
+            l => l.to === 1,
+        )?.requires;
+        if (!requires) throw new Error('the any-key door needs no key');
+        expect(holdingIn(requires, ['freedoom_red_skull'])).toBe('met');
+        expect(holdingIn(requires, ['yellow_keycard'])).toBe('met');
+        expect(holdingIn(requires, [])).toBe('unmet');
     });
 });

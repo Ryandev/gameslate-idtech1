@@ -11,7 +11,7 @@
     "lint:caps": "node tools/lint-caps.mjs",
     "test": "vitest run",
     "build": "gameslate-plugin build plugin --out dist/idtech1 --tested-with 2.3.0 --tested-with 2.4.2",
-    "golden": "FREEDOOM2_WAD=$(node scripts/fetch-freedoom.mjs) vitest run src/tools/freedoom.golden.test.ts",
+    "golden": "FREEDOOM2_WAD=$(node scripts/fetch-freedoom.mjs) vitest run src/tools/freedoom.golden.test.ts src/tools/names.freedoom.test.ts",
     "check": "node tools/wait-for-quiet.mjs -- yarn run check:run",
     "check:run": "yarn typecheck && yarn lint:caps && yarn test && yarn build && yarn validate && yarn support",
     "audit:deps": "node tools/audit-deps.mjs",

@@ -2,14 +2,14 @@ import type { GameMemory, GamePlugin, PluginSession } from '@gameslate/sdk/plugi
 import { seqlockSample } from '@gameslate/sdk/plugin';
 import type { Bytes, GameState } from '@gameslate/sdk';
 import { campaignForWads, wadsFromCommandLine } from './campaigns.js';
-import { monsterNamesFor, type MonsterNames } from './monsters.js';
+import { namesFor, type GameNames } from './names.js';
 import type { DoomRawSnapshot } from './decode.js';
 import { presentItems, readThings } from './things.js';
 
 /** What a session remembers about the current level. */
 interface LevelMemo {
     campaign: string | null;
-    monsterNames: MonsterNames;
+    names: GameNames;
     secretSectors: number[];
     /** present-flags of placed items seen since the level started (so a taken item reads "gone") */
     itemsSeen: Set<string>;
@@ -158,7 +158,7 @@ function readOthers(mem: DsdaMemory, consolePlayer: number): DoomRawSnapshot['ot
 }
 
 function readSnapshot(mem: DsdaMemory, level: LevelMemo, levelTimeTics: number): DoomRawSnapshot {
-    const { campaign, monsterNames, secretSectors, itemsSeen } = level;
+    const { campaign, names, secretSectors, itemsSeen } = level;
     const things = mem.i32('gamestate') === O.gamestate.level ? readThings(mem) : [];
     for (const key of presentItems(things)) itemsSeen.add(key);
     const consolePlayer = mem.i32('consoleplayer');
@@ -166,7 +166,7 @@ function readSnapshot(mem: DsdaMemory, level: LevelMemo, levelTimeTics: number):
     return {
         timestamp: Date.now(),
         campaign,
-        monsterNames,
+        names,
         gamestate: mem.i32('gamestate'),
         gamemode: mem.i32('gamemode'),
         menuActive: mem.i32('menuactive'),
@@ -206,7 +206,7 @@ function createSession(reader: GameMemory): PluginSession | null {
     let mapKey = '';
     const level: LevelMemo = {
         campaign,
-        monsterNames: monsterNamesFor(wads[0] ?? null),
+        names: namesFor(wads[0] ?? null),
         secretSectors: [],
         itemsSeen: new Set(),
     };

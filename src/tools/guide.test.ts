@@ -14,6 +14,7 @@ import {
 } from './guide.js';
 import { readLevel } from './level.js';
 import { levelToLocation } from './map.js';
+import type { GameNames } from '../names.js';
 import {
     buildWad,
     squareRoomLumps,
@@ -95,11 +96,14 @@ describe('levelFacts: the keys, exits and secrets a map holds', () => {
     it.each([
         [11, [0]],
         [52, [0, 1]],
-    ])('DOOM-13: exit special %i on a two-sided line is used from sectors %o', (special, sectors) => {
-        /* the shared line's front faces the west room (0), its back the east room (1) */
-        const { exits } = levelFacts(levelOf(twoRoomsLumps({ floor: 0 }, { special })));
-        expect(exits).toEqual([{ secret: false, sectors, line: 3 }]);
-    });
+    ])(
+        'DOOM-13: exit special %i on a two-sided line is used from sectors %o',
+        (special, sectors) => {
+            /* the shared line's front faces the west room (0), its back the east room (1) */
+            const { exits } = levelFacts(levelOf(twoRoomsLumps({ floor: 0 }, { special })));
+            expect(exits).toEqual([{ secret: false, sectors, line: 3 }]);
+        },
+    );
 
     it('DOOM-13: a secret sector, vanilla or Boom, is one of the secrets', () => {
         expect(room([], { special: 9 }).secrets).toEqual([0]);
@@ -160,7 +164,11 @@ const ids = (keys: readonly KeyPlace[]) => keys.map(k => k.id);
 describe('routeLevel: the keys in order and what each exit needs', () => {
     it('DOOM-13: a level with no keys needs none for its exit', () => {
         const route = routeLevel(corridor(['', '']), facts({ exits: [exitAt(2)] }));
-        expect(route).toEqual({ keys: [], exit: { kind: 'keys', colours: [] }, secretExit: undefined });
+        expect(route).toEqual({
+            keys: [],
+            exit: { kind: 'keys', colours: [] },
+            secretExit: undefined,
+        });
     });
 
     it('DOOM-13: takes the keys in the order the doors allow, whatever order the map lists them', () => {
@@ -274,7 +282,10 @@ describe("the guide's templates", () => {
         ],
         [{ exit: { kind: 'unknown' }, secretExit: undefined }, 'Reach the exit'],
         [
-            { exit: { kind: 'keys', colours: [] }, secretExit: { kind: 'keys', colours: ['blue'] } },
+            {
+                exit: { kind: 'keys', colours: [] },
+                secretExit: { kind: 'keys', colours: ['blue'] },
+            },
             'Reach the exit (no key needed) or the secret exit (needs the blue key)',
         ],
         [{ exit: undefined, secretExit: { kind: 'unknown' } }, 'Reach the secret exit'],
@@ -285,10 +296,19 @@ describe("the guide's templates", () => {
     });
 
     it('DOOM-13: a key says how many doors it opens, and nothing when none', () => {
-        expect(keyObjectiveLabel('blue_skull', 0)).toBe('Get the Blue Skull Key');
-        expect(keyObjectiveLabel('red_keycard', 1)).toBe('Get the Red Keycard (opens 1 door)');
-        expect(keyObjectiveLabel('yellow_keycard', 3)).toBe(
+        expect(keyObjectiveLabel('blue_skull', 0, 'doom')).toBe('Get the Blue Skull Key');
+        expect(keyObjectiveLabel('red_keycard', 1, 'doom')).toBe(
+            'Get the Red Keycard (opens 1 door)',
+        );
+        expect(keyObjectiveLabel('yellow_keycard', 3, 'doom')).toBe(
             'Get the Yellow Keycard (opens 3 doors)',
+        );
+    });
+
+    it("DOOM-18: a key's row names it as Freedoom does in a Freedoom game", () => {
+        expect(keyObjectiveLabel('blue_skull', 0, 'freedoom')).toBe('Get the Blue Skeleton Key');
+        expect(keyObjectiveLabel('red_keycard', 2, 'freedoom')).toBe(
+            'Get the Red Passcard (opens 2 doors)',
         );
     });
 
@@ -317,15 +337,15 @@ describe("the guide's templates", () => {
     });
 
     it("DOOM-13: fails loud when a secret's description no longer says where it is", () => {
-        expect(() => secretObjectiveLabel(1, 1, 'Secret 1 of 1 on this map (sector 3). Somewhere.')).toThrow(
-            /doesn't say where/,
-        );
+        expect(() =>
+            secretObjectiveLabel(1, 1, 'Secret 1 of 1 on this map (sector 3). Somewhere.'),
+        ).toThrow(/doesn't say where/);
     });
 });
 
 describe("a map's location carries its guide", () => {
-    const locationOf = (lumps: LumpSpec[], id = 'freedoom2.map01') =>
-        levelToLocation(levelOf(lumps), { id }).location;
+    const locationOf = (lumps: LumpSpec[], id = 'freedoom2.map01', names: GameNames = 'doom') =>
+        levelToLocation(levelOf(lumps), { id, names }).location;
     const pinsOf = (loc: ReturnType<typeof locationOf>) =>
         (loc.map?.layers ?? []).flatMap(l => l.landmarks);
 
@@ -351,7 +371,11 @@ describe("a map's location carries its guide", () => {
             },
         ]);
         /* "On Map" finds the key's and the exit's pins by their objective */
-        expect(pinsOf(loc).filter(p => p.requiresObjective).map(p => [p.label, p.requiresObjective])).toEqual([
+        expect(
+            pinsOf(loc)
+                .filter(p => p.requiresObjective)
+                .map(p => [p.label, p.requiresObjective]),
+        ).toEqual([
             ['Blue Skull Key', 'freedoom2.map01.key.blue_skull'],
             ['Secret Exit', 'freedoom2.map01.exit'],
         ]);
@@ -383,7 +407,11 @@ describe("a map's location carries its guide", () => {
 
     it("DOOM-14: a key's pin links the doors its colour opens, and each door links back", () => {
         const loc = locationOf(
-            twoRoomsLumps({ floor: 0, ceiling: 0 }, { special: 26 }, { things: [{ x: 32, y: 96, type: 5 }] }),
+            twoRoomsLumps(
+                { floor: 0, ceiling: 0 },
+                { special: 26 },
+                { things: [{ x: 32, y: 96, type: 5 }] },
+            ),
         );
         const pins = pinsOf(loc);
         const card = pins.find(p => p.label === 'Blue Keycard');
@@ -394,7 +422,11 @@ describe("a map's location carries its guide", () => {
         /* a red key opens no blue door */
         const red = pinsOf(
             locationOf(
-                twoRoomsLumps({ floor: 0, ceiling: 0 }, { special: 26 }, { things: [{ x: 32, y: 96, type: 13 }] }),
+                twoRoomsLumps(
+                    { floor: 0, ceiling: 0 },
+                    { special: 26 },
+                    { things: [{ x: 32, y: 96, type: 13 }] },
+                ),
             ),
         ).find(p => p.label === 'Red Keycard');
         expect(red).not.toHaveProperty('links');

@@ -6,18 +6,11 @@
  * (data-licensing.md).
  */
 import { actorLabelToSlug, type ActorFacts, type AssetOutput } from '@gameslate/sdk';
-import {
-    BESTIARY_ASSET,
-    dropName,
-    MONSTERS,
-    monsterName,
-    type Monster,
-    type MonsterNames,
-} from '../monsters.js';
+import { BESTIARY_ASSET, dropName, MONSTERS, monsterName, type Monster } from '../monsters.js';
+import type { GameNames } from '../names.js';
 import { findFrontFrame, type Rgba } from './textures.js';
 import type { Thing } from './level.js';
 import type { Wad } from './wad.js';
-
 
 /* a sprite is drawn this many times as large, square pixels, as the inventory's are */
 const PICTURE_SCALE = 2;
@@ -132,7 +125,9 @@ function levelLines(
             const on = groups[gi] ?? new Set<string>();
             return new Set([...(anySkill[ci] ?? [])].filter(name => !on.has(name)));
         });
-        return left.some(s => s.size > 0) ? [{ label: g.label, value: levelsText(campaigns, left) }] : [];
+        return left.some(s => s.size > 0)
+            ? [{ label: g.label, value: levelsText(campaigns, left) }]
+            : [];
     });
     return [{ label: 'Levels', value: levelsText(campaigns, anySkill) }, ...missing];
 }
@@ -151,7 +146,7 @@ function factsOf(
     m: Monster,
     name: string,
     key: string,
-    names: MonsterNames,
+    names: GameNames,
     levels: Array<{ label: string; value: string }>,
 ): ActorFacts {
     const drop = dropName(m, names);
@@ -191,7 +186,8 @@ function pictureOf(
 ): Rgba {
     const at = placed.findIndex(groups => groups.some(g => g.size > 0));
     const img = findFrontFrame(campaigns[at]?.wads ?? [], m.sprite);
-    if (!img) throw new Error(`no WAD in these files has a front frame of ${m.sprite} (type ${m.type})`);
+    if (!img)
+        throw new Error(`no WAD in these files has a front frame of ${m.sprite} (type ${m.type})`);
     return scaleUp(img, PICTURE_SCALE);
 }
 
@@ -208,10 +204,7 @@ function placedMonsters(campaigns: readonly BestiaryCampaign[]): Placed[] {
 }
 
 /** What the list leaves out of these levels: a note for each placed type the game names nothing. */
-export function bestiaryNotes(
-    campaigns: readonly BestiaryCampaign[],
-    names: MonsterNames,
-): string[] {
+export function bestiaryNotes(campaigns: readonly BestiaryCampaign[], names: GameNames): string[] {
     return placedMonsters(campaigns).flatMap(({ monster }) =>
         monsterName(monster, names) === undefined
             ? [
@@ -224,7 +217,7 @@ export function bestiaryNotes(
 /** The notes file and each monster's picture, under its actor key. */
 export function buildBestiary(
     campaigns: readonly BestiaryCampaign[],
-    names: MonsterNames,
+    names: GameNames,
 ): AssetOutput[] {
     const actors: Record<string, ActorFacts> = {};
     const pictures: AssetOutput[] = [];

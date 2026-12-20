@@ -43,7 +43,7 @@ src/               the Doom pack, decoder, offsets and source; src/tools/ the WA
 yarn install   # also points git at .githooks: a commit runs the check
 yarn run check # typecheck, lint caps, tests, build into dist/idtech1, validate, support
 yarn check-and-commit -m "type(scope): description" <path>...   # the check, then a commit of only those paths, on exit 0
-yarn golden    # downloads Freedoom 0.13.0 (BSD, pinned by sha256) and checks every map output
+yarn golden    # downloads Freedoom 0.13.0 (BSD, pinned by sha256) and checks every map output and every name (DOOM-18)
 ```
 
 The pack's look comes from four seed colours (`themeFromSeeds` in `@gameslate/sdk`, `src/pack.ts`);

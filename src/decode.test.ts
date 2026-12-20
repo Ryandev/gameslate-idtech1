@@ -3,48 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { DoomRawSnapshot } from './decode.js';
 import type { RawThing } from './things.js';
 import { decodeDoomSnapshot, foundSecretsBitset, mapIdFor } from './decode.js';
+import { rawSnapshot } from './decode-fixture.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 import pack from './pack.js';
 
 const FIXED = 65536;
 
-function raw(over: Partial<DoomRawSnapshot> = {}): DoomRawSnapshot {
-    return {
-        timestamp: 0,
-        campaign: 'doom',
-        monsterNames: 'doom',
-        gamestate: O.gamestate.level,
-        gamemode: O.gamemode.retail,
-        menuActive: 0,
-        demoPlayback: 0,
-        skill: 3,
-        episode: 1,
-        map: 3,
-        levelTimeTics: 35 * 75,
-        health: 87,
-        armor: 50,
-        cards: [1, 0, 0, 0, 0, 1],
-        backpack: 0,
-        readyWeapon: 2,
-        weaponOwned: [1, 1, 1, 0, 0, 0, 0, 0, 0],
-        ammo: [40, 12, 0, 0],
-        maxAmmo: [200, 50, 300, 50],
-        kills: 10,
-        items: 3,
-        secrets: 1,
-        totalKills: 40,
-        totalItems: 20,
-        totalSecrets: 4,
-        /* made-up values, no map's player start */
-        mobj: { x: 300 * FIXED, y: -700 * FIXED, z: 8 * FIXED, angle: 0x40000000 },
-        consolePlayer: 0,
-        others: [],
-        sectorFlags: [],
-        things: [],
-        itemsSeen: [],
-        ...over,
-    };
-}
+const raw = rawSnapshot;
 
 describe('mapIdFor', () => {
     it.each([
@@ -98,7 +63,7 @@ describe('the title screen', () => {
     });
 
     /* Regression: the title's locationId and difficulty were the attract demo's map and skill */
-    it.each(TITLE_ROWS)("DOOM-01: %o is at the title, with no difficulty, not a map", over => {
+    it.each(TITLE_ROWS)('DOOM-01: %o is at the title, with no difficulty, not a map', over => {
         const s = decodeDoomSnapshot(raw({ ...over, episode: 1, map: 5, skill: 2 }));
         expect(s.locationId).toBe('title');
         expect(s).not.toHaveProperty('difficulty');
@@ -109,15 +74,20 @@ describe('the title screen', () => {
         expect(pack.ui?.statusStrip?.(decodeDoomSnapshot(raw(over)))).toBeNull(),
     );
 
-    it.each([...TITLE_ROWS, DEMO])('DOOM-03: offers no "How do I reach the exit?" chip in %o', over => {
-        const chipIds = (r: DoomRawSnapshot) => {
-            const state = decodeDoomSnapshot(r);
-            const ctx = createEvaluationContext(pack.catalogue, state);
-            return getActiveChips(pack.catalogue, state, { location: 'E1M5' }, ctx).map(c => c.id);
-        };
-        expect(chipIds(raw(over))).toEqual([]);
-        expect(chipIds(raw())).toContain('find_exit');
-    });
+    it.each([...TITLE_ROWS, DEMO])(
+        'DOOM-03: offers no "How do I reach the exit?" chip in %o',
+        over => {
+            const chipIds = (r: DoomRawSnapshot) => {
+                const state = decodeDoomSnapshot(r);
+                const ctx = createEvaluationContext(pack.catalogue, state);
+                return getActiveChips(pack.catalogue, state, { location: 'E1M5' }, ctx).map(
+                    c => c.id,
+                );
+            };
+            expect(chipIds(raw(over))).toEqual([]);
+            expect(chipIds(raw())).toContain('find_exit');
+        },
+    );
 
     it('reads the same snapshot as the player when no demo plays', () => {
         const s = decodeDoomSnapshot(raw());
@@ -138,9 +108,8 @@ describe('the title screen', () => {
         { gamestate: O.gamestate.intermission },
         { gamestate: O.gamestate.level, menuActive: 1 },
         DEMO,
-    ])(
-        '%o still reads what the player holds',
-        over => expect(decodeDoomSnapshot(raw(over)).inventory).toContain('blue_keycard'),
+    ])('%o still reads what the player holds', over =>
+        expect(decodeDoomSnapshot(raw(over)).inventory).toContain('blue_keycard'),
     );
 });
 
@@ -185,7 +154,8 @@ describe('an attract demo playing a level (DOOM-12)', () => {
     });
 
     it('DOOM-12: follows the numbers as the demo plays', () => {
-        const health = (h: number) => readCounter(decodeDoomSnapshot(raw({ ...DEMO, health: h })), 'health');
+        const health = (h: number) =>
+            readCounter(decodeDoomSnapshot(raw({ ...DEMO, health: h })), 'health');
         expect([health(100), health(64)]).toEqual([100, 64]);
     });
 
@@ -316,20 +286,25 @@ describe('doom pack', () => {
         expect(ids(raw())).not.toContain('use_yellow_keycard');
     });
 
+    /* in one game or the other: Freedoom's twins (names.ts) come only from a Freedoom game */
     it('every catalogue item is an id the decoder can emit', () => {
-        const all = decodeDoomSnapshot(
-            raw({ cards: Array(6).fill(1), weaponOwned: Array(9).fill(1), backpack: 1 }),
-        );
-        const held = all.inventory;
-        if (!held) throw new Error('a player in a level has an inventory');
+        const held = (['doom', 'freedoom'] as const).flatMap(names => {
+            const all = decodeDoomSnapshot(
+                raw({ names, cards: Array(6).fill(1), weaponOwned: Array(9).fill(1), backpack: 1 }),
+            );
+            if (!all.inventory) throw new Error('a player in a level has an inventory');
+            return all.inventory;
+        });
         expect(pack.catalogue.items.map(i => i.id).filter(id => !held.includes(id))).toEqual([]);
     });
 
     it('every catalogue counter is emitted', () => {
-        const state = decodeDoomSnapshot(raw());
-        expect(pack.catalogue.counters.filter(c => state.counters?.[c.id] === undefined)).toEqual(
-            [],
+        const counters = (['doom', 'freedoom'] as const).map(
+            names => decodeDoomSnapshot(raw({ names })).counters ?? {},
         );
+        expect(
+            pack.catalogue.counters.filter(c => counters.every(read => read[c.id] === undefined)),
+        ).toEqual([]);
     });
 });
 
@@ -460,11 +435,19 @@ describe('co-op partners (DOOM-16)', () => {
     it.each([
         ['in play', {}],
         ["in an attract demo's co-op reel", DEMO],
-    ])("DOOM-16: each other marine is a partner in the level, %s", (_name, over) => {
+    ])('DOOM-16: each other marine is a partner in the level, %s', (_name, over) => {
         const s = decodeDoomSnapshot(raw({ ...over, others: two }));
         expect(s.partners).toEqual([
-            { player: 2, locationId: s.locationId, position: { x: 100, y: 0, z: 64, headingDeg: 0 } },
-            { player: 3, locationId: s.locationId, position: { x: 200, y: 0, z: 64, headingDeg: 0 } },
+            {
+                player: 2,
+                locationId: s.locationId,
+                position: { x: 100, y: 0, z: 64, headingDeg: 0 },
+            },
+            {
+                player: 3,
+                locationId: s.locationId,
+                position: { x: 200, y: 0, z: 64, headingDeg: 0 },
+            },
         ]);
         expect(s.locationId).not.toBe('title');
     });

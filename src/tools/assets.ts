@@ -13,7 +13,8 @@ import { DOOM_CAMPAIGNS, campaignForWads, campaignMapId } from '../campaigns.js'
 import { packAtlas } from './atlas.js';
 import { buildIcons, ICON_ASSET, iconNotes } from './icons.js';
 import { bestiaryNotes, buildBestiary, type BestiaryCampaign } from './bestiary.js';
-import { BESTIARY_ASSET, monsterNamesFor, type MonsterNames } from '../monsters.js';
+import { BESTIARY_ASSET } from '../monsters.js';
+import { namesFor, type GameNames } from '../names.js';
 import { parseThings } from './level.js';
 
 type Atlas = ReturnType<typeof packAtlas>;
@@ -39,7 +40,7 @@ interface CampaignMap {
 interface Campaign {
     id: string;
     title: string | undefined;
-    /** the IWAD's file name: whose names its monsters go by (monsters.ts) */
+    /** the IWAD's file name: whose names its monsters and items go by (names.ts) */
     iwadName: string;
     wads: Wad[];
     maps: CampaignMap[];
@@ -152,6 +153,8 @@ function buildMap(c: Campaign, m: CampaignMap): AssetOutput[] {
         id: m.id,
         title: m.title,
         act: actFor(c.title, m.map.name),
+        /* each campaign's pins and guide by its own IWAD's names (DOOM-18) */
+        names: namesFor(c.iwadName),
     });
     return [
         { kind: 'floorplan', id: m.id, drawing },
@@ -165,10 +168,10 @@ function buildMap(c: Campaign, m: CampaignMap): AssetOutput[] {
 const iwadsOf = (campaigns: readonly Campaign[]): Wad[] =>
     campaigns.flatMap(c => c.wads.filter(w => w.kind === 'IWAD'));
 
-/* Ref names its monsters one way, by the first campaign's IWAD: a pick of files is one campaign,
- * and a folder's are all id's (DOOM_CAMPAIGNS), so they never disagree */
-const monsterNamesOf = (campaigns: readonly Campaign[]): MonsterNames =>
-    monsterNamesFor(campaigns[0]?.iwadName ?? null);
+/* Ref and the asset list name things one way, by the first campaign's IWAD: a pick of files is
+ * one campaign, and a folder's are all id's (DOOM_CAMPAIGNS), so they never disagree */
+const namesOf = (campaigns: readonly Campaign[]): GameNames =>
+    namesFor(campaigns[0]?.iwadName ?? null);
 
 const bestiaryCampaigns = (campaigns: readonly Campaign[]): BestiaryCampaign[] =>
     campaigns.map(c => ({
@@ -192,7 +195,7 @@ function buildFrom(
 ): AssetOutput[] | null {
     if (id === bestiaryAssetId(pick)) {
         return campaigns.length
-            ? buildBestiary(bestiaryCampaigns(campaigns), monsterNamesOf(campaigns))
+            ? buildBestiary(bestiaryCampaigns(campaigns), namesOf(campaigns))
             : null;
     }
     if (id === ICON_ASSET) {
@@ -262,9 +265,9 @@ export function doomAssetExtractor(): AssetExtractor {
                 ],
                 notes: [
                     ...skipped,
-                    ...iconNotes(iwads),
+                    ...iconNotes(iwads, namesOf(found)),
                     ...found.flatMap(c => c.skipped),
-                    ...bestiaryNotes(bestiaryCampaigns(found), monsterNamesOf(found)),
+                    ...bestiaryNotes(bestiaryCampaigns(found), namesOf(found)),
                 ],
             };
         },

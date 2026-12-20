@@ -8,16 +8,21 @@ import { describe, expect, it } from 'vitest';
 import { readLevel } from './level.js';
 import { levelToLocation } from './map.js';
 import { secretCollectedBy, skillGate } from './pins.js';
+import { PICKUP_NAMES, type GameNames } from '../names.js';
 import { interiorPoint } from './sectors.js';
 import { buildWad, int16s, squareRoomLumps, type RoomThing } from './synthetic-wad.js';
 import { findMaps, readWad } from './wad.js';
 
 const ALL_SKILLS = 0x7;
 
-function squareRoom(things: RoomThing[], opts: { special?: number; exitSpecial?: number } = {}) {
+function squareRoom(
+    things: RoomThing[],
+    opts: { special?: number; exitSpecial?: number } = {},
+    names: GameNames = 'doom',
+) {
     const [map] = findMaps(readWad(buildWad(squareRoomLumps(things, opts)), 'test'));
     if (!map) throw new Error('no map');
-    return levelToLocation(readLevel(map), { id: `test.${map.name.toLowerCase()}` });
+    return levelToLocation(readLevel(map), { id: `test.${map.name.toLowerCase()}`, names });
 }
 
 describe('skillGate', () => {
@@ -109,6 +114,27 @@ describe('item pins', () => {
         expect(pins.find(p => p.label === 'Box of Bullets')?.collectedBy).toEqual({
             not: { flag: 'item_200_200_2048' },
         });
+    });
+});
+
+describe('DOOM-18: item pins are named as the game being played names them', () => {
+    /* one of every pickup, a step apart in the room */
+    const every = [...PICKUP_NAMES.keys()].map((type, i) => ({
+        x: 8 + (i % 8) * 16,
+        y: 8 + Math.floor(i / 8) * 16,
+        type,
+    }));
+    const labels = (names: GameNames) =>
+        (squareRoom(every, {}, names).location.map?.layers[0]?.landmarks ?? [])
+            .filter(p => p.id.startsWith('thing_') && p.kind !== 'entry')
+            .map(p => p.label);
+
+    it("names each by Freedoom's name in a Freedoom game", () => {
+        expect(labels('freedoom')).toEqual([...PICKUP_NAMES.values()].map(n => n.freedoom));
+    });
+
+    it("names each by Doom's name in Doom", () => {
+        expect(labels('doom')).toEqual([...PICKUP_NAMES.values()].map(n => n.doom));
     });
 });
 
@@ -235,7 +261,7 @@ describe('levelToLocation on a map with more vertices than a call takes argument
         );
         const [map] = findMaps(readWad(buildWad(lumps), 'test'));
         if (!map) throw new Error('no map');
-        const { location } = levelToLocation(readLevel(map), { id: 'test.big' });
+        const { location } = levelToLocation(readLevel(map), { id: 'test.big', names: 'doom' });
         const layer = location.map?.layers[0];
         /* scale = (width - 2 * padding) / x span; x runs from -30000 to 29999 */
         const scale = (1000 - 2 * 24) / (SPAN - 1);
@@ -250,7 +276,7 @@ describe('levelToLocation on a map with no vertices', () => {
         const [map] = findMaps(readWad(buildWad(squareRoomLumps([])), 'test'));
         if (!map) throw new Error('no map');
         const level = { ...readLevel(map), vertices: [] };
-        expect(() => levelToLocation(level, { id: 'test.empty' })).toThrow(
+        expect(() => levelToLocation(level, { id: 'test.empty', names: 'doom' })).toThrow(
             'MAP01: map has no vertices',
         );
     });

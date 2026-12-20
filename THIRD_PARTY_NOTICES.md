@@ -13,7 +13,7 @@ with no licence, is never ported (`.claude/rules/data-licensing.md`).
 No code is derived from another project yet. dsda-doom (GPL) is read, never ported: its headers
 only check the memory offsets, through `src/tools/probe-offsets.c`, which is not shipped.
 
-## Freedoom (data in a test golden, and its monster names)
+## Freedoom (data in a test golden, and its monster and item names)
 
 Freedoom 0.13.0, <https://freedoom.github.io/>. The level guide the extractor generates from
 Freedoom 1's E1M1 and Freedoom 2's MAP01 is kept, readable, in
@@ -22,10 +22,11 @@ secret is from the map's pins), and hashes of every Freedoom 2 output in
 `src/tools/golden/freedoom2.json`. Both are read only by `src/tools/freedoom.golden.test.ts` and
 never ship. The WADs themselves are downloaded by the test, never committed.
 
-The Freedoom names of the monsters and of what they drop, in `src/monsters.ts`, follow Freedoom's
-manual and its IWADs' own DEHACKED strings, and ship in the plugin (Ref's monsters and the Map's
-dots). `src/tools/bestiary.freedoom.test.ts` checks them against the IWADs, which it reads from
-`GAMESLATE_FREEDOOM1_WAD` and `FREEDOOM2_WAD`.
+The Freedoom names of the monsters, in `src/monsters.ts`, and of the weapons, keys, ammo and every
+other pickup, in `src/names.ts`, follow Freedoom's manual and its IWADs' own DEHACKED strings, and
+ship in the plugin (Ref's monsters, the Map's dots and pins, the Inventory, the level guide and
+the chips). `src/tools/bestiary.freedoom.test.ts` and `src/tools/names.freedoom.test.ts` check
+them against the IWADs, which they read from `GAMESLATE_FREEDOOM1_WAD` and `FREEDOOM2_WAD`.
 
 ```text
 Copyright © 2001-2024

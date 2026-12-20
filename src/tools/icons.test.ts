@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+    slotItemIds,
     isValidAssetOutput,
     MIN_ICON_CONTRAST,
     slotIconContrast,
@@ -59,7 +60,9 @@ describe("DOOM-08: the inventory's pictures", () => {
     it('every slot and Ammo card names a picture the extractor builds; only the Fist none', () => {
         const builtIds = new Set(built.map(o => o.id));
         const layouts = catalogue.inventoryLayouts;
-        const slots = layouts.flatMap(l => (l.kind === 'slotGrid' ? l.slots : []));
+        const slots = layouts.flatMap(l =>
+            l.kind === 'slotGrid' ? l.slots.flatMap(slotItemIds) : [],
+        );
         const ammo = layouts.flatMap(l =>
             l.kind === 'counters' && l.id === 'ammo' ? l.counters : [],
         );
@@ -168,7 +171,7 @@ describe('DOOM-09: a picture missing from the IWADs', () => {
         expect(out.map(o => o.id)).toContain('super_shotgun');
     });
 
-    it("DOOM-11: builds in a fresh extractor from the KEX folder, its .kpf zip left unread", () => {
+    it('DOOM-11: builds in a fresh extractor from the KEX folder, its .kpf zip left unread', () => {
         const folder = [
             inputOf('Common.kpf', new Uint8Array([0x50, 0x4b, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0])),
             inputOf('doom2.wad', iwad(SPRITES)),

@@ -2,7 +2,7 @@
  * A Doom map → the navigation graph the web routes over (sdk NavGraph): one area per sector, and a
  * one-way link through each two-sided line the player can cross that way, by Doom's movement
  * rules: a step up of at most 24, at least 56 of headroom, no impassable lines. Drops are one-way;
- * doors and lifts count as passable (keyed doors need the key, card or skull of that colour, as do
+ * doors and lifts count as passable (keyed doors need a key of that colour, in either game's names, as do
  * doors only a locked switch opens);
  * walk-over teleporters link to their destination; damaging floors cost more to cross.
  */
@@ -11,6 +11,8 @@ import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef } from './lev
 import { edgesToLoops, sectorEdges } from './sectors.js';
 import { doorLocks } from './door-locks.js';
 import { lineTrigger, type KeyColour } from './specials.js';
+import { keyIdsOfColour } from '../names.js';
+import { KEY_COLOURS } from '../guide-flags.js';
 
 /* doomwiki.org/wiki/Player: the highest step, and the room the player needs to stand. */
 const MAX_STEP = 24;
@@ -23,27 +25,16 @@ const DAMAGING = new Set([4, 5, 7, 11, 16]);
 const BOOM_DAMAGE_MASK = 0x60;
 const HAZARD_COST = 4;
 
+/* a colour's keys in either game (names.ts): any one opens its doors */
+const anyKeyOf = (colour: Exclude<KeyColour, 'any'>): Condition[] =>
+    keyIdsOfColour(colour).map(id => ({ has: id }));
 const KEY_NEEDS: Record<Exclude<KeyColour, 'any'>, { requires: Condition; label: string }> = {
-    blue: {
-        requires: { any: [{ has: 'blue_keycard' }, { has: 'blue_skull' }] },
-        label: 'the blue key',
-    },
-    yellow: {
-        requires: { any: [{ has: 'yellow_keycard' }, { has: 'yellow_skull' }] },
-        label: 'the yellow key',
-    },
-    red: {
-        requires: { any: [{ has: 'red_keycard' }, { has: 'red_skull' }] },
-        label: 'the red key',
-    },
+    blue: { requires: { any: anyKeyOf('blue') }, label: 'the blue key' },
+    yellow: { requires: { any: anyKeyOf('yellow') }, label: 'the yellow key' },
+    red: { requires: { any: anyKeyOf('red') }, label: 'the red key' },
 };
 const ANY_KEY = {
-    requires: {
-        any: ['blue', 'yellow', 'red'].flatMap(c => [
-            { has: `${c}_keycard` },
-            { has: `${c}_skull` },
-        ]),
-    },
+    requires: { any: KEY_COLOURS.flatMap(anyKeyOf) },
     label: 'a key',
 };
 
@@ -74,7 +65,6 @@ function movingSectors(level: Level): { doors: Set<number>; lifts: Set<number> }
     }
     return { doors, lifts };
 }
-
 
 interface Moving {
     doors: Set<number>;

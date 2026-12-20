@@ -8,7 +8,6 @@
  */
 import type { GameState, MapLandmark, NavGraph, ObjectiveMeta } from '@gameslate/sdk';
 import { evaluate } from '@gameslate/sdk';
-import { catalogue } from '../catalogue.js';
 import { DOOM_KEY_IDS } from '../decode.js';
 import {
     KEY_COLOURS,
@@ -23,6 +22,7 @@ import { getSectorAt, sideSector, type Level } from './level.js';
 import { ALL_SKILLS, spawnSkills } from './pins.js';
 import { NO_ANCHOR } from './secrets.js';
 import { isSecretSector, lineRole, lineTrigger, type KeyColour } from './specials.js';
+import { KEY_NAMES, type GameNames } from '../names.js';
 
 type KeyId = (typeof DOOM_KEY_IDS)[number];
 
@@ -63,7 +63,13 @@ function keyPlaces(level: Level): KeyPlace[] {
         const id = DOOM_KEY_IDS.find(k => k === key?.id);
         const skills = spawnSkills(thing.flags);
         if (!key || !id || skills.length === 0) return;
-        const place = byId.get(id) ?? { id, colour: key.colour, sectors: [], things: [], skills: [] };
+        const place = byId.get(id) ?? {
+            id,
+            colour: key.colour,
+            sectors: [],
+            things: [],
+            skills: [],
+        };
         place.sectors.push(getSectorAt(level, thing.x, thing.y));
         place.things.push(index);
         for (const s of skills) if (!place.skills.includes(s)) place.skills.push(s);
@@ -231,17 +237,16 @@ export function routeLevel(graph: NavGraph, facts: LevelFacts): LevelRoute {
     const exit = needs(false);
     const secretExit = needs(true);
     const rest = takeInOrder(graph, start, facts.keys).order;
-    const keys = [...exit.order, ...rest, ...facts.keys].filter((k, i, all) => all.indexOf(k) === i);
+    const keys = [...exit.order, ...rest, ...facts.keys].filter(
+        (k, i, all) => all.indexOf(k) === i,
+    );
     return { keys, exit: exit.needs, secretExit: secretExit.needs };
 }
 
 /* ---- the templates ---- */
 
-const keyLabel = (id: KeyId): string => {
-    const item = catalogue.items.find(i => i.id === id);
-    if (!item) throw new Error(`no catalogue item ${id}`);
-    return item.label;
-};
+/* the key as the game being played names it, as the Inventory does (names.ts, DOOM-18) */
+const keyLabel = (id: KeyId, names: GameNames): string => KEY_NAMES[id][names];
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -273,14 +278,15 @@ export function exitLabel(route: Pick<LevelRoute, 'exit' | 'secretExit'>): strin
     return undefined;
 }
 
-export function keyObjectiveLabel(id: KeyId, doors: number): string {
-    const get = `Get the ${keyLabel(id)}`;
+export function keyObjectiveLabel(id: KeyId, doors: number, names: GameNames): string {
+    const get = `Get the ${keyLabel(id, names)}`;
     return doors > 0 ? `${get} (opens ${plural(doors, 'door')})` : get;
 }
 
 /* "It's about 9 m north of the Shotgun." or "It's right by the Shotgun.": describeSecret's second
  * sentence (secrets.ts), which always says where when the map has a pin to place it by */
-const SECRET_WHERE = /^Secret \d+ of \d+ on this map \(sector \d+\)\. It's ((?:about|right by) [^.]+)\./;
+const SECRET_WHERE =
+    /^Secret \d+ of \d+ on this map \(sector \d+\)\. It's ((?:about|right by) [^.]+)\./;
 
 export function secretObjectiveLabel(ordinal: number, total: number, context: string): string {
     const where = SECRET_WHERE.exec(context)?.[1];
@@ -313,9 +319,8 @@ const doorsOf = (
 
 function keyObjectives(
     level: Level,
-    mapId: string,
     keys: readonly KeyPlace[],
-    pins: readonly MapLandmark[],
+    { mapId, pins, names }: Omit<GuideInputs, 'graph'>,
 ): ObjectiveMeta[] {
     const locks = doorLocks(level);
     return keys.map(key => {
@@ -333,7 +338,7 @@ function keyObjectives(
         }
         return {
             id,
-            label: keyObjectiveLabel(key.id, doors.length),
+            label: keyObjectiveLabel(key.id, doors.length, names),
             ...(gated ? { difficulties: ALL_SKILLS.filter(d => key.skills.includes(d)) } : {}),
             completedByFlags: [keyDoneFlag(mapId, key.id)],
         };
@@ -364,21 +369,26 @@ function secretObjectives(
     });
 }
 
+/** What the guide reads beside the level: the map's id, route graph and pins, and whose names
+ * the game goes by. */
+export interface GuideInputs {
+    mapId: string;
+    graph: NavGraph;
+    pins: readonly MapLandmark[];
+    names: GameNames;
+}
+
 /**
  * The map's objectives: its keys in order, its exit, its secrets. Marks the pins they point at
  * (in place): a key's and an exit's pins name their objective, so Missions' "On Map" finds them,
  * and a key links to the doors it opens.
  */
-export function levelGuide(
-    level: Level,
-    mapId: string,
-    graph: NavGraph,
-    pins: readonly MapLandmark[],
-): ObjectiveMeta[] {
+export function levelGuide(level: Level, inputs: GuideInputs): ObjectiveMeta[] {
+    const { mapId, graph, pins } = inputs;
     const facts = levelFacts(level);
     const route = routeLevel(graph, facts);
     return [
-        ...keyObjectives(level, mapId, route.keys, pins),
+        ...keyObjectives(level, route.keys, inputs),
         ...exitObjective(mapId, route, pins),
         ...secretObjectives(mapId, facts.secrets, pins),
     ];

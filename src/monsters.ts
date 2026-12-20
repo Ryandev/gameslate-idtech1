@@ -17,19 +17,18 @@
  * A PWAD's DEHACKED patch can change any of them: Ref then shows the stock figures (README).
  */
 
+import { getPickupName, type GameNames } from './names.js';
+
 /** Ref's monster list: the asset that builds it, and the notes file the catalogue names (a
  * `notes` output's path). Here, not in tools/, so the live bundle's catalogue imports no asset code. */
 export const BESTIARY_ASSET = 'enemies';
 export const BESTIARY_NOTES_FILE = `notes/${BESTIARY_ASSET}.json`;
 
-/** Whose names a game's monsters go by: id's IWADs', or Freedoom's. */
-export type MonsterNames = 'doom' | 'freedoom';
-
-/** What a monster leaves when killed, by the drop's own name in each game. */
+/** What a monster leaves when killed: the pickup's THINGS type, named as the pins name it. */
 const DROPS = {
-    clip: { doom: 'Clip', freedoom: 'Bullets' },
-    shotgun: { doom: 'Shotgun', freedoom: 'Pump-action Shotgun' },
-    chaingun: { doom: 'Chaingun', freedoom: 'Minigun' },
+    clip: 2007,
+    shotgun: 2001,
+    chaingun: 2002,
 } as const;
 
 export interface Monster {
@@ -233,23 +232,9 @@ const BY_TYPE = new Map(MONSTERS.map(m => [m.type, m]));
 export const findMonster = (type: number): Monster | undefined => BY_TYPE.get(type);
 
 /** A monster's name in this game, or undefined where the game names none for it. */
-export const monsterName = (m: Monster, names: MonsterNames): string | undefined =>
+export const monsterName = (m: Monster, names: GameNames): string | undefined =>
     names === 'freedoom' ? m.names.freedoom : m.names.doom;
 
 /** What it drops, as this game names it. */
-export const dropName = (m: Monster, names: MonsterNames): string | undefined =>
-    m.drop === undefined ? undefined : DROPS[m.drop][names];
-
-/* Freedoom's IWADs, by file name: Phase 1, Phase 2 and FreeDM */
-const FREEDOOM_IWADS = new Set(['freedoom1', 'freedoom2', 'freedm']);
-
-/**
- * Whose names a game uses, by its IWAD's file name, as the live source reads it from the command
- * line and the extractor from its WAD list (the campaign rule, campaigns.ts). An IWAD the port
- * picked by itself (null) is id's.
- */
-export function monsterNamesFor(iwad: string | null): MonsterNames {
-    if (iwad === null) return 'doom';
-    const stem = (iwad.split(/[\\/]/).pop() ?? iwad).replace(/\.wad$/i, '').toLowerCase();
-    return FREEDOOM_IWADS.has(stem) ? 'freedoom' : 'doom';
-}
+export const dropName = (m: Monster, names: GameNames): string | undefined =>
+    m.drop === undefined ? undefined : getPickupName(DROPS[m.drop], names);

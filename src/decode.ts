@@ -8,7 +8,7 @@ import {
     levelFinishedFlag,
     secretFoundFlag,
 } from './guide-flags.js';
-import type { MonsterNames } from './monsters.js';
+import { AMMO_NAMES, idIn, KEY_NAMES, WEAPON_NAMES, type GameNames } from './names.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
 /* What the memory source reads each tick, already split into plain fields (see source.ts). */
@@ -16,8 +16,8 @@ export interface DoomRawSnapshot {
     timestamp: number;
     /** The WAD set being played (campaigns.ts); null when the port found its IWAD by itself. */
     campaign: string | null;
-    /** whose names its monsters go by, from its IWAD's file name (monsters.ts) */
-    monsterNames: MonsterNames;
+    /** whose names the game goes by, from its IWAD's file name (names.ts) */
+    names: GameNames;
     gamestate: number;
     gamemode: number;
     menuActive: number;
@@ -72,6 +72,7 @@ export const DOOM_KEY_IDS = [
     'yellow_skull',
     'red_skull',
 ] as const;
+export type DoomKeyId = (typeof DOOM_KEY_IDS)[number];
 /* weapontype_t order */
 export const DOOM_WEAPON_IDS = [
     'fist',
@@ -84,6 +85,7 @@ export const DOOM_WEAPON_IDS = [
     'chainsaw',
     'super_shotgun',
 ] as const;
+export type DoomWeaponId = (typeof DOOM_WEAPON_IDS)[number];
 /* ammotype_t order */
 const AMMO = ['bullets', 'shells', 'cells', 'rockets'] as const;
 
@@ -176,7 +178,7 @@ function guideFlags(raw: DoomRawSnapshot): Record<string, boolean> {
     };
 }
 
-function ownedIds(flags: readonly number[], ids: readonly string[]): string[] {
+function ownedIds<T extends string>(flags: readonly number[], ids: readonly T[]): T[] {
     return ids.filter((_, i) => (flags[i] ?? 0) !== 0);
 }
 
@@ -193,22 +195,30 @@ function counters(raw: DoomRawSnapshot): Record<string, number> {
         secretsLeft: Math.max(0, raw.totalSecrets - raw.secrets),
         levelSeconds: Math.floor(raw.levelTimeTics / TICS_PER_SECOND),
     };
-    AMMO.forEach((name, i) => {
-        out[name] = raw.ammo[i] ?? 0;
-        out[`${name}Max`] = raw.maxAmmo[i] ?? 0;
+    AMMO.forEach((ammo, i) => {
+        /* each kind under its id in this game: Freedoom's Missiles aren't Doom's Rockets (DOOM-18) */
+        const id = idIn(ammo, AMMO_NAMES[ammo], raw.names);
+        out[id] = raw.ammo[i] ?? 0;
+        out[`${id}Max`] = raw.maxAmmo[i] ?? 0;
     });
     return out;
 }
 
+/* a key's or weapon's inventory id in this game (names.ts): Freedoom's Handgun isn't Doom's
+ * Pistol, so the Inventory names it as the game does (DOOM-18) */
+const keyIdIn = (id: DoomKeyId, names: GameNames) => idIn(id, KEY_NAMES[id], names);
+const weaponIdIn = (id: DoomWeaponId, names: GameNames) => idIn(id, WEAPON_NAMES[id], names);
+
 /* What the player holds: keys, weapons and the backpack. */
 function heldItems(raw: DoomRawSnapshot): Pick<GameState, 'inventory' | 'equipped'> {
+    const ready = DOOM_WEAPON_IDS[raw.readyWeapon];
     return {
         inventory: [
-            ...ownedIds(raw.cards, DOOM_KEY_IDS),
-            ...ownedIds(raw.weaponOwned, DOOM_WEAPON_IDS),
+            ...ownedIds(raw.cards, DOOM_KEY_IDS).map(id => keyIdIn(id, raw.names)),
+            ...ownedIds(raw.weaponOwned, DOOM_WEAPON_IDS).map(id => weaponIdIn(id, raw.names)),
             ...(raw.backpack ? ['backpack'] : []),
         ],
-        equipped: DOOM_WEAPON_IDS[raw.readyWeapon] ?? null,
+        equipped: ready === undefined ? null : weaponIdIn(ready, raw.names),
     };
 }
 
@@ -230,7 +240,9 @@ function runFields(
              * "not in a demo" */
             [ATTRACT_DEMO_FLAG]: false,
         },
-        ...(raw.gamestate === O.gamestate.level ? { enemies: liveEnemies(raw.things, raw.monsterNames) } : {}),
+        ...(raw.gamestate === O.gamestate.level
+            ? { enemies: liveEnemies(raw.things, raw.names) }
+            : {}),
     };
 }
 
@@ -276,11 +288,12 @@ function attractDemoState(raw: DoomRawSnapshot): GameState {
         phase: 'title',
         provenance: { source: 'ram', asOf: raw.timestamp, frame: raw.levelTimeTics },
         locationId: mapIdFor(raw),
+        variant: raw.names,
         ...(skill ? { difficulty: skill } : {}),
         position: positionOf(raw.mobj),
         objectives: {},
         ...run,
-        enemies: liveEnemies(raw.things, raw.monsterNames),
+        enemies: liveEnemies(raw.things, raw.names),
         ...partnersOf(raw),
         flags: { ...run.flags, [ATTRACT_DEMO_FLAG]: true },
     };
@@ -296,6 +309,9 @@ export function decodeDoomSnapshot(raw: DoomRawSnapshot): GameState {
         provenance: { source: 'ram', asOf: raw.timestamp, frame: raw.levelTimeTics },
         /* between the demos' reels the title is a place of its own, with no map and no skill */
         locationId: isTitle ? TITLE_LOCATION_ID : mapIdFor(raw),
+        /* the IWAD the player launched, so the title too: the Inventory's slots and names follow
+         * it (catalogue.ts, DOOM-18) */
+        variant: raw.names,
         ...(skill && !isTitle ? { difficulty: skill } : {}),
         position: isTitle ? null : positionOf(raw.mobj),
         objectives: {},

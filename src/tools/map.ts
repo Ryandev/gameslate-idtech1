@@ -10,6 +10,7 @@ import { levelGuide } from './guide.js';
 import type { Level } from './level.js';
 import { levelToNavGraph } from './nav.js';
 import { levelToLandmarks } from './pins.js';
+import type { GameNames } from '../names.js';
 import { sectorEdges } from './sectors.js';
 import { levelToDrawing, projectionAffine, projectionFor } from './svg.js';
 
@@ -27,8 +28,14 @@ export type DoomLocation = LocalManifest['locations'][string];
 
 /* The schema needs three landmarks per layer; tiny maps get bbox-corner calibration pins. */
 function padWithCalibration(level: Level, landmarks: MapLandmark[]): MapLandmark[] {
-    const x = extent(level.vertices.map(v => v.x), 'vertex x values');
-    const y = extent(level.vertices.map(v => v.y), 'vertex y values');
+    const x = extent(
+        level.vertices.map(v => v.x),
+        'vertex x values',
+    );
+    const y = extent(
+        level.vertices.map(v => v.y),
+        'vertex y values',
+    );
     const corners: [number, number][] = [
         [x.min, y.max],
         [x.max, y.max],
@@ -54,11 +61,12 @@ export function actFor(mapName: string): string | undefined {
 
 /**
  * `id` is the map's location id (campaign-scoped, campaigns.ts) and `act` groups it in the
- * location list (the campaign, else the episode).
+ * location list (the campaign, else the episode); its pins and guide name things as `names`
+ * says (names.ts).
  */
 export function levelToLocation(
     level: Level,
-    opts: { id: string; title?: string | undefined; act?: string | undefined },
+    opts: { id: string; title?: string | undefined; act?: string | undefined; names: GameNames },
 ): { drawing: FloorplanDrawing; location: DoomLocation } {
     if (level.vertices.length === 0) throw new Error(`${level.name}: map has no vertices`);
     const { id } = opts;
@@ -66,9 +74,14 @@ export function levelToLocation(
     const edges = sectorEdges(level);
     const projection = projectionFor(level.vertices);
     const act = opts.act ?? actFor(level.name);
-    const landmarks = padWithCalibration(level, levelToLandmarks(level, edges));
+    const landmarks = padWithCalibration(level, levelToLandmarks(level, edges, opts.names));
     /* the level guide marks the key and exit pins its objectives point at (DOOM-13) */
-    const objectives = levelGuide(level, id, levelToNavGraph(level), landmarks);
+    const objectives = levelGuide(level, {
+        mapId: id,
+        graph: levelToNavGraph(level),
+        pins: landmarks,
+        names: opts.names,
+    });
     const location: DoomLocation = {
         name,
         ...(act ? { act } : {}),

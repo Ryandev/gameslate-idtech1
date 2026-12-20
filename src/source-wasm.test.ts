@@ -10,7 +10,6 @@ const itemAndDemoFlags = (flags: Record<string, boolean> | undefined) =>
         Object.entries(flags ?? {}).filter(([k]) => k.startsWith('item_') || k === 'attract_demo'),
     );
 
-
 /* A fake engine memory, laid out per offsets-wasm32.ts: one flat 32-bit address space. */
 const PLAYERS = 0x200000;
 const MOBJ = 0x210000;
@@ -134,7 +133,9 @@ describe('Chocolate Doom (WebAssembly) source', () => {
             locationId: 'freedoom1.e1m1',
             difficulty: 'hmp',
             position: { x: -64, y: 0, z: 128, headingDeg: 180 },
-            equipped: 'pistol',
+            /* Freedoom's IWAD: its Handgun, under the id the Inventory names so (DOOM-18) */
+            variant: 'freedoom',
+            equipped: 'freedoom_pistol',
             flagSets: { secrets: [0b000] },
         });
         expect(state?.counters).toMatchObject({
@@ -150,7 +151,10 @@ describe('Chocolate Doom (WebAssembly) source', () => {
         expect(state?.enemies).toEqual([
             { id: 'mobj_240000', label: 'Serpentipede', x: 320, y: 0, z: -128, headingDeg: 0 },
         ]);
-        expect(itemAndDemoFlags(state?.flags)).toEqual({ item_64_96_2011: true, attract_demo: false });
+        expect(itemAndDemoFlags(state?.flags)).toEqual({
+            item_64_96_2011: true,
+            attract_demo: false,
+        });
         /* DOOM-15: the level guide's flags come through from the game's memory too */
         expect(state?.flags).toHaveProperty('freedoom1.e1m1.key_done.red_keycard', true);
         expect(state?.flags).toHaveProperty('freedoom1.e1m1.key_done.blue_keycard', false);
@@ -205,8 +209,16 @@ describe('Chocolate Doom (WebAssembly) source', () => {
         const state = session?.poll();
         expect(state).toMatchObject({ phase: 'title', flags: { attract_demo: true } });
         expect(state?.partners).toEqual([
-            { player: 2, locationId: 'freedoom1.e1m1', position: { x: 100, y: 0, z: 32, headingDeg: 0 } },
-            { player: 3, locationId: 'freedoom1.e1m1', position: { x: 200, y: 0, z: 32, headingDeg: 0 } },
+            {
+                player: 2,
+                locationId: 'freedoom1.e1m1',
+                position: { x: 100, y: 0, z: 32, headingDeg: 0 },
+            },
+            {
+                player: 3,
+                locationId: 'freedoom1.e1m1',
+                position: { x: 200, y: 0, z: 32, headingDeg: 0 },
+            },
         ]);
         ram.writeInt32LE(164 * 65536, MOBJ + 0x400 + O.mobj.x);
         expect(session?.poll()?.partners?.[0]?.position?.x).toBe(164);

@@ -7,7 +7,8 @@
   map and skill as the player's)_ While a demo plays a level, DOOM-12 holds instead.
 - **DOOM-02** On the title, between its attract demos' reels, nothing the demo marine reads is
   shown: health, armour, ammo, kills, items, secrets, monsters and the position are left out, so
-  the app says "Not tracked". _(found in review, 2026-12-06)_ While a demo plays a level, DOOM-12
+  the app says "Not tracked" (the Ammo card, which shows only the game's own kinds, is left out
+  there: DOOM-18). _(found in review, 2026-12-06)_ While a demo plays a level, DOOM-12
   holds instead.
 - **DOOM-03** "How do I reach the exit?" (until 0.10.0 "Where is the exit?") isn't offered on the title, where there is no exit to find,
   nor while an attract demo plays a level, whose exit isn't the player's to find. _(found in
@@ -39,6 +40,21 @@
   of the monsters met, so the list is named at the Everything spoiler level and is a count below
   it. _(#14, the maintainer, 2026-12-20, on the demo page: "theres no ref tab on the freedoom
   demo, is that a todo?")_
+
+## Names: Freedoom's or Doom's
+
+- **DOOM-18** Everything the player picks up, holds and fires is named as the game being played
+  names it, picked from the IWAD's file name as DOOM-17's monsters are: a Freedoom IWAD's by
+  Freedoom's own names (its manual's; its DEHACKED strings say the same where they name the
+  thing), never Doom's; id's IWADs by Doom's. That holds for the Inventory's Weapons, Keys and
+  Ammo (Freedoom's Handgun, Blue Passcard and Missiles), the Map's item pins (Ectoplasmic Surge,
+  Crate of Missiles) and the secrets placed by them, the level guide's key rows, the key chips
+  ("Which door needs the Blue Passcard?"), what a Ref monster drops and the asset list's notes.
+  The state says whose names from its first state, the title's included, so no slot of the other
+  game's is ever drawn; the Ammo card shows only the game's own four kinds, so on the title, where
+  no ammo is read (DOOM-02), it is left out. A locked door opens to either game's key of its
+  colour. _(the maintainer, 2026-12-20, on the demo page: "the Inventory still shows Doom's item
+  and weapon names when the game is Freedoom")_
 
 ## Co-op
 

@@ -8,6 +8,7 @@ import { describeSecret } from './secrets.js';
 import { isSecretSector, lineRole } from './specials.js';
 import { itemPresentFlag } from '../things.js';
 import { distance } from './distance.js';
+import { getPickupName, type GameNames } from '../names.js';
 
 /* THINGS option bits (doomwiki.org/wiki/Thing). */
 const SKILL_EASY = 0x1;
@@ -52,47 +53,48 @@ export function skillGate(flags: number): SkillGate {
     return { kind: 'gated', hiddenWhen };
 }
 
-/* Every Doom pickup, in the Doom pack's pin categories (catalogue.ts) the player filters by. */
+/* Every Doom pickup, in the Doom pack's pin categories (catalogue.ts) the player filters by, and
+ * named as the game being played names it (names.ts's PICKUP_NAMES, DOOM-18). */
 const PICKUPS = new Map<
     number,
-    { label: string; kind: LandmarkKind; category: string; tint?: 'blue' | 'yellow' | 'red' }
+    { kind: LandmarkKind; category: string; tint?: 'blue' | 'yellow' | 'red' }
 >([
-    [5, { label: 'Blue Keycard', kind: 'objective', category: 'keys', tint: 'blue' }],
-    [6, { label: 'Yellow Keycard', kind: 'objective', category: 'keys', tint: 'yellow' }],
-    [13, { label: 'Red Keycard', kind: 'objective', category: 'keys', tint: 'red' }],
-    [40, { label: 'Blue Skull Key', kind: 'objective', category: 'keys', tint: 'blue' }],
-    [39, { label: 'Yellow Skull Key', kind: 'objective', category: 'keys', tint: 'yellow' }],
-    [38, { label: 'Red Skull Key', kind: 'objective', category: 'keys', tint: 'red' }],
-    [2005, { label: 'Chainsaw', kind: 'poi', category: 'weapons' }],
-    [2001, { label: 'Shotgun', kind: 'poi', category: 'weapons' }],
-    [82, { label: 'Super Shotgun', kind: 'poi', category: 'weapons' }],
-    [2002, { label: 'Chaingun', kind: 'poi', category: 'weapons' }],
-    [2003, { label: 'Rocket Launcher', kind: 'poi', category: 'weapons' }],
-    [2004, { label: 'Plasma Rifle', kind: 'poi', category: 'weapons' }],
-    [2006, { label: 'BFG 9000', kind: 'poi', category: 'weapons' }],
-    [8, { label: 'Backpack', kind: 'poi', category: 'powerups' }],
-    [2022, { label: 'Invulnerability', kind: 'poi', category: 'powerups' }],
-    [2023, { label: 'Berserk', kind: 'poi', category: 'powerups' }],
-    [2024, { label: 'Partial Invisibility', kind: 'poi', category: 'powerups' }],
-    [2025, { label: 'Radiation Suit', kind: 'poi', category: 'powerups' }],
-    [2026, { label: 'Computer Area Map', kind: 'poi', category: 'powerups' }],
-    [2045, { label: 'Light Amplification Visor', kind: 'poi', category: 'powerups' }],
-    [83, { label: 'Megasphere', kind: 'poi', category: 'powerups' }],
-    [2013, { label: 'Soulsphere', kind: 'poi', category: 'powerups' }],
-    [2018, { label: 'Green Armor', kind: 'poi', category: 'armor' }],
-    [2019, { label: 'Blue Armor', kind: 'poi', category: 'armor' }],
-    [2012, { label: 'Medikit', kind: 'poi', category: 'health' }],
-    [2011, { label: 'Stimpack', kind: 'poi', category: 'health' }],
-    [2048, { label: 'Box of Bullets', kind: 'poi', category: 'ammo' }],
-    [2049, { label: 'Box of Shells', kind: 'poi', category: 'ammo' }],
-    [2046, { label: 'Box of Rockets', kind: 'poi', category: 'ammo' }],
-    [17, { label: 'Cell Pack', kind: 'poi', category: 'ammo' }],
-    [2007, { label: 'Clip', kind: 'poi', category: 'ammo_small' }],
-    [2008, { label: '4 Shotgun Shells', kind: 'poi', category: 'ammo_small' }],
-    [2010, { label: 'Rocket', kind: 'poi', category: 'ammo_small' }],
-    [2047, { label: 'Energy Cell', kind: 'poi', category: 'ammo_small' }],
-    [2014, { label: 'Health Bonus', kind: 'poi', category: 'bonuses' }],
-    [2015, { label: 'Armor Bonus', kind: 'poi', category: 'bonuses' }],
+    [5, { kind: 'objective', category: 'keys', tint: 'blue' }],
+    [6, { kind: 'objective', category: 'keys', tint: 'yellow' }],
+    [13, { kind: 'objective', category: 'keys', tint: 'red' }],
+    [40, { kind: 'objective', category: 'keys', tint: 'blue' }],
+    [39, { kind: 'objective', category: 'keys', tint: 'yellow' }],
+    [38, { kind: 'objective', category: 'keys', tint: 'red' }],
+    [2005, { kind: 'poi', category: 'weapons' }],
+    [2001, { kind: 'poi', category: 'weapons' }],
+    [82, { kind: 'poi', category: 'weapons' }],
+    [2002, { kind: 'poi', category: 'weapons' }],
+    [2003, { kind: 'poi', category: 'weapons' }],
+    [2004, { kind: 'poi', category: 'weapons' }],
+    [2006, { kind: 'poi', category: 'weapons' }],
+    [8, { kind: 'poi', category: 'powerups' }],
+    [2022, { kind: 'poi', category: 'powerups' }],
+    [2023, { kind: 'poi', category: 'powerups' }],
+    [2024, { kind: 'poi', category: 'powerups' }],
+    [2025, { kind: 'poi', category: 'powerups' }],
+    [2026, { kind: 'poi', category: 'powerups' }],
+    [2045, { kind: 'poi', category: 'powerups' }],
+    [83, { kind: 'poi', category: 'powerups' }],
+    [2013, { kind: 'poi', category: 'powerups' }],
+    [2018, { kind: 'poi', category: 'armor' }],
+    [2019, { kind: 'poi', category: 'armor' }],
+    [2012, { kind: 'poi', category: 'health' }],
+    [2011, { kind: 'poi', category: 'health' }],
+    [2048, { kind: 'poi', category: 'ammo' }],
+    [2049, { kind: 'poi', category: 'ammo' }],
+    [2046, { kind: 'poi', category: 'ammo' }],
+    [17, { kind: 'poi', category: 'ammo' }],
+    [2007, { kind: 'poi', category: 'ammo_small' }],
+    [2008, { kind: 'poi', category: 'ammo_small' }],
+    [2010, { kind: 'poi', category: 'ammo_small' }],
+    [2047, { kind: 'poi', category: 'ammo_small' }],
+    [2014, { kind: 'poi', category: 'bonuses' }],
+    [2015, { kind: 'poi', category: 'bonuses' }],
 ]);
 
 /** Every pin category a pickup pin can carry (the pack must declare each). */
@@ -147,7 +149,7 @@ function alsoCollectedBy(pin: MapLandmark, condition: Condition): void {
     else pin.collectedBy = { all: [existing, condition] };
 }
 
-function pickups(level: Level): MapLandmark[] {
+function pickups(level: Level, names: GameNames): MapLandmark[] {
     const pins: MapLandmark[] = [];
     level.things.forEach((thing, index) => {
         const pickup = PICKUPS.get(thing.type);
@@ -155,10 +157,10 @@ function pickups(level: Level): MapLandmark[] {
         if (!pickup || gate.kind === 'never') return;
         const world = worldAt(level, thing, getSectorAt(level, thing.x, thing.y));
         /* the category as PICKUPS writes it, where plugin/pin-categories.test.ts reads it */
-        const { label, kind, tint, ...filed } = pickup;
+        const { kind, tint, ...filed } = pickup;
         const pin: MapLandmark = {
             id: `thing_${index}`,
-            label,
+            label: getPickupName(thing.type, names),
             world,
             kind,
             ...filed,
@@ -240,8 +242,9 @@ function noteItemsInSecrets(
     }
 }
 
-export function levelToLandmarks(level: Level, edges: Edge[][]): MapLandmark[] {
-    const items = pickups(level);
+/** The map's pins, each item named as this game names it (`names`). */
+export function levelToLandmarks(level: Level, edges: Edge[][], names: GameNames): MapLandmark[] {
+    const items = pickups(level, names);
     const others = [...playerStart(level), ...items, ...exits(level)];
     const secretPins = secrets(level, edges, others);
     noteItemsInSecrets(level, items, secretPins);
