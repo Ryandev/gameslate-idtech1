@@ -143,20 +143,20 @@ describe('Chocolate Doom (WebAssembly) source', () => {
     });
 
     /* DOOM-12: the demo page's engine plays its attract demos through this source */
-    it("follows an attract demo's marine in its level, with none of the player's progress", () => {
+    it("follows an attract demo's marine in its level, with the demo's own run", () => {
         const { ram, memory, symbols } = fakeEngine();
         ram.writeInt32LE(1, symbols.get('demoplayback') ?? -1);
         const state = doomPlugin.createSession(memory(['-iwad', 'freedoom1.wad']))?.poll();
-        expect(state).toEqual({
+        expect(state).toMatchObject({
             phase: 'title',
-            provenance: state?.provenance,
             locationId: 'freedoom1.e1m1',
             position: { x: -64, y: 0, z: 128, headingDeg: 180 },
             /* DOOM-12: the level's live monsters, read from the same thinkers as in play */
             enemies: [expect.objectContaining({ label: 'Imp' })],
-            objectives: {},
             flags: { attract_demo: true },
         });
+        /* the demo's own run, shown as it plays (DOOM-12) */
+        expect(state?.counters).toHaveProperty('health');
     });
 
     it("doesn't carry the items an attract demo saw into the player's game of the same map", () => {
@@ -164,8 +164,11 @@ describe('Chocolate Doom (WebAssembly) source', () => {
         const demoplayback = symbols.get('demoplayback') ?? -1;
         ram.writeInt32LE(1, demoplayback);
         const session = doomPlugin.createSession(memory(['-iwad', 'freedoom1.wad']));
-        /* the demo's poll records the Stimpack as seen (its flags hidden): the leak under test */
-        expect(session?.poll()?.flags).toEqual({ attract_demo: true });
+        /* the demo's poll records the Stimpack as seen: the leak under test */
+        expect(itemAndDemoFlags(session?.poll()?.flags)).toEqual({
+            item_64_96_2011: true,
+            attract_demo: true,
+        });
         /* the demo ends and the player starts the same map: the Stimpack is gone from the start */
         ram.writeInt32LE(0, demoplayback);
         ram.writeUInt32LE(HEAD, IMP + O.thinker.next);

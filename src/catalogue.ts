@@ -125,7 +125,7 @@ const KEY_CHIPS: CatalogueChip[] = KEYS.map(k => ({
 }));
 
 /* offered while a key of that colour still lies in the level and the player holds neither of its
- * keys; a demo's level, whose keys the live source doesn't stream, offers none */
+ * keys */
 const FIND_KEY_CHIPS: CatalogueChip[] = KEY_COLOURS.map(colour => ({
     id: `find_${colour}_key`,
     label: `Where is the ${colour} key?`,
@@ -139,6 +139,13 @@ const FIND_KEY_CHIPS: CatalogueChip[] = KEY_COLOURS.map(colour => ({
     },
 }));
 
+/* a demo's level is shown as it plays, but its keys, exit and secrets aren't the player's to
+ * find: every question waits for the player's own game (DOOM-03, DOOM-12) */
+function onlyInPlayersGame(chip: CatalogueChip): CatalogueChip {
+    const notDemo = { not: { flag: ATTRACT_DEMO_FLAG } };
+    return { ...chip, when: chip.when ? { all: [chip.when, notDemo] } : notDemo };
+}
+
 const CHIPS: CatalogueChip[] = [
     {
         id: 'secrets_left',
@@ -150,12 +157,11 @@ const CHIPS: CatalogueChip[] = [
         id: 'find_exit',
         label: 'How do I reach the exit?',
         prompt: 'How do I reach the exit of {location} from where I am, and which keys do I need?',
-        /* a demo's level has an exit, but finding it isn't the player's (DOOM-12) */
-        when: { all: [{ not: { at: TITLE_LOCATION_ID } }, { not: { flag: ATTRACT_DEMO_FLAG } }] },
+        when: { not: { at: TITLE_LOCATION_ID } },
     },
     ...FIND_KEY_CHIPS,
     ...KEY_CHIPS,
-];
+].map(onlyInPlayersGame);
 
 export const catalogue: Catalogue = {
     ...EMPTY_CATALOGUE,

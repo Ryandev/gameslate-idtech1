@@ -219,7 +219,8 @@ function runFields(
         flags: {
             ...itemFlags(new Set(raw.itemsSeen), presentItems(raw.things)),
             ...guideFlags(raw),
-            /* read, not assumed: demoplayback is 0 here, so a chip can ask "not in a demo" */
+            /* read, not assumed: an attract demo sets it true over this, so a chip can ask
+             * "not in a demo" */
             [ATTRACT_DEMO_FLAG]: false,
         },
         ...(raw.gamestate === O.gamestate.level ? { enemies: liveEnemies(raw.things) } : {}),
@@ -238,20 +239,24 @@ function positionOf(m: DoomRawSnapshot['mobj']): GameState['position'] {
 }
 
 /*
- * An attract demo playing a level: its map, its marine's position and the level's live monsters,
- * so the Map follows the demo as it would the player (DOOM-12). Monsters are the level's, not
- * progress. Its skill, numbers, kills, items and secrets are the demo's run, not the player's,
- * and are left out, as on the title (DOOM-02).
+ * An attract demo playing a level is shown as it plays: its map, its marine, the level's monsters
+ * and the demo's own run (skill, health, ammo, weapons, keys, kills, items, secrets), so the whole
+ * app follows the demo (DOOM-12). It is still the title (phase 'title'), so the core never keeps
+ * any of it as the player's (SHELL-28), and the flag marks it as the demo's.
  */
 function attractDemoState(raw: DoomRawSnapshot): GameState {
+    const skill = DOOM_SKILLS[raw.skill];
+    const run = runFields(raw);
     return {
         phase: 'title',
         provenance: { source: 'ram', asOf: raw.timestamp, frame: raw.levelTimeTics },
         locationId: mapIdFor(raw),
+        ...(skill ? { difficulty: skill } : {}),
         position: positionOf(raw.mobj),
-        enemies: liveEnemies(raw.things),
         objectives: {},
-        flags: { [ATTRACT_DEMO_FLAG]: true },
+        ...run,
+        enemies: liveEnemies(raw.things),
+        flags: { ...run.flags, [ATTRACT_DEMO_FLAG]: true },
     };
 }
 

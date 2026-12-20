@@ -134,17 +134,17 @@ describe('in the sandbox', () => {
     });
 
     /* DOOM-12: the core's sandbox passes an attract demo's map and marine through, and its views */
-    it("follows an attract demo's marine in its map, with none of the player's progress", () => {
+    it("follows an attract demo's marine in its map, with the demo's own run", () => {
         const cmd = ['/g/dsda-doom', '-iwad', '/s/doom2.wad'];
         const mem = fakeDoom();
         mem.global('demoplayback', 1);
         const state = plugin.live.sources[0]?.createSession(mem.memory(cmd))?.poll();
         expect(state?.locationId).toBe('doom2.map01');
         expect(state?.position).toEqual({ x: -64, y: 0, z: 128, headingDeg: 180 });
-        expect(state?.flags).toEqual({ attract_demo: true });
-        const progress = ['difficulty', 'inventory', 'equipped', 'counters', 'flagSets'];
-        for (const field of progress) {
-            expect(state).not.toHaveProperty(field);
+        expect(state?.phase).toBe('title');
+        expect(state?.flags).toMatchObject({ attract_demo: true });
+        for (const field of ['difficulty', 'inventory', 'counters', 'flagSets']) {
+            expect(state).toHaveProperty(field);
         }
         /* the level's live monsters are shown, as in play: level data, not progress (DOOM-12) */
         expect(state?.enemies?.map(e => e.label)).toEqual(['Imp']);

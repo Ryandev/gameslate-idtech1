@@ -125,7 +125,7 @@ describe('the title screen', () => {
         expect(s.flags).toMatchObject({ attract_demo: false });
     });
 
-    it.each([...TITLE_ROWS, DEMO])('reads a held key as unknown in %o, not as missing', over => {
+    it.each(TITLE_ROWS)('reads a held key as unknown in %o, not as missing', over => {
         const s = decodeDoomSnapshot(raw(over));
         const ctx = createEvaluationContext(pack.catalogue, s);
         expect(evaluate({ has: 'blue_keycard' }, s, ctx)).toBe('unknown');
@@ -134,6 +134,7 @@ describe('the title screen', () => {
     it.each([
         { gamestate: O.gamestate.intermission },
         { gamestate: O.gamestate.level, menuActive: 1 },
+        DEMO,
     ])(
         '%o still reads what the player holds',
         over => expect(decodeDoomSnapshot(raw(over)).inventory).toContain('blue_keycard'),
@@ -158,7 +159,7 @@ describe('an attract demo playing a level (DOOM-12)', () => {
         const s = demo();
         expect(s.locationId).toBe('doom.e2m3');
         expect(s.position).toEqual({ x: 640, y: 16, z: -1280, headingDeg: 180 });
-        expect(s.flags).toEqual({ attract_demo: true });
+        expect(s.flags).toMatchObject({ attract_demo: true });
     });
 
     it('follows the marine as the demo moves it', () => {
@@ -168,26 +169,24 @@ describe('an attract demo playing a level (DOOM-12)', () => {
         expect([at(100), at(164)]).toEqual([100, 164]);
     });
 
-    it("records none of the player's progress: skill, numbers, kills, items, secrets", () => {
+    /* SHELL-28 keeps nothing from the title phase, so the demo's run is shown live, as it plays */
+    it("DOOM-12: carries the demo's own run, as it plays: skill, numbers, keys, items, secrets", () => {
         const s = demo();
-        expect(s).toEqual({
-            phase: 'title',
-            provenance: s.provenance,
-            locationId: 'doom.e2m3',
-            position: s.position,
-            enemies: [],
-            objectives: {},
-            flags: { attract_demo: true },
-        });
-        expect(readCounter(s, 'kills')).toBeUndefined();
-        expect(readCounter(s, 'killsTotal')).toBeUndefined();
-        const progress = ['difficulty', 'inventory', 'equipped', 'counters', 'flagSets'];
-        for (const field of progress) {
-            expect(s).not.toHaveProperty(field);
-        }
+        expect(s.phase).toBe('title');
+        expect(s.difficulty).toBeDefined();
+        expect(s.difficulty).toBe(decodeDoomSnapshot(raw({ skill: DEMO.skill })).difficulty);
+        expect(s.counters).toMatchObject({ health: 87, armor: 50, shells: 12, kills: 10 });
+        expect(s.inventory).toContain('blue_keycard');
+        expect(s.flagSets).toHaveProperty('secrets');
+        expect(s.flags).toMatchObject({ attract_demo: true });
     });
 
-    it("DOOM-12: shows the level's live monsters, as in play, and still no kill count", () => {
+    it('DOOM-12: follows the numbers as the demo plays', () => {
+        const health = (h: number) => readCounter(decodeDoomSnapshot(raw({ ...DEMO, health: h })), 'health');
+        expect([health(100), health(64)]).toEqual([100, 64]);
+    });
+
+    it("DOOM-12: shows the level's live monsters, as in play, and the demo's kill count", () => {
         const imp: RawThing = {
             addr: 0xa00000n,
             x: 320 * FIXED,
@@ -204,8 +203,7 @@ describe('an attract demo playing a level (DOOM-12)', () => {
         expect(s.enemies).toEqual([
             { id: 'mobj_a00000', label: 'Imp', x: 320, y: 0, z: -128, headingDeg: 0 },
         ]);
-        expect(s).not.toHaveProperty('counters');
-        expect(readCounter(s, 'kills')).toBeUndefined();
+        expect(readCounter(s, 'kills')).toBe(7);
     });
 
     it('has no position while the demo marine has no map object', () => {
@@ -227,11 +225,11 @@ describe('an attract demo playing a level (DOOM-12)', () => {
         ]);
     });
 
-    it("leaves the item and secret pins not tracked, never collected", () => {
+    it("reads the item and secret pins as the demo's marine has them", () => {
         const s = demo();
         const ctx = createEvaluationContext(pack.catalogue, s);
-        expect(evaluate({ flag: 'item_64_96_2011' }, s, ctx)).toBe('unknown');
-        expect(evaluate({ bit: { set: 'secrets', index: 0, mask: 1 } }, s, ctx)).toBe('unknown');
+        expect(evaluate({ flag: 'item_64_96_2011' }, s, ctx)).not.toBe('unknown');
+        expect(evaluate({ bit: { set: 'secrets', index: 0, mask: 1 } }, s, ctx)).toBe('met');
     });
 });
 
@@ -407,11 +405,15 @@ describe("the level guide's flags", () => {
         );
     });
 
-    it.each([...TITLE_ROWS, DEMO])('DOOM-15: streams none of them in %o', over => {
+    it.each(TITLE_ROWS)('DOOM-15: streams none of them in %o', over => {
         const keys = Object.keys(
             flagsOf({ ...over, sectorFlags: [wasSecret], things: [placed(5)] }),
         );
         expect(keys.filter(k => k !== 'attract_demo')).toEqual([]);
+    });
+
+    it("DOOM-15: streams the demo's level guide as it plays a level", () => {
+        expect(flagsOf({ ...DEMO, things: [placed(5)] })).toHaveProperty('blue_key_lying', true);
     });
 });
 
