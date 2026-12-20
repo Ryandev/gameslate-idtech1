@@ -9,6 +9,9 @@
 export const DSDA_0_30_1 = {
     symbols: [
         'players',
+        /* dboolean (int) playeringame[MAX_MAXPLAYERS]: non-zero for each player in the game
+         * (2026-12-20: in the pinned build's symbol table, `B playeringame`) */
+        'playeringame',
         'consoleplayer',
         'gamestate',
         'gamemode',
@@ -92,4 +95,8 @@ export const DSDA_0_30_1 = {
     /* GameMode_t (4 bytes) */
     gamemode: { shareware: 0, registered: 1, commercial: 2, retail: 3 },
     counts: { cards: 6, weapons: 9, ammo: 4, powers: 6 },
+    /* MAX_MAXPLAYERS: the length of players[] and playeringame[] (Doom fills 4, Hexen 8);
+     * sizeof(playeringame) 32, sizeof(players) 6336 = 8 * 0x318 */
+    maxPlayers: 8,
+    playeringameEntryBytes: 4,
 } as const;

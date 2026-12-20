@@ -60,5 +60,6 @@ int main(void){
   printf("pw_ironfeet %d\n", pw_ironfeet);
   printf("pw_allmap %d\n", pw_allmap);
   printf("pw_infrared %d\n", pw_infrared);
+  printf("sizeof playeringame[0] %zu sizeof playeringame %zu sizeof players %zu\n", sizeof(playeringame[0]), sizeof(playeringame), sizeof(players));
   return 0;
 }

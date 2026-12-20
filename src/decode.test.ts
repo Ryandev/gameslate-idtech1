@@ -36,6 +36,8 @@ function raw(over: Partial<DoomRawSnapshot> = {}): DoomRawSnapshot {
         totalSecrets: 4,
         /* made-up values, no map's player start */
         mobj: { x: 300 * FIXED, y: -700 * FIXED, z: 8 * FIXED, angle: 0x40000000 },
+        consolePlayer: 0,
+        others: [],
         sectorFlags: [],
         things: [],
         itemsSeen: [],
@@ -443,5 +445,63 @@ describe("the level guide's chips", () => {
         expect(chipIds({ ...over, cards: NO_KEYS, things: [placed(5)] })).not.toContain(
             'find_blue_key',
         );
+    });
+});
+
+describe('co-op partners (DOOM-16)', () => {
+    /* made-up positions, one per marine, apart from the player's own */
+    const marine = (slot: number, x: number) => ({
+        slot,
+        mobj: { x: x * FIXED, y: 64 * FIXED, z: 0, angle: 0 },
+    });
+    const two = [marine(1, 100), marine(2, 200)];
+
+    it.each([
+        ['in play', {}],
+        ["in an attract demo's co-op reel", DEMO],
+    ])("DOOM-16: each other marine is a partner in the level, %s", (_name, over) => {
+        const s = decodeDoomSnapshot(raw({ ...over, others: two }));
+        expect(s.partners).toEqual([
+            { player: 2, locationId: s.locationId, position: { x: 100, y: 0, z: 64, headingDeg: 0 } },
+            { player: 3, locationId: s.locationId, position: { x: 200, y: 0, z: 64, headingDeg: 0 } },
+        ]);
+        expect(s.locationId).not.toBe('title');
+    });
+
+    it('DOOM-16: a reel stays the title and keeps the demo flag with its partners', () => {
+        const s = decodeDoomSnapshot(raw({ ...DEMO, others: two }));
+        expect(s.phase).toBe('title');
+        expect(s.flags).toMatchObject({ attract_demo: true });
+    });
+
+    it('DOOM-16: numbers marines by their slot, counting the local player as Player 1', () => {
+        const numbers = (consolePlayer: number, slots: number[]) =>
+            decodeDoomSnapshot(
+                raw({ consolePlayer, others: slots.map(slot => marine(slot, slot * 10)) }),
+            ).partners?.map(p => p.player);
+        expect(numbers(0, [1, 3])).toEqual([2, 4]);
+        expect(numbers(2, [0, 1, 3])).toEqual([2, 3, 4]);
+    });
+
+    it('DOOM-16: a marine with no map object is in the level, with no position', () => {
+        const s = decodeDoomSnapshot(raw({ others: [{ slot: 1, mobj: null }] }));
+        expect(s.partners).toEqual([{ player: 2, locationId: s.locationId }]);
+    });
+
+    it('DOOM-16: follows each marine as they move', () => {
+        const xOf = (x: number) =>
+            decodeDoomSnapshot(raw({ ...DEMO, others: [marine(1, x)] })).partners?.[0]?.position?.x;
+        expect([xOf(100), xOf(164)]).toEqual([100, 164]);
+    });
+
+    it.each([
+        ['alone', {}],
+        ['between the reels', { demoPlayback: 1, gamestate: O.gamestate.demoscreen }],
+        ['on the tally screen', { gamestate: O.gamestate.intermission }],
+        ['in the finale', { gamestate: O.gamestate.finale }],
+    ])('DOOM-16: no partners %s', (name, over) => {
+        const s = decodeDoomSnapshot(raw({ ...over, others: name === 'alone' ? [] : two }));
+        expect(s).not.toBeNull();
+        expect(s).not.toHaveProperty('partners');
     });
 });

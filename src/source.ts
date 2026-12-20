@@ -138,11 +138,29 @@ function readPlayer(mem: DsdaMemory, player: Bytes) {
     };
 }
 
+/* The other players in the game: each slot of playeringame[] that is set, but this PC's own. */
+function readOthers(mem: DsdaMemory, consolePlayer: number): DoomRawSnapshot['others'] {
+    const ingame = mem.bytes(mem.addr('playeringame'), O.maxPlayers * O.playeringameEntryBytes);
+    const others: DoomRawSnapshot['others'][number][] = [];
+    for (let slot = 0; slot < O.maxPlayers; slot++) {
+        if (slot === consolePlayer || ingame.readInt32LE(slot * O.playeringameEntryBytes) === 0)
+            continue;
+        const player = mem.bytes(
+            mem.addr('players') + BigInt(slot * O.player.sizeof),
+            O.player.mo + 8,
+        );
+        const m = readMobj(mem, player);
+        others.push({ slot, mobj: m && { x: m.x, y: m.y, z: m.z, angle: m.angle } });
+    }
+    return others;
+}
+
 function readSnapshot(mem: DsdaMemory, level: LevelMemo, levelTimeTics: number): DoomRawSnapshot {
     const { campaign, secretSectors, itemsSeen } = level;
     const things = mem.i32('gamestate') === O.gamestate.level ? readThings(mem) : [];
     for (const key of presentItems(things)) itemsSeen.add(key);
-    const playerAddr = mem.addr('players') + BigInt(mem.i32('consoleplayer') * O.player.sizeof);
+    const consolePlayer = mem.i32('consoleplayer');
+    const playerAddr = mem.addr('players') + BigInt(consolePlayer * O.player.sizeof);
     return {
         timestamp: Date.now(),
         campaign,
@@ -158,6 +176,8 @@ function readSnapshot(mem: DsdaMemory, level: LevelMemo, levelTimeTics: number):
         totalSecrets: mem.i32('totalsecret'),
         levelTimeTics,
         ...readPlayer(mem, mem.bytes(playerAddr, PLAYER_READ_BYTES)),
+        consolePlayer,
+        others: readOthers(mem, consolePlayer),
         sectorFlags: readSectorFlags(mem, secretSectors),
         things,
         itemsSeen: [...itemsSeen],

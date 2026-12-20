@@ -49,6 +49,9 @@ function fakeEngine() {
     };
     for (const [k, v] of Object.entries(globals)) global(k, v);
     symbols.set('players', PLAYERS);
+    /* where the engine's link map puts it: the 4 ints just before players[] */
+    symbols.set('playeringame', PLAYERS - 16);
+    ram.writeInt32LE(1, PLAYERS - 16);
     symbols.set('thinkercap', HEAD);
     /* a function's "address" is a table index, and the core says it as a symbol */
     symbols.set('P_MobjThinker', MOBJ_FN);
@@ -173,6 +176,29 @@ describe('Chocolate Doom (WebAssembly) source', () => {
         ram.writeInt32LE(0, demoplayback);
         ram.writeUInt32LE(HEAD, IMP + O.thinker.next);
         expect(itemAndDemoFlags(session?.poll()?.flags)).toEqual({ attract_demo: false });
+    });
+
+    /* DOOM-16: Freedoom's co-op reels play three marines (Freedoom 1's DEMO2 to DEMO4) */
+    it("DOOM-16: shows a co-op reel's other marines as partners, following them", () => {
+        const { ram, memory, symbols } = fakeEngine();
+        ram.writeInt32LE(1, symbols.get('demoplayback') ?? -1);
+        const marine = (slot: number, at: number, x: number) => {
+            ram.writeInt32LE(1, PLAYERS - 16 + slot * 4);
+            ram.writeUInt32LE(at, PLAYERS + slot * O.player.sizeof + O.player.mo);
+            ram.writeInt32LE(x * 65536, at + O.mobj.x);
+            ram.writeInt32LE(32 * 65536, at + O.mobj.y);
+        };
+        marine(1, MOBJ + 0x400, 100);
+        marine(2, MOBJ + 0x800, 200);
+        const session = doomPlugin.createSession(memory(['-iwad', 'freedoom1.wad']));
+        const state = session?.poll();
+        expect(state).toMatchObject({ phase: 'title', flags: { attract_demo: true } });
+        expect(state?.partners).toEqual([
+            { player: 2, locationId: 'freedoom1.e1m1', position: { x: 100, y: 0, z: 32, headingDeg: 0 } },
+            { player: 3, locationId: 'freedoom1.e1m1', position: { x: 200, y: 0, z: 32, headingDeg: 0 } },
+        ]);
+        ram.writeInt32LE(164 * 65536, MOBJ + 0x400 + O.mobj.x);
+        expect(session?.poll()?.partners?.[0]?.position?.x).toBe(164);
     });
 
     it('marks a secret found once the engine clears its special', () => {

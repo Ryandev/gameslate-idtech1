@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DSDA_0_30_1 as O } from './offsets.js';
 import { doomPlugin } from './source.js';
-import { HEAD, IMP, fakeDoom } from './fake-dsda.js';
+import { HEAD, IMP, PARTNER_MOBJ, addMarine, fakeDoom } from './fake-dsda.js';
 
 /* the item and demo flags these tests are about; the level guide's flags have decode.test.ts */
 const itemAndDemoFlags = (flags: Record<string, boolean> | undefined) =>
@@ -79,6 +79,45 @@ describe('dsda-doom source', () => {
         mem.at(demoplayback, 4).writeInt32LE(0);
         mem.at(IMP + BigInt(O.thinker.next), 8).writeBigUInt64LE(HEAD);
         expect(itemAndDemoFlags(session?.poll()?.flags)).toEqual({ attract_demo: false });
+    });
+
+    it('DOOM-16: reads the other marines of a co-op game as partners, and follows them', () => {
+        const mem = fakeDoom();
+        addMarine(mem, 1, 100, 200);
+        addMarine(mem, 3, -50, 10);
+        const session = doomPlugin.createSession(mem.memory());
+        expect(session?.poll()?.partners).toEqual([
+            { player: 2, locationId: 'doom2.map01', position: { x: 100, y: 0, z: 200, headingDeg: 90 } },
+            { player: 4, locationId: 'doom2.map01', position: { x: -50, y: 0, z: 10, headingDeg: 90 } },
+        ]);
+        mem.at(PARTNER_MOBJ + 0x100n + BigInt(O.mobj.x), 4).writeInt32LE(164 * 65536, 0);
+        expect(session?.poll()?.partners?.[0]?.position?.x).toBe(164);
+    });
+
+    it('DOOM-16: alone in the game, sends no partners', () => {
+        const state = doomPlugin.createSession(fakeDoom().memory())?.poll();
+        expect(state).not.toBeNull();
+        expect(state).not.toHaveProperty('partners');
+    });
+
+    it('DOOM-16: a failed read of who is in the game, or of a partner, drops the poll', () => {
+        const mem = fakeDoom();
+        addMarine(mem, 1, 100, 200);
+        const reader = mem.memory();
+        const blocked = (from: bigint, to: bigint) =>
+            doomPlugin
+                .createSession({
+                    ...reader,
+                    read: (a, n) => (a >= from && a < to ? null : reader.read(a, n)),
+                })
+                ?.poll();
+        const ingame = mem.symbols.get('playeringame') ?? -1n;
+        expect(blocked(ingame, ingame + 1n)).toBeNull();
+        const players = mem.symbols.get('players') ?? -1n;
+        const slot1 = players + BigInt(O.player.sizeof);
+        expect(blocked(slot1, slot1 + 1n)).toBeNull();
+        expect(blocked(PARTNER_MOBJ + 0x100n, PARTNER_MOBJ + 0x101n)).toBeNull();
+        expect(blocked(0n, 1n)?.partners).toHaveLength(1);
     });
 
     it('refuses to start without the symbol table', () => {

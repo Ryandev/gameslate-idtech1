@@ -24,7 +24,7 @@ map:
   actors:
     enemies: dots
     npcs: none
-    rivalsOrPlayers: none
+    rivalsOrPlayers: dots
   pins:
     exits: true
     collectiblesOrItems: true
@@ -83,7 +83,7 @@ panels:
 - **Not tracked:** which exit the player took: the exit row ticks on the tally screen after either exit, since the live source reads no field that tells them apart (`levelFinishedFlag`, `src/guide-flags.ts`).
 - **Not shown:** items dropped during play (a zombie's clip, a shotgun guy's shotgun) have no pins: pins come from the map's placed THINGS only.
 - **Not shown:** multiplayer-only items, and items placed on no single-player skill, have no pins (`skillGate`, `src/tools/pins.ts`).
-- **Not shown:** the map doesn't name the room or sector the player is in, and shows no other players in co-op or deathmatch (front matter: `roomOrFloor: false`, `rivalsOrPlayers: none`).
+- **Not shown:** the map doesn't name the room or sector the player is in (front matter: `roomOrFloor: false`). Co-op's other marines, an attract demo's co-op reels included, are drawn as Player 2 and up (DOOM-16); deathmatch's are too, as partners, since the game doesn't tell a rival from a partner.
 - **Not shown:** there are no reference pages, timelines or written walkthrough, and the AI has no curated hints for Doom (`hints.json` is empty): Missions has the level guide the extractor generates from the map (DOOM-13) beside the kill, item and secret ratios.
 - **Not shown:** Items' "This level" counts (Kills, Items, Secrets) open no list of what's left: tapping one shows nothing more. The map's pins show where the level's items and secrets are (design rule 12, `plugin/live.test.ts`).
 - **Not shown:** the Fist has no pickup, so no picture: its slot shows its name. With only Doom's IWAD (no Doom II, Final Doom or Freedoom 2), the Super Shotgun has none either; nor has the Pistol with id's IWADs, which carry no pistol pickup picture (only Freedoom's do). The build says which (DOOM-09).

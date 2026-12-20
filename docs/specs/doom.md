@@ -26,6 +26,19 @@
   attract freedom, the inventory isnt updating?")_; until then it was left out as "not the
   player's", which the core's title rule now holds.
 
+## Co-op
+
+- **DOOM-16** In a co-op game, and while an attract demo plays a co-op reel (Freedoom 1's DEMO2,
+  DEMO3 and DEMO4 have three marines; Freedoom 2's DEMO2 and DEMO4 two), each other marine in the
+  game (`playeringame[]`, but the local one) is a partner in the state (COOP-01): numbered by
+  their player slot, counting the local marine as Player 1, so a marine keeps their number; in
+  the level's place, with their position and facing from their map object (none while they have
+  none). Only in a level: between the reels, on the tally screen and in a finale there are none,
+  and alone in the game the state carries none. A reel's partners come with its `title` state, so
+  the core keeps nothing of them (COOP-06, SHELL-28). Both sources read them: dsda-doom and the
+  demo page's WebAssembly engine. _(#98, the maintainer, 2026-12-20, watching the demo page: "no
+  coop player yet?")_
+
 ## The level guide
 
 _(#13, the maintainer, 2026-12-20: "we have no guide data, anything we can do about that?")_ All

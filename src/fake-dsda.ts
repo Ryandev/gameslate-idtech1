@@ -8,6 +8,9 @@ const PLAYERS = 0x500000n;
 const MOBJ = 0x600000n;
 const SECTORS = 0x700000n;
 const THINKERS = 0x800000n;
+const PLAYERINGAME = 0x4f0000n;
+/* the other marines' map objects, one per slot (slot 0 is the player's, at MOBJ) */
+export const PARTNER_MOBJ = 0x610000n;
 const MOBJ_THINKER_FN = 0x900000n;
 export const IMP = 0xa00000n;
 const STIMPACK = 0xa01000n;
@@ -87,7 +90,9 @@ export function fakeDoom(): FakeMemory {
     for (const [name, v] of Object.entries(globals)) mem.global(name, v);
     mem.global('sectors', SECTORS);
 
-    const player = mem.region(PLAYERS, O.player.sizeof);
+    mem.symbols.set('playeringame', PLAYERINGAME);
+    mem.region(PLAYERINGAME, O.maxPlayers * O.playeringameEntryBytes).writeInt32LE(1, 0);
+    const player = mem.region(PLAYERS, O.maxPlayers * O.player.sizeof);
     player.writeBigUInt64LE(MOBJ, O.player.mo);
     player.writeInt32LE(100, O.player.armorpoints);
     player.writeInt32LE(1, O.player.cards + 2 * 4);
@@ -107,6 +112,17 @@ export function fakeDoom(): FakeMemory {
     sectors.writeUInt32LE(O.secf.wasSecret | O.secf.secret, 2 * O.sector.sizeof + O.sector.flags);
     addThings(mem);
     return mem;
+}
+
+/** Puts a marine in `slot` of the game, standing at (x, y) in map units, facing north. */
+export function addMarine(mem: FakeMemory, slot: number, x: number, y: number): void {
+    mem.at(PLAYERINGAME + BigInt(slot * O.playeringameEntryBytes), 4).writeInt32LE(1, 0);
+    const at = PARTNER_MOBJ + BigInt(slot * 0x100);
+    const mobj = mem.region(at, O.mobj.health + 4);
+    mobj.writeInt32LE(x * 65536, O.mobj.x);
+    mobj.writeInt32LE(y * 65536, O.mobj.y);
+    mobj.writeUInt32LE(0x40000000, O.mobj.angle);
+    mem.at(PLAYERS + BigInt(slot * O.player.sizeof + O.player.mo), 8).writeBigUInt64LE(at, 0);
 }
 
 /* The all-thinkers list: head → a live Imp → a Stimpack placed at (64, 96) → head. */

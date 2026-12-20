@@ -20,6 +20,7 @@
 #include "p_mobj.h"
 #include "p_tick.h"
 #include "r_defs.h"
+#include "doomstat.h"
 
 extern unsigned tu_sizeof_player(void);
 extern unsigned tu_sizeof_mobj(void);
@@ -81,5 +82,8 @@ int main(void)
     P("numammo", NUMAMMO);
     P("numpowers", NUMPOWERS);
     P("sizeof.boolean", sizeof(boolean));
+    P("maxplayers", MAXPLAYERS);
+    P("playeringame.entry", sizeof(playeringame[0]));
+    P("players.sizeof", sizeof(players));
     return 0;
 }

@@ -41,6 +41,10 @@ export interface DoomRawSnapshot {
     totalSecrets: number;
     /** null when the player has no map object (menus, intermission) */
     mobj: { x: number; y: number; z: number; angle: number } | null;
+    /** consoleplayer: the slot of players[] this PC plays (0 in a demo) */
+    consolePlayer: number;
+    /** the other players in the game (playeringame[]): their slot and map object (COOP) */
+    others: readonly { slot: number; mobj: DoomRawSnapshot['mobj'] }[];
     /** sector_t.flags for every sector of the current map */
     sectorFlags: readonly number[];
     /** the level's live map objects (things.ts) */
@@ -239,6 +243,24 @@ function positionOf(m: DoomRawSnapshot['mobj']): GameState['position'] {
 }
 
 /*
+ * The other marines of a co-op game or a co-op demo reel, each by their number on the Map: the
+ * game's own player number (slot + 1), counting the local player as Player 1, so a marine keeps
+ * their number while they stay. Only in a level, where they have a place; left out when nobody
+ * else is in the game.
+ */
+function partnersOf(raw: DoomRawSnapshot): Pick<GameState, 'partners'> {
+    if (raw.gamestate !== O.gamestate.level || raw.others.length === 0) return {};
+    const locationId = mapIdFor(raw);
+    return {
+        partners: raw.others.map(({ slot, mobj }) => {
+            const player = slot < raw.consolePlayer ? slot + 2 : slot + 1;
+            const position = positionOf(mobj);
+            return position ? { player, locationId, position } : { player, locationId };
+        }),
+    };
+}
+
+/*
  * An attract demo playing a level is shown as it plays: its map, its marine, the level's monsters
  * and the demo's own run (skill, health, ammo, weapons, keys, kills, items, secrets), so the whole
  * app follows the demo (DOOM-12). It is still the title (phase 'title'), so the core never keeps
@@ -256,6 +278,7 @@ function attractDemoState(raw: DoomRawSnapshot): GameState {
         objectives: {},
         ...run,
         enemies: liveEnemies(raw.things),
+        ...partnersOf(raw),
         flags: { ...run.flags, [ATTRACT_DEMO_FLAG]: true },
     };
 }
@@ -273,6 +296,6 @@ export function decodeDoomSnapshot(raw: DoomRawSnapshot): GameState {
         ...(skill && !isTitle ? { difficulty: skill } : {}),
         position: isTitle ? null : positionOf(raw.mobj),
         objectives: {},
-        ...(isTitle ? { flags: {} } : runFields(raw)),
+        ...(isTitle ? { flags: {} } : { ...runFields(raw), ...partnersOf(raw) }),
     };
 }

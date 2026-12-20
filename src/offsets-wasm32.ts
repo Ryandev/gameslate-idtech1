@@ -23,6 +23,9 @@ export const CHOCOLATE_DOOM_WASM32_BUILD =
 export const CHOCOLATE_DOOM_WASM32 = {
     symbols: [
         'players',
+        /* boolean (an int, with the patch) playeringame[MAXPLAYERS]: non-zero for each player in
+         * the game; the engine's link map puts it 16 bytes before players (2026-12-20) */
+        'playeringame',
         'consoleplayer',
         'gamestate',
         'gameepisode',
@@ -86,4 +89,7 @@ export const CHOCOLATE_DOOM_WASM32 = {
     mf: { special: 0x1, corpse: 0x100000, countKill: 0x400000, countItem: 0x800000 },
     sector: { sizeof: 88, floorheight: 0, ceilingheight: 4, special: 14 },
     counts: { cards: 6, weapons: 9, ammo: 4, powers: 6 },
+    /* MAXPLAYERS: the length of players[] and playeringame[]; sizeof(players) 1152 = 4 * 288 */
+    maxPlayers: 4,
+    playeringameEntryBytes: 4,
 } as const;

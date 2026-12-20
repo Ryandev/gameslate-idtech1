@@ -143,11 +143,23 @@ function sectorFlags(mem: WasmMemory, secret: readonly number[]): number[] {
     return flags;
 }
 
-function readPlayer(mem: WasmMemory, player: Bytes) {
+/* a player's map object: where they stand and face, and its health; null with none (menus) */
+function readPlayerMobj(mem: WasmMemory, player: Bytes) {
     const mo = player.readUInt32LE(O.player.mo);
     const mobj = mo > POINTER_FLOOR ? mem.bytes(mo, O.mobj.health + 4) : null;
+    return mobj && {
+        x: mobj.readInt32LE(O.mobj.x),
+        y: mobj.readInt32LE(O.mobj.y),
+        z: mobj.readInt32LE(O.mobj.z),
+        angle: mobj.readUInt32LE(O.mobj.angle),
+        health: mobj.readInt32LE(O.mobj.health),
+    };
+}
+
+function readPlayer(mem: WasmMemory, player: Bytes) {
+    const mobj = readPlayerMobj(mem, player);
     return {
-        health: mobj ? mobj.readInt32LE(O.mobj.health) : player.readInt32LE(O.player.health),
+        health: mobj ? mobj.health : player.readInt32LE(O.player.health),
         armor: player.readInt32LE(O.player.armorpoints),
         cards: ints(player, O.player.cards, O.counts.cards),
         backpack: player.readInt32LE(O.player.backpack),
@@ -158,13 +170,22 @@ function readPlayer(mem: WasmMemory, player: Bytes) {
         kills: player.readInt32LE(O.player.killcount),
         items: player.readInt32LE(O.player.itemcount),
         secrets: player.readInt32LE(O.player.secretcount),
-        mobj: mobj && {
-            x: mobj.readInt32LE(O.mobj.x),
-            y: mobj.readInt32LE(O.mobj.y),
-            z: mobj.readInt32LE(O.mobj.z),
-            angle: mobj.readUInt32LE(O.mobj.angle),
-        },
+        mobj: mobj && { x: mobj.x, y: mobj.y, z: mobj.z, angle: mobj.angle },
     };
+}
+
+/* The other players in the game: each slot of playeringame[] that is set, but this page's own. */
+function readOthers(mem: WasmMemory, consolePlayer: number): DoomRawSnapshot['others'] {
+    const ingame = mem.bytes(mem.addr('playeringame'), O.maxPlayers * O.playeringameEntryBytes);
+    const others: DoomRawSnapshot['others'][number][] = [];
+    for (let slot = 0; slot < O.maxPlayers; slot++) {
+        if (slot === consolePlayer || ingame.readInt32LE(slot * O.playeringameEntryBytes) === 0)
+            continue;
+        const player = mem.bytes(mem.addr('players') + slot * O.player.sizeof, O.player.mo + 4);
+        const m = readPlayerMobj(mem, player);
+        others.push({ slot, mobj: m && { x: m.x, y: m.y, z: m.z, angle: m.angle } });
+    }
+    return others;
 }
 
 interface Level {
@@ -176,7 +197,8 @@ interface Level {
 function readSnapshot(mem: WasmMemory, level: Level, gamemode: number): DoomRawSnapshot {
     const things = mem.i32('gamestate') === DSDA.gamestate.level ? readThings(mem) : [];
     for (const key of presentItems(things)) level.itemsSeen.add(key);
-    const playerAddr = mem.addr('players') + mem.i32('consoleplayer') * O.player.sizeof;
+    const consolePlayer = mem.i32('consoleplayer');
+    const playerAddr = mem.addr('players') + consolePlayer * O.player.sizeof;
     return {
         timestamp: Date.now(),
         campaign: level.campaign,
@@ -192,6 +214,8 @@ function readSnapshot(mem: WasmMemory, level: Level, gamemode: number): DoomRawS
         totalSecrets: mem.i32('totalsecret'),
         levelTimeTics: mem.i32('leveltime'),
         ...readPlayer(mem, mem.bytes(playerAddr, PLAYER_READ_BYTES)),
+        consolePlayer,
+        others: readOthers(mem, consolePlayer),
         sectorFlags: sectorFlags(mem, level.secret),
         things,
         itemsSeen: [...level.itemsSeen],
