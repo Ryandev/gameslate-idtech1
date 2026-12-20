@@ -22,7 +22,7 @@
   of that map. _(#86, 2026-12-19: "The companion app doesn't work on the attract demo either.
   That would have been a good selling point for it??")_ The monsters since 0.10.0 _(the
   maintainer, 2026-12-20, watching the demo page: "the cursor/user moves correctly however
-  enemies are not displayed")_; the run since 0.11.0 _(the maintainer, 2026-12-20: "under the
+  enemies are not displayed")_; the run since 0.10.1 _(the maintainer, 2026-12-20: "under the
   attract freedom, the inventory isnt updating?")_; until then it was left out as "not the
   player's", which the core's title rule now holds.
 
