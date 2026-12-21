@@ -276,14 +276,17 @@ export const catalogue: Catalogue = {
     /*
      * Ref's Monsters (DOOM-17): every kind the player's levels place, named as their game names
      * it, built from their WADs (tools/bestiary.ts). Doom keeps no record of the monsters met, so
-     * no entry has a `seenWhen`: below the Everything spoiler level the list is a count.
+     * no entry has a `seenWhen`; the names are no spoiler (DOOM-20: Doom's and Freedoom's manuals
+     * name them), so the list names them all at every spoiler level, while each one's levels wait
+     * for the Everything level or a Reveal (QUEST-13, QUEST-14).
      */
     actorNotes: {
         file: BESTIARY_NOTES_FILE,
         reference: {
             id: 'monsters',
             title: 'Monsters',
-            intro: "Every kind of monster your levels place, read from your own WADs. The game keeps no record of the ones you've met: the Everything spoiler level names them all.",
+            intro: 'Every kind of monster your levels place, read from your own WADs.',
+            namesSafe: true,
         },
     },
 };

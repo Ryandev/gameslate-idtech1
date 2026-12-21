@@ -55,9 +55,9 @@ describe('DOOM-17: the monster table', () => {
         ]);
     });
 
-    it('writes each tip on a fact line (80 characters), naming no monster or weapon', () => {
+    it("writes each tip to fit the card's Tip line (400 characters), naming no monster or weapon", () => {
         for (const m of MONSTERS) {
-            expect(m.tip.length, m.names.doom).toBeLessThanOrEqual(80);
+            expect(m.tip.length, m.names.doom).toBeLessThanOrEqual(400);
             const tip = m.tip.toLowerCase();
             for (const word of [...allNames.map(n => n.toLowerCase()), ...WEAPON_WORDS])
                 expect(tip, `${m.names.doom}'s tip names ${word}`).not.toContain(word);

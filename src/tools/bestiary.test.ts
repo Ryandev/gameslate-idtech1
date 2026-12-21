@@ -82,7 +82,9 @@ describe('DOOM-17: Ref lists the monsters the levels place', () => {
         expect(doom.zombieman).toMatchObject({ hp: 20, drops: [{ item: 'Clip' }] });
         expect(stat(doom.zombieman, 'Speed')).toBe('8, the usual pace');
         expect(stat(doom.zombieman, 'Pain chance')).toBe('78%');
-        expect(stat(doom.zombieman, 'Tip')).toMatch(/\w/);
+        /* the tip is the card's Tip, never a stats row (QUEST-13) */
+        expect(doom.zombieman?.tip).toMatch(/\w/);
+        expect(stat(doom.zombieman, 'Tip')).toBeUndefined();
         expect(doom.imp?.drops).toBeUndefined();
         expect(notesOf(buildBestiary([levels], 'freedoom')).zombie?.drops).toEqual([
             { item: 'Bullets' },
@@ -148,14 +150,17 @@ describe('DOOM-17: Ref lists the monsters the levels place', () => {
     });
 });
 
-describe('DOOM-17: the levels a monster is on, by skill', () => {
-    const levelStats = (facts: { stats?: { label: string; value: string }[] } | undefined) =>
-        facts?.stats?.filter(s => s.label.startsWith('Levels') || s.label.startsWith('Not on'));
+describe("DOOM-17, DOOM-20: the levels a monster is on, by skill, as its card's Where", () => {
+    const levelStats = (facts: { where?: string[]; stats?: { label: string }[] } | undefined) => {
+        /* in where, never in stats */
+        expect(facts?.stats?.map(s => s.label)).toEqual(['Speed', 'Pain chance']);
+        return facts?.where;
+    };
 
     it('gives one Levels line when every skill places it alike', () => {
         const c = campaign({ E1M1: [thing(3001)], E1M2: [], E1M3: [thing(3001)] });
         expect(levelStats(notesOf(buildBestiary([c], 'doom')).imp)).toEqual([
-            { label: 'Levels', value: 'E1M1, E1M3' },
+            'E1M1, E1M3',
         ]);
     });
 
@@ -168,15 +173,15 @@ describe('DOOM-17: the levels a monster is on, by skill', () => {
         });
         const actors = notesOf(buildBestiary([c], 'doom'));
         expect(levelStats(actors.imp)).toEqual([
-            { label: 'Levels', value: 'MAP01–MAP03' },
-            { label: 'Not on skills 1–2', value: 'MAP02–MAP03' },
-            { label: 'Not on skill 3', value: 'MAP02–MAP03' },
-            { label: 'Not on skills 4–5', value: 'MAP01' },
+            'MAP01–MAP03',
+            'Not on skills 1–2: MAP02–MAP03',
+            'Not on skill 3: MAP02–MAP03',
+            'Not on skills 4–5: MAP01',
         ]);
         expect(levelStats(actors.zombieman)).toEqual([
-            { label: 'Levels', value: 'MAP04' },
-            { label: 'Not on skills 1–2', value: 'MAP04' },
-            { label: 'Not on skill 3', value: 'MAP04' },
+            'MAP04',
+            'Not on skills 1–2: MAP04',
+            'Not on skill 3: MAP04',
         ]);
     });
 
@@ -204,13 +209,29 @@ describe('DOOM-17: the levels a monster is on, by skill', () => {
         expect(levelsText([a, b], [new Set(), new Set()])).toBe('None');
     });
 
-    it("counts the levels when their runs don't fit on a line", () => {
-        const names = Array.from({ length: 32 }, (_, i) => `MAP${String(i + 1).padStart(2, '0')}`);
+    it("counts the levels when their runs don't fit in a Where line (400 characters)", () => {
+        const names = Array.from({ length: 128 }, (_, i) => `MAP${String(i + 1).padStart(3, '0')}`);
         const c = campaign(Object.fromEntries(names.map(n => [n, []])));
         const every2nd = new Set(names.filter((_, i) => i % 2 === 0));
-        expect(levelsText([c], [every2nd])).toBe("16 levels");
+        expect(levelsText([c], [every2nd])).toBe('64 levels');
         const d = campaign(Object.fromEntries(names.map(n => [n, []])), 'Other');
-        expect(levelsText([c, d], [every2nd, every2nd])).toBe('32 levels in 2 campaigns');
+        expect(levelsText([c, d], [every2nd, every2nd])).toBe('128 levels in 2 campaigns');
+        /* 16 runs fit a Where line now, where 80 characters (a stats value) held only about 9 */
+        const few = new Set(names.slice(0, 32).filter((_, i) => i % 2 === 0));
+        expect(levelsText([c], [few])).toMatch(/^MAP001, MAP003, .*MAP031$/);
+    });
+
+    it("keeps a skill group's line, its label included, within a Where line", () => {
+        const names = Array.from({ length: 98 }, (_, i) => `MAP${String(i + 1).padStart(3, '0')}`);
+        /* every 2nd map leaves it off skills 1-2: 49 runs of one, 390 characters, which fit a
+         * line alone but not after "Not on skills 1–2: " */
+        const c = campaign(
+            Object.fromEntries(
+                names.map((n, i) => [n, [thing(3001, i % 2 === 0 ? ALL_SKILLS : MEDIUM | HARD)]]),
+            ),
+        );
+        const where = notesOf(buildBestiary([c], 'doom')).imp?.where ?? [];
+        expect(where).toEqual(['MAP001–MAP098', 'Not on skills 1–2: 49 levels']);
     });
 });
 
@@ -221,5 +242,9 @@ describe('DOOM-17: the catalogue draws the built file as Ref', () => {
             file: BESTIARY_NOTES_FILE,
             reference: { id: 'monsters', title: 'Monsters' },
         });
+    });
+
+    it('DOOM-20: says the names are safe, as the manuals name every monster', () => {
+        expect(catalogue.actorNotes?.reference?.namesSafe).toBe(true);
     });
 });

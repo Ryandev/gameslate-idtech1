@@ -1,7 +1,8 @@
 /*
  * Ref's monster list (DOOM-17): every kind of monster the player's levels place on a
  * single-player skill, named as the game being played names it (monsters.ts), with the engine's
- * numbers, the levels it's placed on by skill, our tip, and its front-facing sprite from the
+ * numbers, the levels it's placed on by skill (the card's Where), our tip (its Tip), and its
+ * front-facing sprite from the
  * player's own WADs. Built on the player's PC; the levels and the pictures are never committed
  * (data-licensing.md).
  */
@@ -14,8 +15,8 @@ import type { Wad } from './wad.js';
 
 /* a sprite is drawn this many times as large, square pixels, as the inventory's are */
 const PICTURE_SCALE = 2;
-/* the most a fact line holds (the sdk's ActorFacts text) */
-const LINE_CHARS = 80;
+/* the most a Where line holds (the sdk's ActorFacts `where`, 0.22.0) */
+const WHERE_LINE_CHARS = 400;
 const PAIN_CHANCE_OUT_OF = 256;
 const PERCENT = 100;
 const MULTIPLAYER_ONLY = 0x10;
@@ -86,11 +87,12 @@ function runsOf(order: readonly string[], present: ReadonlySet<string>): string 
 
 /**
  * One skill group's levels as a line: the runs of levels, each campaign's under its title when
- * there are several; "None" for none; a count when the runs don't fit on a line.
+ * there are several; "None" for none; a count when the runs don't fit in `lineChars`.
  */
 export function levelsText(
     campaigns: readonly BestiaryCampaign[],
     perCampaign: readonly ReadonlySet<string>[],
+    lineChars = WHERE_LINE_CHARS,
 ): string {
     const parts = campaigns.flatMap((c, i) => {
         const present = perCampaign[i] ?? new Set<string>();
@@ -106,30 +108,29 @@ export function levelsText(
         parts.length === 1 && campaigns.length === 1
             ? (parts[0]?.runs ?? '')
             : parts.map(p => `${p.title}: ${p.runs}`).join('; ');
-    if (text.length <= LINE_CHARS) return text;
+    if (text.length <= lineChars) return text;
     const count = parts.reduce((n, p) => n + p.count, 0);
     return parts.length === 1 ? `${count} levels` : `${count} levels in ${parts.length} campaigns`;
 }
 
 /*
- * Every level any skill places it on, then, for a skill group that leaves some of those out, a
- * line naming only those: the differences are said once, not found by comparing three lists.
+ * The card's Where: every level any skill places it on, then, for a skill group that leaves some
+ * of those out, a line naming only those ("Not on skill 3: E1M4"): the differences are said once,
+ * not found by comparing three lists.
  */
-function levelLines(
-    campaigns: readonly BestiaryCampaign[],
-    placed: Set<string>[][],
-): Array<{ label: string; value: string }> {
+function levelLines(campaigns: readonly BestiaryCampaign[], placed: Set<string>[][]): string[] {
     const anySkill = placed.map(groups => new Set(groups.flatMap(g => [...g])));
     const missing = SKILL_GROUPS.flatMap((g, gi) => {
         const left = placed.map((groups, ci) => {
             const on = groups[gi] ?? new Set<string>();
             return new Set([...(anySkill[ci] ?? [])].filter(name => !on.has(name)));
         });
+        const head = `${g.label}: `;
         return left.some(s => s.size > 0)
-            ? [{ label: g.label, value: levelsText(campaigns, left) }]
+            ? [head + levelsText(campaigns, left, WHERE_LINE_CHARS - head.length)]
             : [];
     });
-    return [{ label: 'Levels', value: levelsText(campaigns, anySkill) }, ...missing];
+    return [levelsText(campaigns, anySkill), ...missing];
 }
 
 /* `8, the usual pace`, `16, 2× the usual pace`; one that never moves says so */
@@ -147,20 +148,20 @@ function factsOf(
     name: string,
     key: string,
     names: GameNames,
-    levels: Array<{ label: string; value: string }>,
+    where: string[],
 ): ActorFacts {
     const drop = dropName(m, names);
     return {
         name,
         picture: key,
+        where,
         hp: m.hp,
         stats: [
             { label: 'Speed', value: speedText(m.speed) },
             { label: 'Pain chance', value: painChanceText(m) },
-            ...levels,
-            { label: 'Tip', value: m.tip },
         ],
         ...(drop ? { drops: [{ item: drop }] } : {}),
+        tip: m.tip,
     };
 }
 

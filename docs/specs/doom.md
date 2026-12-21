@@ -34,12 +34,15 @@
   game being played names it (a Freedoom IWAD's monsters by Freedoom's names, never Doom's), with
   its picture (its front-facing sprite from their WADs, built on their PC), its health, speed and
   pain chance from the engine's table, what it drops, every level it's placed on, then for a skill group that leaves
-  some out a line naming only those, and a tip in our own words. A kind
+  some out a line naming only those (its card's Where), and a tip in our own words (its Tip). A kind
   Freedoom names nothing (its secret levels' guests) is left out and the asset list says so. The
-  Map's live dots carry the same names, so a dot's card finds its facts. The game keeps no record
-  of the monsters met, so the list is named at the Everything spoiler level and is a count below
-  it. _(#14, the maintainer, 2026-12-20, on the demo page: "theres no ref tab on the freedoom
-  demo, is that a todo?")_
+  Map's live dots carry the same names, so a dot's card finds its facts. _(#14, the maintainer,
+  2026-12-20, on the demo page: "theres no ref tab on the freedoom demo, is that a todo?")_
+- **DOOM-20** Ref's Monsters names every monster at every spoiler level: Doom's and Freedoom's
+  manuals name them, and the game keeps no record of the monsters met, so a name gives nothing
+  away (`namesSafe`, QUEST-14). Below the Everything level, the levels a monster is on wait
+  behind a Reveal, as the core holds back an unmet actor's Where (QUEST-13). _(core #143, sdk
+  0.22.0: until then the whole list was "Not tracked: 19" below Everything)_
 
 ## Names: Freedoom's or Doom's
 
