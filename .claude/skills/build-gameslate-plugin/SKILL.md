@@ -268,12 +268,38 @@ evaluator in the SDK decides "done", "collected" and "available". Rules:
   list is the `actorNotes` file with each actor's `name` and the game's own record of meeting it
   (`seenWhen`), drawn as a Ref section by `actorNotes.reference` (QUEST-09, QUEST-10).
   A game that keeps no record of meeting an enemy (Doom) leaves `seenWhen` out, so the list
-  waits for the Everything level: never make one up from a session's sightings. Where the same
+  waits for the Everything level: never make one up from a session's sightings. Where the game's
+  own manual lists every enemy, set `namesSafe` on `actorNotes.reference` (sdk 0.22.0, QUEST-14):
+  the list names them at every level and only `where` (places, lines up to 400 characters, drawn
+  first) waits behind a Reveal; a `tip` (a sentence, drawn last) is no spoiler. Put neither in
+  `stats` (80 characters, drawn before Drops). A Where line that starts with its group
+  ("Not on skill 3: MAP02") counts that label in its 400: budget the text after it, as
+  gameslate-idtech1's `levelsText` does, or the core refuses the whole file. A golden hash of
+  the extractor's outputs (gameslate-idtech1's `yarn golden`) runs in CI and the release run, not
+  in `yarn run check`: run it before releasing a change to what the asset code writes, or the
+  release fails (idtech1 0.10.6, 2026-12-21). Where the same
   engine's games name their enemies differently (Freedoom renames every Doom monster), one table
   names them for both the live dots and the asset code, picked by the same input (the IWAD's file
   name on the command line and in the WAD list), with a test gated on the free game's files that
   checks the table against the game's own strings (its DEHACKED cast names) (gameslate-idtech1
-  `monsters.ts`, DOOM-17).
+  `monsters.ts`, DOOM-17). The items go the same way, everywhere the player reads a name (the
+  Inventory, pins, guide rows, chips, the asset list's notes): the catalogue is static, so the
+  decoder sends whose names as `state.variant` in every state, the title's too (an absent variant
+  leaves both games' slots drawn as not tracked), a thing named apart gets its own item or counter
+  id with one slot per game gated `when: { variant }`, a counters layout with both games' ammo
+  takes `hideMissing`, and every condition on an item (a door's key, a chip) accepts either id.
+  The free game's test strips its own names before looking for the other's, in any case
+  ("Pump-action Shotgun" holds "Shotgun"), and skips ids (`shotgun_zombie`) (gameslate-idtech1
+  `names.ts`, DOOM-18).
+  Where the game names no enemies anywhere on the disc (only a set editor's internal names, which
+  stay uncommitted), key a committed table of guide names by each kind's code address (its step
+  or create routine, a fact), and look each placed kind up through the act's own object list; a
+  stage module's address is that stage's only, as the same address in another module is
+  something else (gameslate-dreamcast's `enemies.ts`, SA-09). A tip there is written from what
+  the player sees, never reworded from the decomp's comment on the enemy: two such tips shared
+  six or more words with the headers, and `gameslate-plugin overlap` against them caught it. A
+  place list longer than one fact's 80 characters takes a different label per row ("Where",
+  "Also in"): the core keys a card's rows by label.
   Give each actor its `picture` (sdk 0.9.0, QUEST-11): an `image` output of `purpose: 'actor'`
   the same asset builds, which its Ref row and its card show; a live dot's name note can name the
   first list entry's picture. **Before rebuilding an enemy from its sprite and animation tables,
@@ -851,6 +877,22 @@ no cell: an inventory kept in save data (Body Harvest's `weaponSlots`) may carry
 it. Test the grid per level with the sdk's `layoutSlotViews` (which cells each level draws), not
 just the slot list (gameslate-n64, 2026-12-07).
 
+**A grid over a game's whole item list draws only what's held, one condition a slot.** Demon's
+Souls names some 1,800 weapons, shields, armour and goods (every upgrade level of every weapon is
+its own id), and a grid of all of them, the missing greyed, buries the few the player has. Give
+each slot `{ id, when: { has: id } }`, and a worn grid `{ id, when: { flag: 'worn-<id>' } }`, with
+the worn flag set, true or false, for every wearable item each poll (an absent flag is unknown, and
+an unknown slot is drawn not tracked). At the title, and before the inventory is set up, state
+nothing carried and nothing worn: `inventory: []`, every worn flag false, and the items whose grids
+list every slot (keys, rings) in `inventoryUnread`, so they stay not tracked. Keep it to one
+condition a slot: the app parses the whole catalogue with zod when it opens the pack, and
+`{ all: [flag, has, flag] }` slots made Demon's Souls' 500 KB and 1.2 s to parse on the dev
+machine, against 346 KB and 0.4 s with one. Watch for the empty slot's placeholder: an empty hand
+holds the Bare Fists' id and an empty armour slot a bare piece's, the equipment screen says "No
+Equipment", and taking a helmet off can add a Bare Head record to the inventory that no tab lists:
+leave the placeholders out of the names, and prove each one with an unequip in a run
+(gameslate-ps3 0.2.5, 2026-12-21).
+
 **Values no run backs yet: evidence groups.** An address found in a decomp or a lead but not yet
 confirmed by a run stays in the code, off. Group such reads by the run that would back them
 (`<GAME>_EVIDENCE_GROUPS` in `plugin/<game>/evidence.ts`, with `<GAME>_TRACKED`, the groups
@@ -996,6 +1038,21 @@ Anything with a place to move through, a track or a board still gets one.
   direction, with `requires` and `requiresLabel` on a locked one ("a small key"). The core joins a
   place's floors through them and routes over none while `navGraphProblems(graphs)` lists a link
   to an area or floor that isn't there, so test the extractor's graphs with it (sdk 0.4.9).
+- **Build the graph by the engine's movement rules, not the sectors at rest.** A guide that
+  orders keys or says what an exit needs reads them off the graph, so a missed way reads as "no
+  set of keys reaches it". Three the first Doom graph missed (gameslate-idtech1 0.10.5, DOOM-19):
+  - a lift is a height range, from its rest down to the lowest floor beside it (the engine's own
+    rule), so a crossing tries the rest floors first, then the lift's floor level with the other
+    side; one resting shut against its ceiling is a way through, not a wall;
+  - a key is taken from beside its ledge or rail: across a line its box overlaps, while it lies
+    within the game's pickup reach of that floor (Doom: the player's height above, 8 below);
+  - a switch is used from beside a nook too low to stand in, across a line of the nook that is
+    open at rest and within the game's use range of the switch (Doom: 64).
+  Then audit every level, not the one you tested: list each level's exit row and count those that
+  name no needs (Freedoom had 27 of 68). Diagnose them by searching back from the target (the
+  sectors that reach the exit) and printing the lines between what the start reaches and those,
+  with both sides' heights. Prove no named exit changed, only unknowns became known, and pin one
+  real level per rule in the golden.
 - **A pin says when it's collected with `collectedBy`** on a flag set the decoder streams (a
   chest's opened bit: `{ bit: { set: 'chests', index: scene * 4 + (flag >> 3), mask } }`). A
   flag the game keeps only for the current scene is a flag set named for that scene
@@ -1714,6 +1771,13 @@ looks like it is trying loses players' trust for every plugin, so:
 game could repeat, add it here (in `@gameslate/sdk`'s `template/claude/skills`, then copy it into
 the plugin repos) in the same change as the fix. The next game should not have to find it again.
 
+- **List things in the order the game's own screen does.** A save's numbering (emblem bits, flag
+  order) and the stage ids are rarely the order a menu shows: Sonic Adventure's Emblem Results
+  page lists a character's stages in its story's order (Casinopolis third, Ice Cap fourth), not
+  by stage or emblem number. Read the page's own table from the menus' module (its items' story,
+  stage and place, sorted row by row), commit the order as ids, and hold it with a test gated on
+  the disc (gameslate-dreamcast's SA-11, `tools/disc.test.ts`). A RAM dump taken on the page
+  holds the same module, to check the table against what the screen drew.
 - **A Hedgehog-engine town's map is its navigation mesh, and its archives are LZX.** Sonic
   Unleashed (gameslate-xbox360, 2026-12-20) keeps each town's floor as plain XML (`<mesh>.NAVI.XML`:
   vertices and triangles) in its `CmnTown_<town>.ar`, named by the town stage's `Stage.stg.xml`,
@@ -3502,6 +3566,18 @@ the plugin repos) in the same change as the fix. The next game should not have t
   world map: leave its pin out, name it in the gated disc test and the README's Limitations,
   never pin it at a guessed spot
   (gameslate-gamecube, 2026-12-16).
+- **A game's flags looked up by name are read by position, and only the positions commit.**
+  Sonic Unleashed (gameslate-xbox360, 2026-12-21) names its save flags in a FlagList.xml on the
+  disc and its code looks each one up by name, then reads it by its place among the list's flags
+  of its type. A plugin's live code gets only game memory and a catalogue's conditions are fixed,
+  so a table built from the disc can't feed them: commit the positions of the flags the pack reads
+  (an id, data-licensing's "ids commit"), never the list or its names, and check them against the
+  player's own file in a gated test that compares a digest of the "position=name" lines, so the
+  names stay out of the repo too. Read the records the game allocates one by one in a few reads
+  of neighbours (never across a wide gap the game may not have mapped), check the vector's length
+  against the list's count and each value against 0/1 (a wrong read drops the flags alone), and
+  show nothing until a flag every played save has (the World Map visited) is set, so a blank save
+  never reads as nothing cleared.
 - **A gated test pairs things the way the core does.** A disc test that paired each
   `render.<place>` with a `map.<place>` asset by name failed once a shared sea asset built the
   sectors' layers ("A layer several locations share is built by one asset", above): the core
