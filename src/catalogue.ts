@@ -253,8 +253,9 @@ export const catalogue: Catalogue = {
     chips: CHIPS,
     /*
      * Map pin categories (tools/pins.ts tags each pickup); the small stuff starts hidden. A pickup's
-     * pin is ticked once the item has left the level, so it reads "Collected" (DOOM-21); a secret
-     * keeps the core's word until the sdk has one for a place found (none of its words fits).
+     * pin is ticked once the item has left the level, so it reads "Collected" (DOOM-21). A secret
+     * keeps the core's "Opened" until the sdk has a word for a place found: set it once core #198
+     * lands.
      */
     pinCategories: [
         /* a secret's card says which one and where (describeSecret's first two sentences); how it

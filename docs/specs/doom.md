@@ -117,9 +117,10 @@ no walkthrough text is written or committed.
 ## The Map's pins
 
 - **DOOM-21** A picked-up item's Map pin, once the item has left the level, reads "Collected"
-  (its tooltip, "Pump-action Shotgun (Collected)", and its card's pill): every pickup's category
-  (keys, weapons, power-ups, health, armour, ammo, bonuses) names it, never the core's "Opened",
-  which reads as a chest. A secret's pin keeps the core's word: none the sdk offers says found.
+  (its tooltip, "Pump-action Shotgun (Collected)", and its card's pill): every pickup category
+  (keys, weapons, power-ups, health, armour, ammo boxes, single ammo, bonuses) names it, never the
+  core's "Opened", which reads as a chest. Not yet held: a found secret's pin still reads
+  "Opened", as no word the sdk offers says found (core #198).
   _(core #167, seen on the demo page 2026-12-21, Freedoom 1's attract reel: "Pump-action Shotgun
   (Opened)")_
 
