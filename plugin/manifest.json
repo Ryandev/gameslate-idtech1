@@ -4,7 +4,7 @@
   "author": "Ryandev",
   "version": "0.10.7",
   "sdkApi": 5,
-  "minSdk": "0.22.0",
+  "minSdk": "0.23.0",
   "games": [
     {
       "id": "doom",

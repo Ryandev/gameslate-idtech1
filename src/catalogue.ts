@@ -251,7 +251,11 @@ export const catalogue: Catalogue = {
         },
     ],
     chips: CHIPS,
-    /* Map pin categories (tools/pins.ts tags each pickup); the small stuff starts hidden. */
+    /*
+     * Map pin categories (tools/pins.ts tags each pickup); the small stuff starts hidden. A pickup's
+     * pin is ticked once the item has left the level, so it reads "Collected" (DOOM-21); a secret
+     * keeps the core's word until the sdk has one for a place found (none of its words fits).
+     */
     pinCategories: [
         /* a secret's card says which one and where (describeSecret's first two sentences); how it
          * opens waits for the player to ask */
@@ -264,14 +268,50 @@ export const catalogue: Catalogue = {
         },
         { id: 'doors', label: 'Doors', shownByDefault: true, icon: 'door' },
         { id: 'switches', label: 'Switches', shownByDefault: true, icon: 'switch' },
-        { id: 'keys', label: 'Keys', shownByDefault: true, icon: 'key' },
-        { id: 'weapons', label: 'Weapons', shownByDefault: true, icon: 'weapon' },
-        { id: 'powerups', label: 'Power-ups', shownByDefault: true, icon: 'powerup' },
-        { id: 'health', label: 'Health', shownByDefault: true, icon: 'health' },
-        { id: 'armor', label: 'Armor', shownByDefault: true, icon: 'armor' },
-        { id: 'ammo', label: 'Ammo boxes', shownByDefault: true, icon: 'ammo' },
-        { id: 'ammo_small', label: 'Single ammo', shownByDefault: false, icon: 'ammo' },
-        { id: 'bonuses', label: 'Health & armor bonuses', shownByDefault: false, icon: 'bonus' },
+        { id: 'keys', label: 'Keys', shownByDefault: true, icon: 'key', doneWord: 'Collected' },
+        {
+            id: 'weapons',
+            label: 'Weapons',
+            shownByDefault: true,
+            icon: 'weapon',
+            doneWord: 'Collected',
+        },
+        {
+            id: 'powerups',
+            label: 'Power-ups',
+            shownByDefault: true,
+            icon: 'powerup',
+            doneWord: 'Collected',
+        },
+        {
+            id: 'health',
+            label: 'Health',
+            shownByDefault: true,
+            icon: 'health',
+            doneWord: 'Collected',
+        },
+        { id: 'armor', label: 'Armor', shownByDefault: true, icon: 'armor', doneWord: 'Collected' },
+        {
+            id: 'ammo',
+            label: 'Ammo boxes',
+            shownByDefault: true,
+            icon: 'ammo',
+            doneWord: 'Collected',
+        },
+        {
+            id: 'ammo_small',
+            label: 'Single ammo',
+            shownByDefault: false,
+            icon: 'ammo',
+            doneWord: 'Collected',
+        },
+        {
+            id: 'bonuses',
+            label: 'Health & armor bonuses',
+            shownByDefault: false,
+            icon: 'bonus',
+            doneWord: 'Collected',
+        },
     ],
     /*
      * Ref's Monsters (DOOM-17): every kind the player's levels place, named as their game names

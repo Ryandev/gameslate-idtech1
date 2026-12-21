@@ -114,6 +114,15 @@ no walkthrough text is written or committed.
   building on #13: the guide named no keys for 27 of Freedoom's 68 levels' exits, the start of
   Freedoom 2's MAP15 and MAP26 reached 11 and 5 sectors)_
 
+## The Map's pins
+
+- **DOOM-21** A picked-up item's Map pin, once the item has left the level, reads "Collected"
+  (its tooltip, "Pump-action Shotgun (Collected)", and its card's pill): every pickup's category
+  (keys, weapons, power-ups, health, armour, ammo, bonuses) names it, never the core's "Opened",
+  which reads as a chest. A secret's pin keeps the core's word: none the sdk offers says found.
+  _(core #167, seen on the demo page 2026-12-21, Freedoom 1's attract reel: "Pump-action Shotgun
+  (Opened)")_
+
 ## Building maps from the player's WADs
 
 - **DOOM-04** A map build from WADs picked one by one builds: the files the core hands in beside

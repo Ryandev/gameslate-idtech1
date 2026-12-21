@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { checkCatalogue, contrast, counterByRole, mixColours, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import pack from './pack.js';
+import { PICKUP_CATEGORIES } from './tools/pins.js';
 import { doomPlugin } from './source.js';
 
 const state = (counters: Record<string, number>): GameState => ({
@@ -24,6 +25,15 @@ describe('doom pack', () => {
     it("cuts a secret's card to which secret and where", () => {
         const secrets = pack.catalogue.pinCategories?.find(c => c.id === 'secrets');
         expect(secrets?.cardSentences).toBe(2);
+    });
+
+    /* The core words a done pin "Opened" unless its category says otherwise: a pickup is collected. */
+    it('DOOM-21: names every pickup category\'s done pins "Collected"', () => {
+        const categories = pack.catalogue.pinCategories ?? [];
+        expect(PICKUP_CATEGORIES.size).toBeGreaterThan(0);
+        for (const id of PICKUP_CATEGORIES) {
+            expect(categories.find(c => c.id === id)?.doneWord, id).toBe('Collected');
+        }
     });
 
     /* The core finds health and armor by role (AI chips); Doom shows them as its HUD does. */
