@@ -737,6 +737,23 @@ evaluator in the SDK decides "done", "collected" and "available". Rules:
     made them all one. A manual's code-entry chart (SNES letters to PlayStation buttons) is not
     the button layout: Chrono Trigger's US PlayStation manual maps the SNES A to Circle there, and
     confirms with Cross on its controls page (gameslate-ps1 CT-04).
+  - **A game with no story still gets a manual, ungated.** Mario Kart 64's Ref became How to
+    Play, Drivers, Cups and courses, and Classes and modes (gameslate-n64 `mario-kart-64/manual.ts`,
+    MK64REF-01 to 05). A driver's entry takes `icon`, not `item`: the save holds only the driver
+    in use, so an `item` row would mark the other seven missing. A wiki's course page quotes the
+    booklet's or the game's own blurb (the Super Mario Wiki's infobox `Eng=` lines; a first
+    Luigi Raceway line followed one), so mark those as source text before writing. The
+    data-licensing lens found How to Play following the booklet's "Item Techniques" parts in
+    order, and the weights' notes its pros-then-cons bullets, at 0 `overlap` runs: group tips by
+    what the player wants (defend, attack, recover), write the weights as a comparison, and fold
+    button facts (aiming a throw, the pivot) into the controller's rows. A test that checks a
+    weight's notes against the constant the code copies them from can't fail (swapping light and
+    heavy passed all 23 tests): pin a plain fact per weight as a literal pattern. Where sources
+    split (which weight is slowest off the line: the booklet and ONM say heavy, Nintendo Power
+    and the wiki middle), say only what they share. A changed Ref section list changes the
+    plugin README's support table (`ref (N)`): `yarn build`, then `gameslate-plugin support
+    plugin --built dist/<id> --write`, or `yarn run check` fails; `support` reads the built pack,
+    so a stale `dist/` refuses the new list.
   - **Write the pack's skeleton first, then brief the writer.** Lay out the chapters and steps
     with every `done`, `needs`, `pinId`, `locationId` and `revealWhen` wired and `'TODO'` text,
     plus a guide test that fails while any `TODO` is left; the writer fills only text, so the
@@ -2217,6 +2234,18 @@ the plugin repos) in the same change as the fix. The next game should not have t
   stage's while the disc loads. Read play only once the player actor's own room equals the
   stage's, and name a loading sea by the sea alone: run ww12's load read Outset (the title's
   room) for a moment before Windfall (2026-12-14). Look for the same order in any decomp.
+- **A game's own scripts can name its flags.** Some discs ship their event scripts as plain text
+  (Demon's Souls: `PS3_GAME/USRDIR/script/*.lua`). A boss's clear handler sets its flag
+  (`SetEventFlag(<n>, true)`), and a shared function may count those flags (`GetBossFlagCount`):
+  that's the game's own code naming each flag, the "code that sets it" of the ship-untested rule.
+  Read them on the PC and commit the numbers only, never the script text, with a test gated on the
+  script folder that checks the committed numbers against it (`data-licensing.md`: a table of what
+  a flag means is checked against the player's files; gameslate-ps3's `scripts.test.ts`, 2026-12-22). Search the disc's files for script folders before hunting flags by save diffs.
+- **An edited flag may not move the screen you picked.** Setting a boss's flag in a save didn't add
+  a place to Demon's Souls' archstone list: that list waits on more than the flag. But the game
+  reacted by itself on loading it, raising its own count of bosses beaten and setting the next
+  flag. Read the whole flag block before and after an edit and look for the game's own changes;
+  they're evidence even when the screen you planned to read stays the same (2026-12-22, run ccds3).
 - **Read the shared saves before running them, as the card holds them.** A `.gci` is the game's
   save struct as it writes it to the card, often a packed copy (`dSv_player_c_PACKED` in Wind
   Waker: everything after a padding gap sits 2 bytes earlier than in memory), so decode it
