@@ -4,6 +4,7 @@ import path from 'node:path';
 import { floorplanToSvg, type AssetOutput, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { doomAssetExtractor } from './assets.js';
+import { failWithoutWadUnderGolden } from './golden-run.js';
 
 /*
  * Freedoom 2 (BSD licence, downloaded by scripts/fetch-freedoom.mjs, pinned by sha256) through the
@@ -77,6 +78,8 @@ function hashOf(o: AssetOutput): string {
             return sha(JSON.stringify(o.missions));
     }
 }
+
+failWithoutWadUnderGolden(WAD);
 
 describe.skipIf(!WAD)('Freedoom 2 extraction', () => {
     it('builds every map exactly as before', () => {

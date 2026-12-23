@@ -3,11 +3,28 @@
 # full check skips them (they need Freedoom's WADs), so without this only CI and the tag's release
 # run saw them: v0.10.12 was tagged with a golden out of date and never published (2026-12-23).
 # This repo's own, not the sdk template's. Skip once with --no-verify.
-# A push that only deletes refs has nothing to test.
-new_commits=$(while read -r _local sha _remote _old; do
-    case $sha in *[!0]*) echo "$sha" ;; esac
-done)
-[ -n "$new_commits" ] || exit 0
+#
+# The tests read the files on disk, so it refuses when those aren't what is pushed: a commit or tag
+# that isn't HEAD, or an uncommitted change to a file the tests depend on.
+head=$(git rev-parse HEAD) || exit 1
+any=
+while read -r local sha _remote _old; do
+    # all zeros: a ref being deleted has nothing to test
+    case $sha in *[!0]*) ;; *) continue ;; esac
+    any=1
+    commit=$(git rev-parse --verify --quiet "$sha^{commit}")
+    if [ "$commit" != "$head" ]; then
+        echo "pre-push: $local is not the commit checked out here, so the golden can't test it: check it out and push it from there." >&2
+        exit 1
+    fi
+done
+[ -n "$any" ] || exit 0
+changed=$(git -c core.quotePath=false status --porcelain --untracked-files=all -- src scripts package.json yarn.lock tsconfig.json) || exit 1
+if [ -n "$changed" ]; then
+    echo "pre-push: the golden would test these uncommitted changes, not what is pushed:" >&2
+    echo "$changed" >&2
+    exit 1
+fi
 # git hands a hook its own GIT_* variables; the tests are not about this push
 unset $(git rev-parse --local-env-vars)
 exec yarn golden </dev/null

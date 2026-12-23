@@ -6,6 +6,7 @@ import { catalogue } from '../catalogue.js';
 import { doomNamesIn, FREEDOOM_NAMES } from '../doom-names-in.js';
 import { PICKUP_NAMES, WEAPON_NAMES } from '../names.js';
 import { doomAssetExtractor } from './assets.js';
+import { failWithoutWadUnderGolden } from './golden-run.js';
 import { readWad } from './wad.js';
 
 /*
@@ -19,6 +20,8 @@ import { readWad } from './wad.js';
 const PHASE_1 = process.env.GAMESLATE_FREEDOOM1_WAD;
 const PHASE_2 = process.env.FREEDOOM2_WAD;
 const WADS = [PHASE_1, PHASE_2].filter((f): f is string => Boolean(f));
+
+failWithoutWadUnderGolden(PHASE_2);
 
 /* a slow build: every map of a 28 MB IWAD, meshes and all; not a budget */
 const BUILD_TIMEOUT_MS = 600_000;
