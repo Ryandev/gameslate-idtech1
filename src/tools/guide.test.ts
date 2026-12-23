@@ -38,6 +38,8 @@ const room = (things: RoomThing[], opts: Parameters<typeof squareRoomLumps>[1] =
 /* THINGS option bits: every skill, and every skill but multiplayer only */
 const ALL_SKILLS = 7;
 const MULTIPLAYER_ONLY = 0x17;
+/* every skill's difficulty id, Doom's then Freedoom's (names.ts, DOOM-18) */
+const ALL_SKILL_IDS = ['itytd', 'hntr', 'hmp', 'uv', 'nm'].flatMap(s => [s, `freedoom_${s}`]);
 
 describe('levelFacts: the keys, exits and secrets a map holds', () => {
     it('DOOM-13: a level with no keys has none, and its exit and start', () => {
@@ -58,7 +60,7 @@ describe('levelFacts: the keys, exits and secrets a map holds', () => {
         [38, 'red_skull', 'red'],
     ])('DOOM-13: THINGS type %i is the %s, %s', (type, id, colour) => {
         expect(room([{ x: 64, y: 64, type }]).keys).toEqual([
-            { id, colour, sectors: [0], things: [1], skills: ['itytd', 'hntr', 'hmp', 'uv', 'nm'] },
+            { id, colour, sectors: [0], things: [1], skills: ALL_SKILL_IDS },
         ]);
     });
 
@@ -472,8 +474,8 @@ describe("a map's location carries its guide", () => {
             ]),
         );
         expect(loc.objectives?.map(o => [o.id, o.difficulties])).toEqual([
-            ['freedoom2.map01.key.blue_keycard', ['itytd', 'hntr']],
-            ['freedoom2.map01.key.blue_skull', ['hmp', 'uv', 'nm']],
+            ['freedoom2.map01.key.blue_keycard', ['itytd', 'freedoom_itytd', 'hntr', 'freedoom_hntr']],
+            ['freedoom2.map01.key.blue_skull', ['hmp', 'freedoom_hmp', 'uv', 'freedoom_uv', 'nm', 'freedoom_nm']],
         ]);
         const always = locationOf(squareRoomLumps([START, { x: 128, y: 128, type: 5 }]));
         expect(always.objectives?.[0]).not.toHaveProperty('difficulties');

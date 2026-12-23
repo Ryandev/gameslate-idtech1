@@ -8,7 +8,7 @@ import { describeSecret } from './secrets.js';
 import { isSecretSector, lineRole } from './specials.js';
 import { itemPresentFlag } from '../things.js';
 import { distance } from './distance.js';
-import { getPickupName, type GameNames } from '../names.js';
+import { getPickupName, skillIdsOf, type DoomSkill, type GameNames } from '../names.js';
 
 /* THINGS option bits (doomwiki.org/wiki/Thing). */
 const SKILL_EASY = 0x1;
@@ -17,12 +17,19 @@ const SKILL_HARD = 0x4;
 const MULTIPLAYER_ONLY = 0x10;
 const PLAYER_1_START = 1;
 
-/* state.difficulty values, by the THINGS skill bit that spawns on them. */
-const SKILL_DIFFICULTIES: [number, string[]][] = [
+/* the skill levels each THINGS skill bit spawns on */
+const SKILL_BITS: [number, DoomSkill[]][] = [
     [SKILL_EASY, ['itytd', 'hntr']],
     [SKILL_MEDIUM, ['hmp']],
     [SKILL_HARD, ['uv', 'nm']],
 ];
+
+/* state.difficulty values, by the THINGS skill bit that spawns on them: either game's id for each
+ * skill (names.ts, DOOM-18), so a pin's gate holds in Doom and in Freedoom */
+const SKILL_DIFFICULTIES: [number, string[]][] = SKILL_BITS.map(([bit, skills]) => [
+    bit,
+    skills.flatMap(skillIdsOf),
+]);
 
 /** Every single-player skill, easiest first. */
 export const ALL_SKILLS: readonly string[] = SKILL_DIFFICULTIES.flatMap(([, d]) => d);

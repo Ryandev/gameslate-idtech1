@@ -131,9 +131,10 @@ describe('Chocolate Doom (WebAssembly) source', () => {
         expect(state).toMatchObject({
             phase: 'in_stage',
             locationId: 'freedoom1.e1m1',
-            difficulty: 'hmp',
+            /* Freedoom's IWAD: its Bring On The Pain and its Handgun, under the ids the app names
+             * so (DOOM-18) */
+            difficulty: 'freedoom_hmp',
             position: { x: -64, y: 0, z: 128, headingDeg: 180 },
-            /* Freedoom's IWAD: its Handgun, under the id the Inventory names so (DOOM-18) */
             variant: 'freedoom',
             equipped: 'freedoom_pistol',
             flagSets: { secrets: [0b000] },

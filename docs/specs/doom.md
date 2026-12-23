@@ -52,12 +52,15 @@
   thing), never Doom's; id's IWADs by Doom's. That holds for the Inventory's Weapons, Keys and
   Ammo (Freedoom's Handgun, Blue Passcard and Missiles), the Map's item pins (Ectoplasmic Surge,
   Crate of Missiles) and the secrets placed by them, the level guide's key rows, the key chips
-  ("Which door needs the Blue Passcard?"), what a Ref monster drops and the asset list's notes.
+  ("Which door needs the Blue Passcard?"), what a Ref monster drops and the asset list's notes,
+  and for the skill level the panels and the AI name (Freedoom's Bring On The Pain, never Doom's
+  Hurt Me Plenty), each skill its own difficulty id per game with the same rank, so a pin gated on
+  a skill holds in either game.
   The state says whose names from its first state, the title's included, so no slot of the other
   game's is ever drawn; the Ammo card shows only the game's own four kinds, so on the title, where
   no ammo is read (DOOM-02), it is left out. A locked door opens to either game's key of its
   colour. _(the maintainer, 2026-12-20, on the demo page: "the Inventory still shows Doom's item
-  and weapon names when the game is Freedoom")_
+  and weapon names when the game is Freedoom"; the skill level, gameslate-idtech1#17, 2026-12-23)_
 
 ## Co-op
 

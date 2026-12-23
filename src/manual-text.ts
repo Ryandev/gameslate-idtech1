@@ -7,8 +7,15 @@
  * The keys are those the 1993 release and dsda-doom 0.30.1's own defaults share (DOOMREF-05).
  */
 import { guardNotNull, type ReferenceEntry } from '@gameslate/sdk';
-import { DOOM_SKILL_LABELS, DOOM_SKILLS } from './decode.js';
-import { AMMO_NAMES, BACKPACK_NAME, PICKUP_NAMES, WEAPON_NAMES, type Named } from './names.js';
+import {
+    AMMO_NAMES,
+    BACKPACK_NAME,
+    DOOM_SKILLS,
+    PICKUP_NAMES,
+    SKILL_NAMES,
+    WEAPON_NAMES,
+    type Named,
+} from './names.js';
 
 /** An entry as written here; manual.ts gives it its section's id prefix. */
 export type DoomManualEntry = Readonly<Pick<ReferenceEntry, 'id' | 'title' | 'summary' | 'rows' | 'notes'>>;
@@ -24,23 +31,8 @@ function pickup(type: number): string {
     return bothNames(named);
 }
 
-type DoomSkill = (typeof DOOM_SKILLS)[number];
-
-/* Freedoom's own name for each skill level, by Doom's id for it (decode.ts), as its manual spells
- * them less the full stops two of them end on */
-const FREEDOOM_SKILLS: Readonly<Record<DoomSkill, string>> = {
-    itytd: 'Please Don’t Kill Me!',
-    hntr: 'Will This Hurt?',
-    hmp: 'Bring On The Pain',
-    uv: 'Extreme Carnage',
-    nm: 'MAYHEM!',
-};
-
 /** The skill levels in the order New Game lists them, as each game names them. */
-export const SKILL_NAMES: readonly Named[] = DOOM_SKILLS.map(s => ({
-    doom: DOOM_SKILL_LABELS[s],
-    freedoom: FREEDOOM_SKILLS[s],
-}));
+export const SKILL_LEVELS: readonly Named[] = DOOM_SKILLS.map(s => SKILL_NAMES[s]);
 
 /** The game Doom II's weapons and items arrive with, in each game. */
 const DOOM_II: Named = { doom: 'Doom II', freedoom: 'Phase 2' };
@@ -118,7 +110,7 @@ export const DOOM_HOW_TO_PLAY: readonly DoomManualEntry[] = [
         id: 'new_game',
         title: 'Starting a game',
         summary: 'On the New Game menu, an episode comes before the skill.',
-        rows: SKILL_NAMES.map((n, i) => ({
+        rows: SKILL_LEVELS.map((n, i) => ({
             label: String(i + 1),
             detail: bothNames(n),
         })),

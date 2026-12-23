@@ -1,8 +1,8 @@
 import type { GamePack, GameState, StatusStripView } from '@gameslate/sdk';
 import { mixColours, readCounter, themeFromSeeds } from '@gameslate/sdk';
 import { catalogue } from './catalogue.js';
-import { DOOM_SKILL_LABELS, DOOM_SKILLS } from './decode.js';
 import { ATTRACT_DEMO_FLAG, mapNameOf } from './campaigns.js';
+import { findSkillLabel } from './names.js';
 
 /*
  * Doom / Doom II through dsda-doom (source.ts). The status strip is the automap's level stats:
@@ -54,8 +54,9 @@ function describeState(state: GameState): string[] {
         return [`a demo of the game is playing ${map}; the player isn't playing`];
     }
     const facts: string[] = [];
-    const skill = DOOM_SKILLS.find(s => s === state.difficulty);
-    if (skill) facts.push(`playing on ${DOOM_SKILL_LABELS[skill]}`);
+    /* the skill as the game being played names it (names.ts, DOOM-18) */
+    const skill = state.difficulty === undefined ? undefined : findSkillLabel(state.difficulty);
+    if (skill) facts.push(`playing on ${skill}`);
     for (const { id } of STRIP_STATS) {
         const r = ratio(state, id);
         if (r) facts.push(`${r} ${id} this level`);

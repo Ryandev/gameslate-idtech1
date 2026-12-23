@@ -3,11 +3,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from './catalogue.js';
-import { DOOM_SKILL_LABELS, DOOM_SKILLS } from './decode.js';
 import { DOOM_MANUAL } from './manual.js';
-import { bothNames, KEY_FORMS, SKILL_NAMES } from './manual-text.js';
+import { bothNames, KEY_FORMS, SKILL_LEVELS } from './manual-text.js';
 import { MONSTERS } from './monsters.js';
-import { AMMO_NAMES, BACKPACK_NAME, KEY_NAMES, PICKUP_NAMES, WEAPON_NAMES, type Named } from './names.js';
+import {
+    AMMO_NAMES,
+    BACKPACK_NAME,
+    KEY_NAMES,
+    PICKUP_NAMES,
+    WEAPON_NAMES,
+    type Named,
+} from './names.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -90,7 +96,7 @@ const RENAMED: Named[] = [
     ...Object.values(AMMO_NAMES),
     ...PICKUP_NAMES.values(),
     ...Object.values(KEY_FORMS),
-    ...SKILL_NAMES,
+    ...SKILL_LEVELS,
 ].filter(n => n.doom !== n.freedoom);
 
 describe('the Doom manual (Ref)', () => {
@@ -217,10 +223,15 @@ describe('the Doom manual (Ref)', () => {
             Object.values(KEY_NAMES).map(k => JSON.stringify({ doom: k.doom.split(' ').slice(1).join(' '), freedoom: k.freedoom.split(' ').slice(1).join(' ') })),
         );
         expect(forms).toEqual(new Set(Object.values(KEY_FORMS).map(f => JSON.stringify(f))));
-        /* Doom's skill names are the ones the vitals show */
-        expect(SKILL_NAMES.map(s => s.doom)).toEqual(DOOM_SKILLS.map(s => DOOM_SKILL_LABELS[s]));
-        expect([...rowsOf('how_to_play', 'how_new_game').values()]).toEqual(SKILL_NAMES.map(bothNames));
-        expect(SKILL_NAMES.map(s => s.freedoom)).toEqual([
+        expect([...rowsOf('how_to_play', 'how_new_game').values()]).toEqual(SKILL_LEVELS.map(bothNames));
+        expect(SKILL_LEVELS.map(s => s.doom)).toEqual([
+            "I'm Too Young To Die",
+            'Hey, Not Too Rough',
+            'Hurt Me Plenty',
+            'Ultra-Violence',
+            'Nightmare!',
+        ]);
+        expect(SKILL_LEVELS.map(s => s.freedoom)).toEqual([
             'Please Don’t Kill Me!',
             'Will This Hurt?',
             'Bring On The Pain',

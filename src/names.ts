@@ -61,11 +61,26 @@ const WEAPONS = {
 
 const BACKPACK: Named = { doom: 'Backpack', freedoom: 'Backpack' };
 
+/** The skill levels by Doom's id for each, in the order New Game lists them (gameskill_t's). */
+export const DOOM_SKILLS = ['itytd', 'hntr', 'hmp', 'uv', 'nm'] as const;
+export type DoomSkill = (typeof DOOM_SKILLS)[number];
+
+/* Freedoom's as its manual's New Game table spells them, less the full stops two of them end on */
+const SKILLS = {
+    itytd: { doom: "I'm Too Young To Die", freedoom: 'Please Don’t Kill Me!' },
+    hntr: { doom: 'Hey, Not Too Rough', freedoom: 'Will This Hurt?' },
+    hmp: { doom: 'Hurt Me Plenty', freedoom: 'Bring On The Pain' },
+    uv: { doom: 'Ultra-Violence', freedoom: 'Extreme Carnage' },
+    nm: { doom: 'Nightmare!', freedoom: 'MAYHEM!' },
+} as const satisfies Record<DoomSkill, Named>;
+
 /** The keys, by their inventory id (decode.ts's DOOM_KEY_IDS). */
 export const KEY_NAMES: Readonly<Record<DoomKeyId, Named>> = KEYS;
 /** The weapons, by their inventory id (decode.ts's DOOM_WEAPON_IDS). */
 export const WEAPON_NAMES: Readonly<Record<DoomWeaponId, Named>> = WEAPONS;
 export const BACKPACK_NAME: Named = BACKPACK;
+/** The skill levels, by Doom's id for each. */
+export const SKILL_NAMES: Readonly<Record<DoomSkill, Named>> = SKILLS;
 
 /** The four kinds of ammo, by their counter id, as the status bar's ammo counts name them. */
 export const AMMO_NAMES = {
@@ -135,6 +150,25 @@ export function idIn(id: string, named: Named, names: GameNames): string {
     return names === 'freedoom' && named.freedoom !== named.doom
         ? `${FREEDOOM_ID_PREFIX}${id}`
         : id;
+}
+
+/**
+ * A skill level's `state.difficulty` id in this game: Freedoom names every one apart, so each is
+ * its own difficulty (`freedoom_hmp`), which the registry's manifest labels with Freedoom's name
+ * (DOOM-18): the core labels a difficulty by its id alone.
+ */
+export const skillIdIn = (skill: DoomSkill, names: GameNames): string =>
+    idIn(skill, SKILL_NAMES[skill], names);
+
+/** A skill level's difficulty id in either game: a pin or row gated on it holds in both. */
+export const skillIdsOf = (skill: DoomSkill): string[] => GAME_NAMES.map(n => skillIdIn(skill, n));
+
+/** A difficulty id's skill level as the game that sends it names it; undefined for an id no game sends. */
+export function findSkillLabel(difficulty: string): string | undefined {
+    for (const skill of DOOM_SKILLS)
+        for (const names of GAME_NAMES)
+            if (skillIdIn(skill, names) === difficulty) return SKILL_NAMES[skill][names];
+    return undefined;
 }
 
 /** Every inventory id, in either game, of the keys of one colour (any of them opens its doors). */

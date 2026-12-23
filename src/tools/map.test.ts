@@ -26,18 +26,21 @@ function squareRoom(
 }
 
 describe('skillGate', () => {
-    const d = (difficulty: string): Condition => ({ difficulty });
+    /* a skill as either game sends it: Doom's id, then Freedoom's (names.ts, DOOM-18) */
+    const either = (...skills: string[]): Condition => ({
+        any: skills.flatMap(s => [{ difficulty: s }, { difficulty: `freedoom_${s}` }]),
+    });
     it.each<[number, ReturnType<typeof skillGate>]>([
         [ALL_SKILLS, { kind: 'always' }],
         [ALL_SKILLS | 0x10, { kind: 'never' }],
         [0, { kind: 'never' }],
         /* the shorter of "hidden on these" and "not shown on these" */
-        [0x1, { kind: 'gated', hiddenWhen: { not: { any: [d('itytd'), d('hntr')] } } }],
-        [0x2, { kind: 'gated', hiddenWhen: { not: d('hmp') } }],
-        [0x4, { kind: 'gated', hiddenWhen: { not: { any: [d('uv'), d('nm')] } } }],
-        [0x3, { kind: 'gated', hiddenWhen: { any: [d('uv'), d('nm')] } }],
-        [0x6, { kind: 'gated', hiddenWhen: { any: [d('itytd'), d('hntr')] } }],
-        [0x5, { kind: 'gated', hiddenWhen: d('hmp') }],
+        [0x1, { kind: 'gated', hiddenWhen: { not: either('itytd', 'hntr') } }],
+        [0x2, { kind: 'gated', hiddenWhen: { not: either('hmp') } }],
+        [0x4, { kind: 'gated', hiddenWhen: { not: either('uv', 'nm') } }],
+        [0x3, { kind: 'gated', hiddenWhen: either('uv', 'nm') }],
+        [0x6, { kind: 'gated', hiddenWhen: either('itytd', 'hntr') }],
+        [0x5, { kind: 'gated', hiddenWhen: either('hmp') }],
         /* Boom's not-in-deathmatch/coop bits don't affect single player */
         [ALL_SKILLS | 0x20 | 0x40, { kind: 'always' }],
     ])('flags %i', (flags, gate) => {
@@ -176,7 +179,14 @@ describe('levelToLocation on a square room', () => {
         expect(landmarks[0]?.spoilerFree).toBe(true);
         expect(landmarks[0]?.world).toEqual([128, 16, 128]);
         expect(landmarks[1]?.hiddenWhen).toEqual({
-            not: { any: [{ difficulty: 'uv' }, { difficulty: 'nm' }] },
+            not: {
+                any: [
+                    { difficulty: 'uv' },
+                    { difficulty: 'freedoom_uv' },
+                    { difficulty: 'nm' },
+                    { difficulty: 'freedoom_nm' },
+                ],
+            },
         });
         expect(landmarks[2]?.world).toEqual([128, 16, 256]);
         expect(landmarks[3]?.collectedBy).toEqual(secretCollectedBy(0));

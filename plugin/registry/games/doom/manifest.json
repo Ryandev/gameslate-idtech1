@@ -31,6 +31,26 @@
     "nm": {
       "label": "Nightmare!",
       "rank": 4
+    },
+    "freedoom_itytd": {
+      "label": "Please Don’t Kill Me!",
+      "rank": 0
+    },
+    "freedoom_hntr": {
+      "label": "Will This Hurt?",
+      "rank": 1
+    },
+    "freedoom_hmp": {
+      "label": "Bring On The Pain",
+      "rank": 2
+    },
+    "freedoom_uv": {
+      "label": "Extreme Carnage",
+      "rank": 3
+    },
+    "freedoom_nm": {
+      "label": "MAYHEM!",
+      "rank": 4
     }
   },
   "locations": {},

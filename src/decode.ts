@@ -8,7 +8,15 @@ import {
     levelFinishedFlag,
     secretFoundFlag,
 } from './guide-flags.js';
-import { AMMO_NAMES, idIn, KEY_NAMES, WEAPON_NAMES, type GameNames } from './names.js';
+import {
+    AMMO_NAMES,
+    DOOM_SKILLS,
+    idIn,
+    KEY_NAMES,
+    skillIdIn,
+    WEAPON_NAMES,
+    type GameNames,
+} from './names.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
 /* What the memory source reads each tick, already split into plain fields (see source.ts). */
@@ -56,14 +64,6 @@ export interface DoomRawSnapshot {
     itemsSeen: readonly string[];
 }
 
-export const DOOM_SKILLS = ['itytd', 'hntr', 'hmp', 'uv', 'nm'] as const;
-export const DOOM_SKILL_LABELS: Record<(typeof DOOM_SKILLS)[number], string> = {
-    itytd: "I'm Too Young To Die",
-    hntr: 'Hey, Not Too Rough',
-    hmp: 'Hurt Me Plenty',
-    uv: 'Ultra-Violence',
-    nm: 'Nightmare!',
-};
 export const DOOM_KEY_IDS = [
     'blue_keycard',
     'yellow_keycard',
@@ -289,7 +289,7 @@ function attractDemoState(raw: DoomRawSnapshot): GameState {
         provenance: { source: 'ram', asOf: raw.timestamp, frame: raw.levelTimeTics },
         locationId: mapIdFor(raw),
         variant: raw.names,
-        ...(skill ? { difficulty: skill } : {}),
+        ...(skill ? { difficulty: skillIdIn(skill, raw.names) } : {}),
         position: positionOf(raw.mobj),
         objectives: {},
         ...run,
@@ -312,7 +312,8 @@ export function decodeDoomSnapshot(raw: DoomRawSnapshot): GameState {
         /* the IWAD the player launched, so the title too: the Inventory's slots and names follow
          * it (catalogue.ts, DOOM-18) */
         variant: raw.names,
-        ...(skill && !isTitle ? { difficulty: skill } : {}),
+        /* labelled as the game names it, as the items are (names.ts, DOOM-18) */
+        ...(skill && !isTitle ? { difficulty: skillIdIn(skill, raw.names) } : {}),
         position: isTitle ? null : positionOf(raw.mobj),
         objectives: {},
         ...(isTitle ? { flags: {} } : { ...runFields(raw), ...partnersOf(raw) }),

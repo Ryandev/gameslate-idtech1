@@ -1,5 +1,8 @@
+import fs from 'node:fs';
 import {
+    GameManifestSchema,
     createEvaluationContext,
+    evaluate,
     getActiveChips,
     layoutCounterIds,
     layoutSlotViews,
@@ -11,7 +14,18 @@ import { decodeDoomSnapshot } from './decode.js';
 import { rawSnapshot } from './decode-fixture.js';
 import { ALL_NAMED, doomNamesIn, FREEDOOM_NAMES } from './doom-names-in.js';
 import { OPTIONAL_ICONS } from './icons.js';
-import { AMMO_NAMES, idIn, WEAPON_NAMES, type GameNames } from './names.js';
+import {
+    AMMO_NAMES,
+    DOOM_SKILLS,
+    findSkillLabel,
+    GAME_NAMES,
+    idIn,
+    SKILL_NAMES,
+    WEAPON_NAMES,
+    type GameNames,
+} from './names.js';
+import pack from './pack.js';
+import { skillGate } from './tools/pins.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
 /* everything the Inventory draws for a state: each slot's item and each Ammo card, by label */
@@ -267,5 +281,81 @@ describe("DOOM-18: the asset list's notes name a missing picture's weapon as the
         ['freedoom', 'these IWADs have no picture of the handgun: its slot shows its name'],
     ] as const)("the pistol's, %s", (names, note) => {
         expect(OPTIONAL_ICONS.get('pistol')?.(names)).toBe(note);
+    });
+});
+
+/* the registry's manifest, as the core reads it: it labels a difficulty by its id alone */
+const manifest = GameManifestSchema.parse(
+    JSON.parse(fs.readFileSync(new URL('../plugin/registry/games/doom/manifest.json', import.meta.url), 'utf8')),
+);
+const skillLabel = (difficulty: string | undefined) =>
+    difficulty === undefined ? undefined : manifest.difficulties?.[difficulty]?.label;
+
+describe('DOOM-18: the skill level is named as the game does', () => {
+    /* every skill, in each game, as the decoder sends it while the player plays and while a
+     * demo plays a level */
+    const decoded = GAME_NAMES.flatMap(names =>
+        DOOM_SKILLS.flatMap((skill, index) =>
+            [
+                rawSnapshot({ names, skill: index }),
+                rawSnapshot({ names, skill: index, demoPlayback: 1, gamestate: O.gamestate.level }),
+            ].map(raw => ({ names, skill, index, state: decodeDoomSnapshot(raw) })),
+        ),
+    );
+
+    it("labels Freedoom's skill with Freedoom's name, and Doom's with Doom's", () => {
+        for (const { names, skill, state } of decoded) {
+            expect(state.variant).toBe(names);
+            expect(skillLabel(state.difficulty), `${names} ${skill}`).toBe(SKILL_NAMES[skill][names]);
+        }
+        expect(decoded.filter(d => d.names === 'freedoom').map(d => skillLabel(d.state.difficulty))).toEqual(
+            ['Please Don’t Kill Me!', 'Will This Hurt?', 'Bring On The Pain', 'Extreme Carnage', 'MAYHEM!'].flatMap(
+                n => [n, n],
+            ),
+        );
+        /* no Freedoom skill goes by one of Doom's names */
+        const doomLabels = new Set(DOOM_SKILLS.map(s => SKILL_NAMES[s].doom));
+        expect(DOOM_SKILLS.filter(s => doomLabels.has(SKILL_NAMES[s].freedoom))).toEqual([]);
+    });
+
+    it('ranks each game\'s skill as New Game lists it, and lists no difficulty no game sends', () => {
+        for (const { names, index, state } of decoded) {
+            const id = state.difficulty ?? `${names} skill ${index} not read`;
+            expect(manifest.difficulties?.[id]?.rank, id).toBe(index);
+        }
+        const sent = new Set(decoded.map(d => d.state.difficulty));
+        expect(Object.keys(manifest.difficulties ?? {}).filter(id => !sent.has(id))).toEqual([]);
+    });
+
+    it("tells the AI the skill by the game's own name", () => {
+        for (const { names, skill, state } of decoded.filter(d => d.state.phase === 'in_stage'))
+            expect(pack.describeState?.(state), `${names} ${skill}`).toContain(
+                `playing on ${SKILL_NAMES[skill][names]}`,
+            );
+    });
+
+    it('names no skill for a difficulty id no game sends', () => {
+        expect(findSkillLabel('freedoom_fist')).toBeUndefined();
+        const state = { ...decodeDoomSnapshot(rawSnapshot({ names: 'freedoom' })), difficulty: 'freedoom_fist' };
+        expect(pack.describeState?.(state).filter(f => f.startsWith('playing on'))).toEqual([]);
+    });
+
+    it('shows a pin placed on the hard skills only on them, in either game', () => {
+        /* THINGS bit 0x4: Ultra-Violence and Nightmare only */
+        const gate = skillGate(0x4);
+        if (gate.kind !== 'gated') throw new Error(`a hard-only thing is ${gate.kind}`);
+        const hidden = DOOM_SKILLS.map((_, skill) =>
+            GAME_NAMES.map(names => {
+                const state = decodeDoomSnapshot(rawSnapshot({ names, skill }));
+                return evaluate(gate.hiddenWhen, state, createEvaluationContext(catalogue, state));
+            }),
+        );
+        expect(hidden).toEqual([
+            ['met', 'met'],
+            ['met', 'met'],
+            ['met', 'met'],
+            ['unmet', 'unmet'],
+            ['unmet', 'unmet'],
+        ]);
     });
 });
