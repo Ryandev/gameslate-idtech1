@@ -13,6 +13,10 @@ const WAD_STATS = 0x4e0000n;
 const MAP_STATS = 0xc00000n;
 const LINES = 0xd00000n;
 const LINE_COUNT = 4;
+const SIDES = 0xe00000n;
+/* a line's front side: another index than the line's own, so one taken for the other is caught */
+const SIDE_COUNT = LINE_COUNT + 3;
+const frontSideOf = (line: number) => SIDE_COUNT - 1 - line;
 /* the other marines' map objects, one per slot (slot 0 is the player's, at MOBJ) */
 export const PARTNER_MOBJ = 0x610000n;
 const MOBJ_THINKER_FN = 0x900000n;
@@ -116,7 +120,12 @@ export function fakeDoom(): FakeMemory {
     sectors.writeUInt32LE(O.secf.wasSecret | O.secf.secret, 2 * O.sector.sizeof + O.sector.flags);
     mem.global('lines', LINES);
     mem.global('numlines', LINE_COUNT);
-    mem.region(LINES, LINE_COUNT * O.line.sizeof);
+    const lines = mem.region(LINES, LINE_COUNT * O.line.sizeof);
+    for (let i = 0; i < LINE_COUNT; i++)
+        lines.writeInt32LE(frontSideOf(i), i * O.line.sizeof + O.line.frontSide);
+    mem.global('sides', SIDES);
+    mem.global('numsides', SIDE_COUNT);
+    mem.region(SIDES, SIDE_COUNT * O.side.sizeof);
     mem.symbols.set('wad_stats', WAD_STATS);
     mem.region(WAD_STATS, O.wadStats.sizeof);
     addThings(mem);
@@ -139,7 +148,19 @@ export function setSectorFlags(mem: FakeMemory, sector: number, flags: number): 
     mem.at(SECTORS + BigInt(sector * O.sector.sizeof + O.sector.flags), 4).writeUInt32LE(flags);
 }
 
-/** Gives a line its special: 0 once a one-time line has been used. */
+/** Gives a line its special as a level load does: on the line, and on its front side for good. */
+export function loadLine(mem: FakeMemory, line: number, special: number): void {
+    setLineSpecial(mem, line, special);
+    setFrontSideSpecial(mem, line, special);
+}
+
+/** Sets the special a line's front side keeps, as another line that shares the side does. */
+export function setFrontSideSpecial(mem: FakeMemory, line: number, special: number): void {
+    const at = SIDES + BigInt(frontSideOf(line) * O.side.sizeof + O.side.special);
+    mem.at(at, 4).writeInt32LE(special);
+}
+
+/** Sets a line's special alone: 0 once a one-time line has been used. */
 export function setLineSpecial(mem: FakeMemory, line: number, special: number): void {
     mem.at(LINES + BigInt(line * O.line.sizeof + O.line.special), 2).writeUInt16LE(special);
 }

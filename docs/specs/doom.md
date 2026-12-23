@@ -125,7 +125,10 @@ no walkthrough text is written or committed.
   100%, `missed` with something left, `later` when not finished yet. dsda-doom keeps these itself (its `stats.txt`), so
   levels finished before GameSlate was installed count, and a demo's run never does; the list holds
   on the title and while a demo plays. A kill count the engine doesn't keep (Nightmare's) is left
-  out, never shown as 0, and the level isn't counted at 100%. The AI is told how many levels are finished and how many at 100%. An
+  out, never shown as 0. The heading counts what the rows say: levels finished, and how many are
+  short of 100% (the rows that read `missed`, and the level being played if it is). A finish with a count the engine didn't keep reads
+  `done`, since nothing is known to be left, and the heading says apart how many are "not fully
+  counted by the game", so neither calls it 100%. The AI is told the same line. An
   engine that keeps no such table (the demo page's) shows no list. _(#2)_
 
 ## The Map's pins
@@ -140,8 +143,9 @@ no walkthrough text is written or committed.
 
 - **DOOM-25** The pin of a switch (or a wall that is shot) that works once reads "Activated" once it
   has been used, and is unticked again when the level starts again or a save from before is loaded.
-  One used before GameSlate first saw the level can't be told from a plain wall, so it says
-  nothing. A switch that works again and again has no tick, nor has a door: a ticked pin has no
+  One used before GameSlate first saw the level is ticked too: the engine keeps what each line was
+  loaded as, but for a line sharing its side with a later line of another kind (a packed WAD), which
+  then says nothing. While a level loads, no switch is said to be used or not. A switch that works again and again has no tick, nor has a door: a ticked pin has no
   route and isn't told to the AI, and a door is gone through again. With spoilers at "Only what
   I've found", a one-time switch is drawn once used, as an item is. Read from dsda-doom only: the
   demo page's engine doesn't give them yet. _(#3)_
@@ -164,7 +168,8 @@ no walkthrough text is written or committed.
   (UMAPINFO, DEHACKED), else, in the Steam re-release's folder, the level list of the re-release's
   own menu (`Common.kpf`), which names Doom's and Doom II's, whose WADs don't. A menu that can't be
   read costs only the names, and the asset list says why. An add-on's level with no name of its
-  own never takes the name of the level it replaces. No list of names is committed. _(#1; found 2026-12-23 on the PC: TNT,
+  own never takes the name of the level it replaces; a WAD of
+  names alone names them wherever it is in the list. No list of names is committed. _(#1; found 2026-12-23 on the PC: TNT,
   Plutonia and the add-ons name theirs, Doom and Doom II showed `E1M1` and `MAP01`)_
 - **DOOM-23** The level being played is built first: each level's asset names its place, so the core
   draws its Map before the rest of the campaigns are built (the core's MAP-51). _(#15)_

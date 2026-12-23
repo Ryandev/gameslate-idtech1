@@ -144,10 +144,19 @@ function levelBests(state: GameState): LevelBest[] {
     });
 }
 
+/*
+ * Counted as the rows' statuses say it: "short of 100%" is what `missed` marks, and the
+ * level being played (`now`) if it is. A finish the engine
+ * kept no full count of (Nightmare's kills) is neither short nor full, so it's said apart.
+ */
 const progressLine = (bests: readonly LevelBest[]) => {
-    const finished = bests.filter(b => b.finished).length;
-    const complete = bests.filter(b => b.best === 'full').length;
-    return `${finished} of ${bests.length} finished, ${complete} at 100%`;
+    const count = (of: (b: LevelBest) => boolean) => bests.filter(of).length;
+    const uncounted = count(b => b.finished && b.best === 'untold');
+    return [
+        `${count(b => b.finished)} of ${bests.length} finished`,
+        `${count(b => b.best === 'short')} short of 100%`,
+        ...(uncounted > 0 ? [`${uncounted} not fully counted by the game`] : []),
+    ].join(', ');
 };
 
 /* the level being played by the player, not by a demo */

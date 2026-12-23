@@ -95,7 +95,7 @@ describe("DOOM-24: the player's best on each level", () => {
             {
                 id: 'level_records',
                 title: 'Your best on each level',
-                subtitle: '3 of 4 finished, 1 at 100%',
+                subtitle: '3 of 4 finished, 2 short of 100%',
                 entries: [
                     {
                         id: 'e1m1',
@@ -157,9 +157,11 @@ describe("DOOM-24: the player's best on each level", () => {
             ]),
         );
         expect(first).toMatchObject({ when: 'Items 7/7 · Secrets 3/3', status: 'done' });
-        /* finished, but nobody can say it was at 100% */
+        /* its row marks nothing left, and the heading doesn't call it full either */
         const nightmare = stateWith([record('E1M1', { ...FULL, skill: 5, kills: 0 })]);
-        expect(levelRecordsView(nightmare)[0]?.subtitle).toBe('1 of 1 finished, 0 at 100%');
+        expect(levelRecordsView(nightmare)[0]?.subtitle).toBe(
+            '1 of 1 finished, 0 short of 100%, 1 not fully counted by the game',
+        );
         expect(later).toMatchObject({ when: 'Kills 9/30 · Items 7/7 · Secrets 3/3', status: 'missed' });
     });
 
@@ -184,7 +186,7 @@ describe("DOOM-24: the player's best on each level", () => {
 
     it('tells the AI how far the player has come', () => {
         const facts = pack.describeState?.(stateWith([record('E1M1', FULL), record('E1M2')]));
-        expect(facts).toContain('levels of this campaign: 1 of 2 finished, 1 at 100%');
+        expect(facts).toContain('levels of this campaign: 1 of 2 finished, 0 short of 100%');
         expect(pack.ui?.timelines).toBe(levelRecordsView);
     });
 });

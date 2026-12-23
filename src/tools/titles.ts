@@ -28,23 +28,31 @@ export function parseBexTitles(text: string): Map<string, string> {
 }
 
 /**
- * Titles by upper-case map name; later WADs override earlier ones, and a map a later WAD replaces
- * loses the name of the one it replaced. A WAD's own lumps override what
+ * Titles by upper-case map name; later WADs override earlier ones. A WAD's own lumps override what
  * `named` says of it (the re-release's menu, menu-titles.ts), and its UMAPINFO overrides its BEX.
+ * A map a later WAD replaces loses the name its own WAD gave the one before it, but keeps one from
+ * a WAD that only names maps (the port reads those whatever the order of the files).
  */
 export function findTitles(
     wads: readonly { wad: Wad; named?: ReadonlyMap<string, string> | undefined }[],
 ): Map<string, string> {
     const titles = new Map<string, string>();
+    /* the maps whose title came from the WAD that holds the map */
+    const namedByOwn = new Set<string>();
     for (const { wad, named } of wads) {
-        for (const map of findMaps(wad)) titles.delete(map.name);
-        for (const [k, v] of named ?? []) titles.set(k, v);
+        const own = new Set(findMaps(wad).map(m => m.name));
+        for (const map of own) if (namedByOwn.delete(map)) titles.delete(map);
         const dehacked = findLump(wad, 'DEHACKED');
         const umapinfo = findLump(wad, 'UMAPINFO');
-        if (dehacked)
-            for (const [k, v] of parseBexTitles(dehacked.toString('latin1'))) titles.set(k, v);
-        if (umapinfo)
-            for (const [k, v] of parseUmapinfoTitles(umapinfo.toString('latin1'))) titles.set(k, v);
+        for (const [map, title] of [
+            ...(named ?? []),
+            ...(dehacked ? parseBexTitles(dehacked.toString('latin1')) : []),
+            ...(umapinfo ? parseUmapinfoTitles(umapinfo.toString('latin1')) : []),
+        ]) {
+            titles.set(map, title);
+            if (own.has(map)) namedByOwn.add(map);
+            else namedByOwn.delete(map);
+        }
     }
     return titles;
 }

@@ -127,6 +127,18 @@ describe.skipIf(!DIR || !WAD)('the pinned dsda-doom, playing its own demos', () 
             const used = [...pins.keys()].filter(flag => state.flags[flag]);
             if (used.length === 0) continue;
             expect(used).toHaveLength(1);
+            /* one that attaches only now, the switch already used, says so too */
+            guardNotNull(engine, 'no engine');
+            const late = doomPlugin.createSession(engine.memory);
+            guardNotNull(late, 'no second session');
+            let lateState = late.poll();
+            while (!lateState) {
+                await sleep(POLL_MS);
+                lateState = late.poll();
+            }
+            for (const flag of used) expect(lateState.flags[flag], flag).toBe(true);
+            const lateFlags = Object.keys(lateState.flags).filter(f => pins.has(f));
+            expect(lateFlags).toHaveLength(pins.size);
             break;
         }
     }, 300_000);

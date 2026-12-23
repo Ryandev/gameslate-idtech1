@@ -27,6 +27,9 @@ export const DSDA_0_30_1 = {
         /* line_t *lines, int numlines (2026-12-23: in the pinned build's symbol table) */
         'lines',
         'numlines',
+        /* side_t *sides, int numsides (likewise) */
+        'sides',
+        'numsides',
         'menuactive',
         /* dboolean (int): non-zero while a demo plays (the title screen's attract demos) */
         'demoplayback',
@@ -92,8 +95,11 @@ export const DSDA_0_30_1 = {
         special: 0x106,
         floorheight: 0x8,
     },
-    /* short special: cleared as a one-time line is used */
-    line: { sizeof: 0xe8, special: 0x28 },
+    /* short special: cleared as a one-time line is used; int32_t sidenum[2]: front, then back */
+    line: { sizeof: 0xe8, special: 0x28, frontSide: 0x2c },
+    /* int special: P_LoadLineDefs writes each line's own special on its front side, and nothing
+     * clears it: what the line was before it was used */
+    side: { sizeof: 0x68, special: 0x18 },
     /* r_defs.h: SECF_SECRET is cleared when found; SECF_WASSECRET marks it was one */
     secf: { secret: 0x40, wasSecret: 0x80 },
     /* menuactive_t (4 bytes): non-zero while a menu is open */

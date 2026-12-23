@@ -31,6 +31,19 @@ describe('map titles', () => {
         );
     });
 
+    it('DOOM-22: keeps a name from a WAD of names alone, listed before the WAD whose map it names', () => {
+        const iwad = readWad(buildWad(squareRoomLumps([])), 'i');
+        const names = readWad(
+            buildWad([{ name: 'UMAPINFO', data: Buffer.from('map MAP01 { levelname = "Weir" }') }]),
+            'n',
+        );
+        const maps = readWad(buildWad(squareRoomLumps([])), 'm');
+        const named = new Map([['MAP01', 'Culvert']]);
+        expect(findTitles([{ wad: iwad, named }, { wad: names }, { wad: maps }])).toEqual(
+            new Map([['MAP01', 'Weir']]),
+        );
+    });
+
     it("DOOM-22: keeps a WAD's DEHACKED names over the menu's", () => {
         const wad = readWad(
             buildWad([{ name: 'DEHACKED', data: Buffer.from('HUSTR_1 = Its own') }]),
