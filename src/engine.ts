@@ -49,21 +49,32 @@ function findBase(pid: number, exe: string): bigint | undefined {
 /**
  * Starts `dir`'s dsda-doom (with its `lib/` and dsda-doom.wad beside it) on this WAD, its settings
  * and stats under `home`, and waits until it is loaded. It plays the WAD's demos in turn, or only
- * the lump `demo` names (then it ends).
+ * the lump `demo` names (then it ends). With `found` it isn't told the WAD: it finds it by itself,
+ * in the folder DOOMWADDIR names.
  */
 export async function startEngine(
-    { dir, wad, home }: { dir: string; wad: string; home: string },
+    {
+        dir,
+        wad,
+        home,
+        found = false,
+    }: { dir: string; wad: string; home: string; found?: boolean },
     demo?: string,
 ): Promise<Engine> {
     const exe = path.join(fs.realpathSync(dir), 'dsda-doom');
     const buildId = buildIdOf(exe);
     const symbols = symbolsOf(exe);
-    const args = ['-iwad', wad, '-nosound', '-window', '-vidmode', 'sw', ...(demo ? ['-playdemo', demo] : [])];
+    const args = [
+        ...(found ? [] : ['-iwad', wad]),
+        ...['-nosound', '-window', '-vidmode', 'sw'],
+        ...(demo ? ['-playdemo', demo] : []),
+    ];
     const child = spawn(exe, args, {
         cwd: dir,
         stdio: 'ignore',
         env: {
             HOME: home,
+            ...(found ? { DOOMWADDIR: path.dirname(wad) } : {}),
             LD_LIBRARY_PATH: path.join(dir, 'lib'),
             SDL_VIDEODRIVER: 'dummy',
             SDL_AUDIODRIVER: 'dummy',

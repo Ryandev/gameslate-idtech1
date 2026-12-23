@@ -1,7 +1,8 @@
 import type { GameMemory, GamePlugin, PluginSession } from '@gameslate/sdk/plugin';
 import { seqlockSample } from '@gameslate/sdk/plugin';
 import type { Bytes, GameState } from '@gameslate/sdk';
-import { campaignForWads, wadsFromCommandLine } from './campaigns.js';
+import { campaignForWads } from './campaigns.js';
+import { readLoadedWads } from './loaded-wads.js';
 import { namesFor, type GameNames } from './names.js';
 import type { DoomRawSnapshot } from './decode.js';
 import { findOneTimeSwitches, readSwitches } from './switches-live.js';
@@ -208,12 +209,10 @@ function createSession(reader: GameMemory): PluginSession | null {
     if (reader.buildId === CHOCOLATE_DOOM_WASM32_BUILD) return createWasmSession(reader);
     const mem = DsdaMemory.open(reader);
     if (!mem) return null;
-    const wads = wadsFromCommandLine(reader.commandLine);
-    const campaign = wads.length > 0 ? campaignForWads(wads) : null;
     let mapKey = '';
     const level: LevelMemo = {
-        campaign,
-        names: namesFor(wads[0] ?? null),
+        campaign: null,
+        names: namesFor(null),
         secretSectors: [],
         itemsSeen: new Set(),
         switches: [],
@@ -223,6 +222,13 @@ function createSession(reader: GameMemory): PluginSession | null {
     let scanned = false;
     const poll = (): GameState | null => {
         mem.refresh();
+        const wads = readLoadedWads(mem);
+        /* still starting up: no IWAD yet, or no map while it says a level is on (its PWADs may be
+         * still to come) */
+        const starting = mem.i32('gamestate') === O.gamestate.level && mem.i32('gamemap') === 0;
+        if (wads === null || starting) return null;
+        level.campaign = campaignForWads(wads);
+        level.names = namesFor(wads[0] ?? null);
         /* a demo's run of a map is its own: what its marine saw isn't the player's (DOOM-12) */
         const demo = mem.i32('demoplayback') !== 0;
         const key = `${mem.i32('gameepisode')}/${mem.i32('gamemap')}/${mem.ptr('sectors')}/${demo}`;

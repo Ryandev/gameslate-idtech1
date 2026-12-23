@@ -2,7 +2,8 @@
  * Which set of WADs is being played. Doom II, TNT, Plutonia, No Rest for the Living and the Master
  * Levels all number their maps MAP01–MAP32, so map ids are scoped by campaign (`plutonia.map01`).
  * The campaign is the first PWAD, else the IWAD, by file name: the live source reads it from the
- * game's command line and the extractor from its --wad list, so the two always agree.
+ * game's own list of loaded WADs (loaded-wads.ts; the demo page's engine, from its command line) and
+ * the extractor from its --wad list, so the two always agree.
  */
 
 /** Campaigns the extractor looks for in a WAD folder (e.g. the Steam re-release's), by file name. */

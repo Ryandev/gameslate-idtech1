@@ -40,6 +40,10 @@ export const DSDA_0_30_1 = {
         /* wad_stats_t: the player's best on each level (records.ts; 2026-12-23: in the pinned
          * build's symbol table, `B wad_stats`) */
         'wad_stats',
+        /* wadfile_info_t *wadfiles, size_t numwadfiles: the files loaded, in order (w_wad.h;
+         * 2026-12-23: in the pinned build's symbol table) */
+        'wadfiles',
+        'numwadfiles',
     ],
     player: {
         sizeof: 0x318,
@@ -108,6 +112,10 @@ export const DSDA_0_30_1 = {
     gamestate: { level: 0, intermission: 1, finale: 2, demoscreen: 3 },
     /* GameMode_t (4 bytes) */
     gamemode: { shareware: 0, registered: 1, commercial: 2, retail: 3 },
+    /* wadfile_info_t: char *name, wad_source_t src */
+    wadfile: { sizeof: 0x10, name: 0x0, source: 0x8 },
+    /* wad_source_t: the game's own WAD, and one the player added */
+    wadSource: { iwad: 0, pwad: 4 },
     wadStats: { sizeof: 0x18, maps: 0x8, mapCount: 0x14 },
     /* map_stats_t: char lump[9], then ints */
     mapStats: {

@@ -13,6 +13,9 @@ const WAD_STATS = 0x4e0000n;
 const MAP_STATS = 0xc00000n;
 const LINES = 0xd00000n;
 const LINE_COUNT = 4;
+const WAD_FILES = 0xf00000n;
+/* close enough to a page's end that a long name runs over it */
+const WAD_NAMES = 0xf10fe0n;
 const SIDES = 0xe00000n;
 /* a line's front side: another index than the line's own, so one taken for the other is caught */
 const SIDE_COUNT = LINE_COUNT + 3;
@@ -32,7 +35,8 @@ export class FakeMemory {
 
     region(at: bigint, size: number): Buffer {
         const buf = Buffer.alloc(size);
-        this.regions.push({ at, buf });
+        /* the newest first: a region laid again (setWads) replaces the last */
+        this.regions.unshift({ at, buf });
         return buf;
     }
 
@@ -129,7 +133,31 @@ export function fakeDoom(): FakeMemory {
     mem.symbols.set('wad_stats', WAD_STATS);
     mem.region(WAD_STATS, O.wadStats.sizeof);
     addThings(mem);
+    mem.global('wadfiles', 0n);
+    mem.global('numwadfiles', 0);
+    setWads(mem, [['doom2.wad', O.wadSource.iwad]]);
     return mem;
+}
+
+const PAGE_BYTES = 4096n;
+/* the bytes from an address to the end of its page */
+const pageRest = (at: bigint): number => Number((PAGE_BYTES - (at % PAGE_BYTES)) % PAGE_BYTES);
+
+/** Gives the game its list of loaded files, in order: each one's path and where it came from. */
+export function setWads(mem: FakeMemory, wads: readonly (readonly [name: string, source: number])[]): void {
+    const table = mem.region(WAD_FILES, Math.max(1, wads.length) * O.wadfile.sizeof);
+    wads.forEach(([name, source], i) => {
+        const at = WAD_NAMES + BigInt(i * 0x2000);
+        /* nothing after the page the name ends in: a read past it fails, as at the end of the heap */
+        const bytes = Buffer.from(`${name}\0`);
+        mem.region(at, bytes.length + pageRest(at + BigInt(bytes.length))).set(bytes);
+        table.writeBigUInt64LE(at, i * O.wadfile.sizeof + O.wadfile.name);
+        table.writeInt32LE(source, i * O.wadfile.sizeof + O.wadfile.source);
+    });
+    const list = mem.symbols.get('wadfiles');
+    if (list === undefined) throw new Error('no wadfiles');
+    mem.at(list, 8).writeBigUInt64LE(wads.length === 0 ? 0n : WAD_FILES);
+    setGlobal(mem, 'numwadfiles', wads.length);
 }
 
 /** Puts a marine in `slot` of the game, standing at (x, y) in map units, facing north. */

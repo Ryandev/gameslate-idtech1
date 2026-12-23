@@ -28,9 +28,8 @@ export interface Named {
 const FREEDOOM_IWADS = new Set(['freedoom1', 'freedoom2', 'freedm']);
 
 /**
- * Whose names a game uses, by its IWAD's file name, as the live source reads it from the command
- * line and the extractor from its WAD list (the campaign rule, campaigns.ts). An IWAD the port
- * picked by itself (null) is id's.
+ * Whose names a game uses, by its IWAD's file name, as the live source reads it from the game and the
+ * extractor from its WAD list (the campaign rule, campaigns.ts). Not known (null) is id's.
  */
 export function namesFor(iwad: string | null): GameNames {
     if (iwad === null) return 'doom';

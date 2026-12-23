@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DSDA_0_30_1 as O } from './offsets.js';
 import { doomPlugin } from './source.js';
-import { HEAD, IMP, PARTNER_MOBJ, addMarine, fakeDoom } from './fake-dsda.js';
+import { HEAD, IMP, PARTNER_MOBJ, addMarine, fakeDoom, setGlobal, setWads } from './fake-dsda.js';
 
 /* the item and demo flags these tests are about; the level guide's flags have decode.test.ts */
 const itemAndDemoFlags = (flags: Record<string, boolean> | undefined) =>
@@ -34,30 +34,77 @@ describe('dsda-doom source', () => {
         });
     });
 
-    it('scopes the map id by the campaign on its command line', () => {
-        const memory = fakeDoom().memory([
-            '/home/user/Games/Doom/dsda-doom',
-            '-iwad',
-            '/steam/rerelease/doom2.wad',
-            '-file',
-            '/steam/rerelease/nerve.wad',
+    /* wad_source_t (w_wad.h): what each loaded file is */
+    const [IWAD, PORT, AUTOLOAD, PWAD, DEH] = [0, 1, 2, 4, 7];
+    const stateWith = (wads: Parameters<typeof setWads>[1]) => {
+        const mem = fakeDoom();
+        setWads(mem, wads);
+        return doomPlugin.createSession(mem.memory())?.poll();
+    };
+
+    it('DOOM-27: scopes the map id by the campaign of the WADs the game has loaded', () => {
+        const long = `/home/user/${'a folder/'.repeat(20)}`;
+        expect(
+            stateWith([
+                ['/usr/share/dsda-doom.wad', PORT],
+                [`${long}doom2.wad`, IWAD],
+                [`${long}extra-music.wad`, AUTOLOAD],
+                [`${long}fixes.deh`, DEH],
+                /* a demo, which the game lists as a PWAD */
+                [`${long}run.lmp`, PWAD],
+                [`${long}nerve.wad`, PWAD],
+                [`${long}another.wad`, PWAD],
+            ])?.locationId,
+        ).toBe('nerve.map01');
+        expect(stateWith([['/spiele/Übel.wad', IWAD]])?.locationId).toBe('übel.map01');
+        /* an IWAD the game found by itself, with no -iwad on its command line */
+        expect(stateWith([['/games/plutonia.wad', IWAD]])?.locationId).toBe('plutonia.map01');
+    });
+
+    it('DOOM-27: says nothing until the game has found its IWAD', () => {
+        expect(stateWith([])).toBeNull();
+        expect(stateWith([['/usr/share/dsda-doom.wad', PORT]])).toBeNull();
+        const mem = fakeDoom();
+        setWads(mem, [['doom2.wad', IWAD]]);
+        const session = doomPlugin.createSession(mem.memory());
+        expect(session?.poll()?.locationId).toBe('doom2.map01');
+        /* its PWADs join the list later, before it has a map */
+        setGlobal(mem, 'gamemap', 0);
+        expect(session?.poll()).toBeNull();
+        setGlobal(mem, 'gamemap', 1);
+        setWads(mem, [
+            /* an IWAD another took the place of (source_skip) */
+            ['doom.wad', -1],
+            ['doom2.wad', IWAD],
+            ['nerve.wad', PWAD],
         ]);
-        expect(doomPlugin.createSession(memory)?.poll()?.locationId).toBe('nerve.map01');
+        expect(session?.poll()?.locationId).toBe('nerve.map01');
+    });
+
+    it('DOOM-27: drops the poll on a name with no end or that can’t be read', () => {
+        expect(stateWith([['x'.repeat(5000), IWAD]])).toBeNull();
+        const mem = fakeDoom();
+        const memory = mem.memory();
+        const list = mem.symbols.get('wadfiles');
+        /* the list's own pointer, then its table, one at a time */
+        for (const at of [list, 0xf00000n]) {
+            const session = doomPlugin.createSession({
+                ...memory,
+                read: (address, length) => (address === at ? null : memory.read(address, length)),
+            });
+            expect(session?.poll()).toBeNull();
+        }
     });
 
     /* DOOM-17: Freedoom's monsters go by Freedoom's names, a PWAD over it included */
-    it("names the monsters by the IWAD on its command line, not by the campaign's PWAD", () => {
-        const labels = (args: string[]) =>
-            doomPlugin
-                .createSession(fakeDoom().memory(args))
-                ?.poll()
-                ?.enemies?.map(e => e.label);
-        expect(labels(['dsda-doom', '-iwad', 'freedoom2.wad', '-file', 'mod.wad'])).toEqual([
-            'Serpentipede',
-        ]);
-        expect(labels(['dsda-doom', '-iwad', 'doom2.wad', '-file', 'freedoom2.wad'])).toEqual([
-            'Imp',
-        ]);
+    it("names the monsters by the IWAD loaded, not by the campaign's PWAD", () => {
+        const labels = (iwad: string, pwad: string) =>
+            stateWith([
+                [iwad, IWAD],
+                [pwad, PWAD],
+            ])?.enemies?.map(e => e.label);
+        expect(labels('freedoom2.wad', 'mod.wad')).toEqual(['Serpentipede']);
+        expect(labels('doom2.wad', 'freedoom2.wad')).toEqual(['Imp']);
     });
 
     it('streams live monsters, and marks a placed item collected once it leaves the level', () => {

@@ -26,7 +26,7 @@ import { buildWad, spriteLumps, squareRoomLumps } from '../src/tools/synthetic-w
 import { DOOM_ICON_SPRITES } from '../src/icons.js';
 import { ICON_ASSET } from '../src/tools/icons.js';
 import { DSDA_0_30_1 as O } from '../src/offsets.js';
-import { HEAD, IMP, fakeDoom } from '../src/fake-dsda.js';
+import { HEAD, IMP, fakeDoom, setWads } from '../src/fake-dsda.js';
 
 /*
  * A clock that never moves: this test isn't about the sandbox's time budgets, and on the real
@@ -116,11 +116,15 @@ describe('in the sandbox', () => {
     });
 
     it('decodes dsda-doom exactly as natively, poll after poll', () => {
-        const cmd = ['/g/dsda-doom', '-iwad', '/s/doom2.wad', '-file', '/s/nerve.wad'];
         const a = fakeDoom();
         const b = fakeDoom();
-        const boxed = plugin.live.sources[0]?.createSession(a.memory(cmd));
-        const native = doomPlugin.createSession(b.memory(cmd));
+        for (const mem of [a, b])
+            setWads(mem, [
+                ['/s/doom2.wad', O.wadSource.iwad],
+                ['/s/nerve.wad', O.wadSource.pwad],
+            ]);
+        const boxed = plugin.live.sources[0]?.createSession(a.memory());
+        const native = doomPlugin.createSession(b.memory());
         const first = boxed?.poll();
         expect(first?.locationId).toBe('nerve.map01');
         expect(withoutClock(first)).toEqual(withoutClock(native?.poll()));
@@ -135,10 +139,9 @@ describe('in the sandbox', () => {
 
     /* DOOM-12: the core's sandbox passes an attract demo's map and marine through, and its views */
     it("follows an attract demo's marine in its map, with the demo's own run", () => {
-        const cmd = ['/g/dsda-doom', '-iwad', '/s/doom2.wad'];
         const mem = fakeDoom();
         mem.global('demoplayback', 1);
-        const state = plugin.live.sources[0]?.createSession(mem.memory(cmd))?.poll();
+        const state = plugin.live.sources[0]?.createSession(mem.memory())?.poll();
         expect(state?.locationId).toBe('doom2.map01');
         expect(state?.position).toEqual({ x: -64, y: 0, z: 128, headingDeg: 180 });
         expect(state?.phase).toBe('title');

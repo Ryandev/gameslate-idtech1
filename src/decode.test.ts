@@ -22,7 +22,7 @@ describe('mapIdFor', () => {
         [{ campaign: 'nerve', gamemode: O.gamemode.commercial, episode: 1, map: 9 }, 'nerve.map09'],
     ])('%o → %s', (over, id) => expect(mapIdFor(raw(over))).toBe(id));
 
-    it("falls back to the game mode's stock campaign when the port picked its own IWAD", () => {
+    it("falls back to the game mode's stock campaign when the campaign isn't known", () => {
         expect(mapIdFor(raw({ campaign: null, gamemode: O.gamemode.commercial, map: 1 }))).toBe(
             'doom2.map01',
         );

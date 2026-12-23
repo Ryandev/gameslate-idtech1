@@ -42,6 +42,10 @@ describe.skipIf(!DIR || !WAD)('the pinned dsda-doom, playing its own demos', () 
     /** Starts the engine and polls until a demo plays a level that has begun. */
     async function inADemo(demo?: string): Promise<{ session: PluginSession; first: GameState }> {
         engine = await startEngine({ dir: DIR ?? '', wad: WAD ?? '', home }, demo);
+        return demoOf(engine);
+    }
+
+    async function demoOf(engine: Engine): Promise<{ session: PluginSession; first: GameState }> {
         expect([...doomPlugin.supportedBuildIds.keys()]).toContain(engine.memory.buildId);
         const session = doomPlugin.createSession(engine.memory);
         guardNotNull(session, 'no session on the pinned build');
@@ -53,6 +57,19 @@ describe.skipIf(!DIR || !WAD)('the pinned dsda-doom, playing its own demos', () 
             if (state?.flags.attract_demo) return { session, first: state };
         }
     }
+
+    it('DOOM-27: knows the campaign of an IWAD the engine found by itself', async () => {
+        /* the one WAD in the folder it's told of; one of id's in a folder it looks in first (its own,
+         * the system's) would be found instead, and fail this */
+        const wads = path.join(home, 'wads');
+        fs.mkdirSync(wads);
+        const wad = path.join(wads, 'freedoom1.wad');
+        fs.symlinkSync(path.resolve(WAD ?? ''), wad);
+        engine = await startEngine({ dir: DIR ?? '', wad, home, found: true });
+        expect(engine.memory.commandLine).not.toContain('-iwad');
+        const { first } = await demoOf(engine);
+        expect(first.locationId).toMatch(/^freedoom1\.e\dm\d$/);
+    }, 120_000);
 
     it("DOOM-24: reads each level's best from the stats file the engine loaded, and a demo adds none", async () => {
         const dataDir = path.join(home, '.local/share/dsda-doom/dsda_doom_data/freedoom1');

@@ -24,7 +24,8 @@ import { recordCounters, type LevelRecord } from './records.js';
 /* What the memory source reads each tick, already split into plain fields (see source.ts). */
 export interface DoomRawSnapshot {
     timestamp: number;
-    /** The WAD set being played (campaigns.ts); null when the port found its IWAD by itself. */
+    /** The WAD set being played (campaigns.ts); null when not known (the demo page's engine
+     * started without -iwad). */
     campaign: string | null;
     /** whose names the game goes by, from its IWAD's file name (names.ts) */
     names: GameNames;
@@ -106,10 +107,8 @@ export function mapNameFor(gamemode: number, episode: number, map: number): stri
         : `E${episode}M${map}`;
 }
 
-/*
- * Without -iwad the port picked an IWAD itself; its game mode still says which family it is,
- * which is the stock IWAD's campaign (a TNT/Plutonia auto-pick would show Doom II's maps).
- */
+/* The demo page's engine started without -iwad names no campaign, and is taken for id's first game
+ * of its mode; dsda-doom's own list always names one (loaded-wads.ts, DOOM-27). */
 const campaignOrDefault = (raw: DoomRawSnapshot) =>
     raw.campaign ?? (raw.gamemode === O.gamemode.commercial ? 'doom2' : 'doom');
 

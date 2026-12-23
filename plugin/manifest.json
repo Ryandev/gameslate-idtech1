@@ -2,9 +2,9 @@
   "id": "idtech1",
   "name": "Doom",
   "author": "Ryandev",
-  "version": "0.10.14",
+  "version": "0.10.15",
   "sdkApi": 5,
-  "minSdk": "0.23.0",
+  "minSdk": "0.27.0",
   "games": [
     {
       "id": "doom",

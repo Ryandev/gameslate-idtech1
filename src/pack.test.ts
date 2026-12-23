@@ -27,6 +27,11 @@ describe('doom pack', () => {
         expect(secrets?.cardSentences).toBe(2);
     });
 
+    it('DOOM-21: calls a found secret\'s pin "Found"', () => {
+        const secrets = pack.catalogue.pinCategories?.find(c => c.id === 'secrets');
+        expect(secrets?.doneWord).toBe('Found');
+    });
+
     /* The core words a done pin "Opened" unless its category says otherwise: a pickup is collected. */
     it('DOOM-21: names every pickup category\'s done pins "Collected"', () => {
         const categories = pack.catalogue.pinCategories ?? [];

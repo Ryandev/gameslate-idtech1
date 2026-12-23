@@ -269,6 +269,7 @@ export const catalogue: Catalogue = {
             shownByDefault: true,
             icon: 'secret',
             cardSentences: 2,
+            doneWord: 'Found',
         },
         { id: 'doors', label: 'Doors', shownByDefault: true, icon: 'door' },
         {

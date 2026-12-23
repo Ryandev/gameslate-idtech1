@@ -136,8 +136,8 @@ no walkthrough text is written or committed.
 - **DOOM-21** A picked-up item's Map pin, once the item has left the level, reads "Collected"
   (its tooltip, "Pump-action Shotgun (Collected)", and its card's pill): every pickup category
   (keys, weapons, power-ups, health, armour, ammo boxes, single ammo, bonuses) names it, never the
-  core's "Opened", which reads as a chest. Not yet held: a found secret's pin still reads
-  "Opened", as no word the sdk offers says found (core #198).
+  core's "Opened", which reads as a chest. A found secret's pin reads
+  "Found" (core #198, sdk 0.27.0).
   _(core #167, seen on the demo page 2026-12-21, Freedoom 1's attract reel: "Pump-action Shotgun
   (Opened)")_
 
@@ -173,6 +173,13 @@ no walkthrough text is written or committed.
   Plutonia and the add-ons name theirs, Doom and Doom II showed `E1M1` and `MAP01`)_
 - **DOOM-23** The level being played is built first: each level's asset names its place, so the core
   draws its Map before the rest of the campaigns are built (the core's MAP-51). _(#15)_
+
+- **DOOM-27** The campaign (which levels the Map and Missions show) and the names (Doom's or
+  Freedoom's) are those of the WADs dsda-doom has loaded, read from its own list, however it was
+  started: told its IWAD, given a WAD to open, or finding an IWAD by itself. Its own WAD, its
+  autoload folders' and DEHACKED patches don't count. Until it has its IWAD, nothing is said of a
+  game. _(the README's gap: with no `-iwad`, TNT and Plutonia showed Doom II's levels, and
+  Freedoom took Doom's names; the lead's brief, 2026-12-23)_
 
 ## What the AI and the status strip are told
 

@@ -1,6 +1,6 @@
 {
   "name": "gameslate-idtech1",
-  "version": "0.10.14",
+  "version": "0.10.15",
   "private": true,
   "description": "GameSlate plugin for idTech 1 games: Doom, read live from dsda-doom, with maps built from the player's own WADs.",
   "license": "MIT",
@@ -23,7 +23,7 @@
     "postinstall": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
-    "@gameslate/sdk": "^0.24.0",
+    "@gameslate/sdk": "^0.27.0",
     "earcut": "3.0.1",
     "zod": "^3.24.1"
   },

@@ -18,6 +18,7 @@
 #include "p_tick.h"
 #include "info.h"
 #include "dsda/wad_stats.h"
+#include "w_wad.h"
 #define O(t,f) printf("%s.%s 0x%zx\n", #t, #f, offsetof(t,f))
 #define S(t) printf("sizeof %s 0x%zx\n", #t, sizeof(t))
 int main(void){
@@ -35,6 +36,8 @@ int main(void){
   O(sector_t,flags); O(sector_t,special); O(sector_t,floorheight); S(sector_t);
   O(line_t,special); O(line_t,sidenum); S(line_t);
   O(side_t,special); S(side_t);
+  O(wadfile_info_t,name); O(wadfile_info_t,src); S(wadfile_info_t); S(numwadfiles);
+  printf("source_iwad %d source_pwad %d\n", source_iwad, source_pwad);
   printf("SECF_SECRET 0x%x SECF_WASSECRET 0x%x\n", SECF_SECRET, SECF_WASSECRET);
   printf("GS_LEVEL %d GS_INTERMISSION %d GS_FINALE %d\n", GS_LEVEL, GS_INTERMISSION, GS_FINALE);
   printf("shareware %d registered %d commercial %d retail %d\n", shareware, registered, commercial, retail);
