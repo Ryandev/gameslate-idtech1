@@ -1,6 +1,7 @@
 import { ActorNotesFileSchema, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { doomAssetExtractor } from './assets.js';
+import { menuKpf } from './synthetic-kpf.js';
 import { buildWad, spriteLumps, squareRoomLumps } from './synthetic-wad.js';
 
 const inputOf = (name: string, bytes: Uint8Array): InputFile => ({
@@ -141,5 +142,83 @@ describe("DOOM-17: the extractor builds Ref's monsters", () => {
         expect(namesIn(doomAssetExtractor().buildAsset('enemies.folder', [doom2, mod]))).toEqual([
             'imp',
         ]);
+    });
+});
+
+/* id's doom.wad and doom2.wad carry no level names, but the re-release's menu, in the same folder,
+ * does (menu-titles.ts) */
+describe('DOOM-22: levels the WADs leave unnamed take the names of the menu beside them', () => {
+    const PLAYPAL = { name: 'PLAYPAL', data: Buffer.alloc(768) };
+    const wad = (name: string, umapinfo?: string) =>
+        inputOf(
+            name,
+            buildWad(
+                [
+                    PLAYPAL,
+                    ...(umapinfo ? [{ name: 'UMAPINFO', data: Buffer.from(umapinfo) }] : []),
+                    ...squareRoomLumps([]),
+                ],
+                'IWAD',
+            ),
+        );
+    const menu = (name = 'Common.kpf') =>
+        inputOf(
+            name,
+            menuKpf({
+                doom: {},
+                doom2: { '1': [{ name: 'MAP01: Culvert', lump: 'MAP01' }] },
+                tnt: { '1': [{ name: 'MAP01: From the menu', lump: 'MAP01' }] },
+            }),
+        );
+    const nameOf = (id: string, files: InputFile[]) =>
+        doomAssetExtractor()
+            .buildAsset(id, files)
+            .flatMap(o => (o.kind === 'location' ? [o.location.name] : []));
+
+    it("names Doom II's level from the menu, in the asset list and in a fresh builder", () => {
+        const files = [menu(), wad('doom2.wad')];
+        const { assets, notes } = doomAssetExtractor().listAssets(files, 'folder');
+        expect(assets.find(a => a.id === 'doom2.map01')?.label).toBe('Doom II: MAP01: Culvert');
+        expect(notes.filter(n => n.includes('level names'))).toEqual([]);
+        expect(nameOf('doom2.map01', files)).toEqual(['MAP01: Culvert']);
+    });
+
+    it("keeps a WAD's own names over the menu's", () => {
+        const files = [menu(), wad('tnt.wad', 'map MAP01 { levelname = "Its own" }')];
+        expect(nameOf('tnt.map01', files)).toEqual(['Its own']);
+    });
+
+    it('goes by number with no menu beside the WADs, and says nothing of it', () => {
+        const files = [wad('doom2.wad')];
+        const { notes } = doomAssetExtractor().listAssets(files, 'folder');
+        expect(notes.filter(n => n.includes('level names'))).toEqual([]);
+        expect(nameOf('doom2.map01', files)).toEqual(['MAP01']);
+    });
+
+    it('goes by number, saying why, when the menu can’t be read', () => {
+        const files = [inputOf('Common.kpf', new Uint8Array(64)), wad('doom2.wad')];
+        const { assets, notes } = doomAssetExtractor().listAssets(files, 'folder');
+        expect(notes).toContain(
+            "Common.kpf: no level names read, so Doom's and Doom II's levels go by number (not a zip)",
+        );
+        expect(assets.find(a => a.id === 'doom2.map01')?.label).toBe('Doom II: MAP01');
+        expect(nameOf('doom2.map01', files)).toEqual(['MAP01']);
+    });
+});
+
+describe('DOOM-23: the level being played builds first', () => {
+    it("names each level's place on its asset, as the live source names it, and none on the rest", () => {
+        const doom2 = inputOf(
+            'doom2.wad',
+            buildWad([{ name: 'PLAYPAL', data: Buffer.alloc(768) }, ...squareRoomLumps([])], 'IWAD'),
+        );
+        const extractor = doomAssetExtractor();
+        const { assets } = extractor.listAssets([doom2], 'folder');
+        expect(assets.filter(a => a.locations).map(a => [a.id, a.locations])).toEqual([
+            ['doom2.map01', ['doom2.map01']],
+        ]);
+        /* the place its build writes is the one it was listed under */
+        const built = extractor.buildAsset('doom2.map01', [doom2]);
+        expect(built.flatMap(o => (o.kind === 'location' ? [o.id] : []))).toEqual(['doom2.map01']);
     });
 });

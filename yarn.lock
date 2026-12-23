@@ -1585,6 +1585,7 @@ __metadata:
     typescript-eslint: "npm:^8"
     vite: "npm:^6.4.6"
     vitest: "npm:~5.1.2"
+    zod: "npm:^3.24.1"
   languageName: unknown
   linkType: soft
 

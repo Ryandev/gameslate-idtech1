@@ -141,6 +141,14 @@ no walkthrough text is written or committed.
   named in the list's notes and left out. _(found 2026-12-16: on the PC every asset of 0.8.4
   failed with "Common.kpf: not a WAD")_
 
+- **DOOM-22** A level goes by its name wherever the player's own files give one: its WAD's lumps
+  (UMAPINFO, DEHACKED), else, in the Steam re-release's folder, the level list of the re-release's
+  own menu (`Common.kpf`), which names Doom's and Doom II's, whose WADs don't. A menu that can't be
+  read costs only the names, and the asset list says why. No list of names is committed. _(#1; found 2026-12-23 on the PC: TNT,
+  Plutonia and the add-ons name theirs, Doom and Doom II showed `E1M1` and `MAP01`)_
+- **DOOM-23** The level being played is built first: each level's asset names its place, so the core
+  draws its Map before the rest of the campaigns are built (the core's MAP-51). _(#15)_
+
 ## What the AI and the status strip are told
 
 - **DOOM-06** The AI is never told an armour figure the game didn't give: with health read and

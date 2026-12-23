@@ -9,7 +9,7 @@
 import type { AssetList, AssetOutput, InputFile, InputPick } from '@gameslate/sdk';
 import { Bytes, isCoreInput } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
-import { DOOM_CAMPAIGNS, campaignForWads, campaignMapId } from '../campaigns.js';
+import { DOOM_CAMPAIGNS, campaignForWads, campaignMapId, wadStem } from '../campaigns.js';
 import { packAtlas } from './atlas.js';
 import { buildIcons, ICON_ASSET, iconNotes } from './icons.js';
 import { bestiaryNotes, buildBestiary, type BestiaryCampaign } from './bestiary.js';
@@ -20,6 +20,7 @@ import { parseThings } from './level.js';
 type Atlas = ReturnType<typeof packAtlas>;
 import { readLevel, unsupportedReason, type Level } from './level.js';
 import { levelToLocation } from './map.js';
+import { MENU_ARCHIVE, readMenuTitles, type MenuTitles } from './menu-titles.js';
 import { MeshBuilder, WHITE_KEY, surfaceKeys, type MapLooks } from './mesh.js';
 import { levelToNavGraph } from './nav.js';
 import { parseSectorLooks, parseSideLooks } from './surfaces.js';
@@ -57,6 +58,8 @@ function actFor(campaignTitle: string | undefined, mapName: string): string | un
 
 const WAD_MAGICS = new Set(['IWAD', 'PWAD']);
 const MAGIC_BYTES = 4;
+/* a note holds 500 characters (AssetListSchema) */
+const MAX_REASON_CHARS = 200;
 
 /* by its header: the KEX re-release keeps .kpf zips, DLLs and logs beside its WADs */
 const isWad = (f: InputFile): boolean =>
@@ -91,13 +94,41 @@ const notWadNotes = (files: readonly InputFile[], pick: InputPick): string[] =>
               .map(f => `${f.name} is not a WAD: left out`)
         : [];
 
-function readCampaign(files: InputFile[]): Campaign {
+/**
+ * The level names in the re-release's menu, beside the WADs of its folder. Expected to be absent
+ * (a folder of WADs alone, files picked one by one); one that can't be read costs only the names,
+ * so it's said rather than stopping the maps.
+ */
+function menuTitlesIn(
+    files: readonly InputFile[],
+    pick: InputPick,
+): { titles: MenuTitles; notes: string[] } {
+    const archive =
+        pick === 'folder' ? files.find(f => f.name.toLowerCase() === MENU_ARCHIVE) : undefined;
+    if (!archive) return { titles: new Map(), notes: [] };
+    try {
+        return { titles: readMenuTitles(archive), notes: [] };
+    } catch (e) {
+        /* recovers without names: the levels keep their numbers, and the note says why */
+        const why = e instanceof Error ? e.message : String(e);
+        return {
+            titles: new Map(),
+            notes: [
+                `${archive.name}: no level names read, so Doom's and Doom II's levels go by number (${why.slice(0, MAX_REASON_CHARS)})`,
+            ],
+        };
+    }
+}
+
+function readCampaign(files: InputFile[], menu: MenuTitles): Campaign {
     const id = campaignForWads(files.map(f => f.name));
     const title = DOOM_CAMPAIGNS.find(c => c.id === id)?.title;
     const wads = files.map(f =>
         readWad({ size: f.size, read: (o, l) => new Bytes(f.read(o, l)) }, f.name),
     );
-    const titles = findTitles(wads);
+    const titles = findTitles(
+        wads.map((wad, i) => ({ wad, named: menu.get(wadStem(files[i]?.name ?? '')) })),
+    );
     const maps: CampaignMap[] = [];
     const skipped: string[] = [];
     for (const map of mergeMaps(wads)) {
@@ -230,19 +261,23 @@ const BUILD_PICKS: readonly InputPick[] = ['folder', 'files'];
 
 /** One extractor instance per sandbox: it keeps each campaign's parsed WADs between assets. */
 export function doomAssetExtractor(): AssetExtractor {
-    const grouped = new Map<InputPick, Campaign[]>();
+    const grouped = new Map<InputPick, { campaigns: Campaign[]; menuNotes: string[] }>();
     let listedPick: InputPick | undefined;
     const campaignsOf = (inputs: readonly InputFile[], pick: InputPick) => {
         const known = grouped.get(pick);
         if (known) return known;
-        const found = groupCampaigns(inputs, pick).map(readCampaign);
+        const menu = menuTitlesIn(inputs, pick);
+        const found = {
+            campaigns: groupCampaigns(inputs, pick).map(files => readCampaign(files, menu.titles)),
+            menuNotes: menu.notes,
+        };
         grouped.set(pick, found);
         return found;
     };
     return {
         listAssets: (inputs, pick): AssetList => {
             listedPick = pick;
-            const found = campaignsOf(inputs, pick);
+            const { campaigns: found, menuNotes } = campaignsOf(inputs, pick);
             const skipped = notWadNotes(inputs, pick);
             if (found.length === 0)
                 return { assets: [], notes: ['no known Doom campaign in these files', ...skipped] };
@@ -260,11 +295,14 @@ export function doomAssetExtractor(): AssetExtractor {
                             id: m.id,
                             /* a title already starts with the map's name (`MAP01: Hangar`) */
                             label: `${c.title ?? c.id}: ${m.title ?? m.map.name}`,
+                            /* the core builds the level the player is in first (DOOM-23) */
+                            locations: [m.id],
                         })),
                     ]),
                 ],
                 notes: [
                     ...skipped,
+                    ...menuNotes,
                     ...iconNotes(iwads, namesOf(found)),
                     ...found.flatMap(c => c.skipped),
                     ...bestiaryNotes(bestiaryCampaigns(found), namesOf(found)),
@@ -273,7 +311,7 @@ export function doomAssetExtractor(): AssetExtractor {
         },
         buildAsset: (id, inputs): AssetOutput[] => {
             for (const pick of listedPick ? [listedPick] : BUILD_PICKS) {
-                const out = buildFrom(campaignsOf(inputs, pick), id, pick);
+                const out = buildFrom(campaignsOf(inputs, pick).campaigns, id, pick);
                 if (out) return out;
             }
             throw new Error(`no asset ${id}`);

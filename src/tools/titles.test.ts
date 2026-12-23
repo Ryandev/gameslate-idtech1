@@ -29,7 +29,7 @@ describe('map titles', () => {
             buildWad([{ name: 'UMAPINFO', data: Buffer.from('map MAP02 { levelname = "C" }') }]),
             'p',
         );
-        expect(findTitles([iwad, pwad])).toEqual(
+        expect(findTitles([{ wad: iwad }, { wad: pwad }])).toEqual(
             new Map([
                 ['MAP01', 'A'],
                 ['MAP02', 'C'],

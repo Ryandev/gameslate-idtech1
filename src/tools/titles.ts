@@ -27,10 +27,16 @@ export function parseBexTitles(text: string): Map<string, string> {
     return titles;
 }
 
-/** Titles by upper-case map name; later WADs override earlier ones, UMAPINFO overrides BEX. */
-export function findTitles(wads: Wad[]): Map<string, string> {
+/**
+ * Titles by upper-case map name; later WADs override earlier ones. A WAD's own lumps override what
+ * `named` says of it (the re-release's menu, menu-titles.ts), and its UMAPINFO overrides its BEX.
+ */
+export function findTitles(
+    wads: readonly { wad: Wad; named?: ReadonlyMap<string, string> | undefined }[],
+): Map<string, string> {
     const titles = new Map<string, string>();
-    for (const wad of wads) {
+    for (const { wad, named } of wads) {
+        for (const [k, v] of named ?? []) titles.set(k, v);
         const dehacked = findLump(wad, 'DEHACKED');
         const umapinfo = findLump(wad, 'UMAPINFO');
         if (dehacked)

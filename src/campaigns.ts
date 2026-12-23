@@ -19,7 +19,8 @@ export const DOOM_CAMPAIGNS: ReadonlyArray<{ id: string; title: string; wads: re
         { id: 'id1', title: 'Legacy of Rust', wads: ['doom2.wad', 'id1.wad'] },
     ];
 
-const wadStem = (path: string) =>
+/** A WAD's file name without its folder or extension, lower case: `doom2`. */
+export const wadStem = (path: string) =>
     (path.split(/[\\/]/).pop() ?? path).replace(/\.wad$/i, '').toLowerCase();
 
 /** The campaign for an ordered WAD list (IWAD first, then PWADs). */

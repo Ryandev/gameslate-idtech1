@@ -58,7 +58,7 @@ panels:
 ## Builds & Asset Extraction
 
 - **Supported Build (`4c82b6ce…`)**: `dsda-doom` v0.30.1 on Linux x64, read at offsets verified by `src/tools/probe-offsets.c` against dsda-doom's headers. Closed-source KEX re-releases (`doom.exe`) report a clear unsupported-executable message pointing to `dsda-doom`.
-- **Asset Extraction (`gameslate extract-assets doom`)**: Parses the player's own IWADs/PWADs (`DOOM.WAD`, `DOOM2.WAD`, `TNT.WAD`, `PLUTONIA.WAD`, `SIGIL`, `NRFTL`, Master Levels, Legacy of Rust, Freedoom) in the QuickJS asset sandbox to generate the inventory's pictures (each pickup's sprite from the IWADs), vector floorplans, `GS3D` 3D sector meshes + texture atlases, `NavGraph` wayfinding graphs, and categorized thing/linedef pins.
+- **Asset Extraction (`gameslate extract-assets doom`)**: Parses the player's own IWADs/PWADs (`DOOM.WAD`, `DOOM2.WAD`, `TNT.WAD`, `PLUTONIA.WAD`, `SIGIL`, `NRFTL`, Master Levels, Legacy of Rust, Freedoom) in the QuickJS asset sandbox to generate the inventory's pictures (each pickup's sprite from the IWADs), vector floorplans, `GS3D` 3D sector meshes + texture atlases, `NavGraph` wayfinding graphs, and categorized thing/linedef pins. Each level takes its name from its WAD (UMAPINFO, DEHACKED) or, for Doom's and Doom II's, which carry none, from the re-release's menu beside them (`Common.kpf`, `src/tools/menu-titles.ts`, DOOM-22), and the level being played builds first (DOOM-23).
 
 ## Map
 
@@ -94,6 +94,7 @@ panels:
 - **Not shown:** Ref has no weapons or items section beyond How to Play (the Inventory shows each weapon's and key's picture), no timelines or written walkthrough, and the AI has no curated hints for Doom (`hints.json` is empty): Missions has the level guide the extractor generates from the map (DOOM-13) beside the kill, item and secret ratios.
 - **Not shown:** Freedoom names no monster for its secret levels' Wolfenstein and Commander Keen guests: a Freedoom game leaves them out of Ref (the asset list says so) and labels their dots "Monster".
 - **Not shown:** Items' "This level" counts (Kills, Items, Secrets) open no list of what's left: tapping one shows nothing more. The map's pins show where the level's items and secrets are (design rule 12, `plugin/live.test.ts`).
+- **Not shown:** Doom's and Doom II's levels go by number (`E1M1`, `MAP01`) when their WADs are picked one by one, or sit in a folder without the re-release's `Common.kpf`: the WADs hold no names (DOOM-22). The status strip always gives the number.
 - **Not shown:** the Fist has no pickup, so no picture: its slot shows its name. With only Doom's IWAD (no Doom II, Final Doom or Freedoom 2), the Super Shotgun has none either; nor has the Pistol with id's IWADs, which carry no pistol pickup picture (only Freedoom's do). The build says which (DOOM-09).
 - **Not shown:** the pictures come from the IWADs only: a PWAD that redraws a pickup doesn't change its picture.
 - **Can be wrong:** Ref's health, speed, pain chance and drops are the stock engine's (`src/monsters.ts`): a PWAD's DEHACKED patch that changes a monster isn't read.
