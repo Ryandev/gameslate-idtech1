@@ -181,6 +181,22 @@ no walkthrough text is written or committed.
   game. _(the README's gap: with no `-iwad`, TNT and Plutonia showed Doom II's levels, and
   Freedoom took Doom's names; the lead's brief, 2026-12-23)_
 
+## The Map's ground, shaded by height
+
+- **DOOM-28** Every level hands the app its floors, each sector's at its one height, and its walls,
+  each from its room's floor to its ceiling, so the Map's Outline view shades the ground by its
+  height relative to the player (the core's MAP-65 to MAP-92): the player's own height is a mid
+  grey, higher ground lighter, lower darker. Steps, doors in their key's colour, exits and secret
+  floors are drawn over it as before. A floor is covered once and its holes not at all, in the 3D
+  view too. A level past the app's limits (100,000 triangles or walls), and a device that can't
+  shade, keep the flat map. _(the maintainer's pick of look, core #291, 2026-12-23)_
+- **DOOM-29** A floor that moves is shaded at the height the level starts with. A shut door or
+  pillar (its ceiling down on its floor) sunk below everything beside it is shaded at the lowest
+  floor beside it, never as a pit. _(the lead's brief, 2026-12-23)_
+- **DOOM-30** The shaded map gives away no more than the flat one: a line that the game's automap
+  draws as a plain wall to hide a secret looks like every other wall, whether the player is near
+  its height or far from it, and a room the automap never draws stays out.
+
 ## What the AI and the status strip are told
 
 - **DOOM-06** The AI is never told an armour figure the game didn't give: with health read and

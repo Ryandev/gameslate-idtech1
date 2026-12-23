@@ -1,10 +1,19 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { floorplanToSvg, type AssetOutput, type InputFile } from '@gameslate/sdk';
+import {
+    floorplanToSvg,
+    type AssetOutput,
+    type FloorplanDrawingOutput,
+    type InputFile,
+} from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { doomAssetExtractor } from './assets.js';
+import { floorTriangles } from './floor-triangles.js';
 import { failWithoutWadUnderGolden } from './golden-run.js';
+import { readLevel, type Vertex } from './level.js';
+import { sectorEdges, type Edge } from './sectors.js';
+import { findMaps, readWad } from './wad.js';
 
 /*
  * Freedoom 2 (BSD licence, downloaded by scripts/fetch-freedoom.mjs, pinned by sha256) through the
@@ -60,10 +69,29 @@ function guideOf(file: string, mapId: string) {
     };
 }
 
+/* the SVG the core writes, and the heights beside it */
+function hashOfDrawing({ heights, ...drawing }: FloorplanDrawingOutput): string {
+    if (!heights) return sha(floorplanToSvg(drawing));
+    const svg = floorplanToSvg({ ...drawing, heights: { data: 0, reach: heights.reach } });
+    return sha(`${sha(svg)} ${sha(heights.data)}`);
+}
+
+/* a sector's area by its outline alone, holes taken off: what its triangles must add up to */
+const outlineArea = (edges: Edge[]) =>
+    Math.abs(edges.reduce((sum, { from, to }) => sum + from.x * to.y - to.x * from.y, 0) / 2);
+
+const triangleArea = (corners: Vertex[]) =>
+    corners.reduce((sum, a, i) => {
+        const b = corners[i + 1];
+        const c = corners[i + 2];
+        if (i % 3 !== 0 || !b || !c) return sum;
+        return sum + Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2;
+    }, 0);
+
 function hashOf(o: AssetOutput): string {
     switch (o.kind) {
         case 'floorplan':
-            return sha(floorplanToSvg(o.drawing));
+            return hashOfDrawing(o.drawing);
         case 'location':
             return sha(JSON.stringify(o.location));
         case 'nav':
@@ -102,6 +130,22 @@ describe.skipIf(!WAD)('Freedoom 2 extraction', () => {
             fs.writeFileSync(GOLDEN, `${JSON.stringify(actual, null, 2)}\n`);
         }
         expect(actual).toEqual(JSON.parse(fs.readFileSync(GOLDEN, 'utf8')));
+    }, 300_000);
+
+    it("DOOM-28: covers every sector's floor once, on every level of both WADs", () => {
+        const dir = path.dirname(WAD ?? '');
+        const levels = ['freedoom1.wad', 'freedoom2.wad'].flatMap(name =>
+            findMaps(readWad(fs.readFileSync(path.join(dir, name)), name)).map(readLevel),
+        );
+        expect(levels.length).toBeGreaterThan(60);
+        const wrong = levels.flatMap(level =>
+            sectorEdges(level).flatMap((edges, sector) =>
+                Math.abs(triangleArea(floorTriangles(edges)) - outlineArea(edges)) > 1
+                    ? [`${level.name} sector ${sector}`]
+                    : [],
+            ),
+        );
+        expect(wrong).toEqual([]);
     }, 300_000);
 
     it("DOOM-13, DOOM-19: gives each level's guide exactly as before", () => {

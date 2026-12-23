@@ -1,5 +1,6 @@
 /* Automap-style floorplan, styled like the registry's schematic floorplans (dark, cyan walls). */
-import { extent, type FloorplanDrawing, type FloorplanLayer } from '@gameslate/sdk';
+import { extent, type FloorplanDrawingOutput, type FloorplanLayer } from '@gameslate/sdk';
+import { levelHeights } from './heights.js';
 import { getSector, sideSector, type Level, type Linedef, type Vertex } from './level.js';
 import { edgesToLoops, type Edge } from './sectors.js';
 import { isSecretSector, lineRole, ML_DONTDRAW, ML_SECRET, type KeyColour } from './specials.js';
@@ -19,6 +20,8 @@ const COLOURS = {
     door: '#f59e0b',
     exit: '#4ade80',
     secretExit: '#c084fc',
+    /* a wall over the shaded ground: the app's own colour for one near the player's height */
+    shadedWall: '#c8cedb',
 };
 const KEY_COLOURS: Record<KeyColour, string> = {
     blue: '#60a5fa',
@@ -54,9 +57,12 @@ export function projectionAffine(p: Projection): [number, number, number, number
 
 const fmt = (n: number): string => (Math.round(n * 10) / 10).toString();
 
-function toSvg(p: Projection, v: Vertex): string {
-    return `${fmt(PADDING + (v.x - p.minX) * p.scale)} ${fmt(PADDING + (p.maxY - v.y) * p.scale)}`;
-}
+const toDrawing = (p: Projection, v: Vertex): [number, number] => [
+    PADDING + (v.x - p.minX) * p.scale,
+    PADDING + (p.maxY - v.y) * p.scale,
+];
+
+const toSvg = (p: Projection, v: Vertex): string => toDrawing(p, v).map(fmt).join(' ');
 
 type LineGroup = 'wall' | 'step' | 'door' | 'exit' | 'secretExit' | `key-${KeyColour}`;
 
@@ -111,10 +117,9 @@ function drawnSectors(level: Level): Set<number> {
     return drawn;
 }
 
-function floorLayers(level: Level, edges: Edge[][], p: Projection): FloorplanLayer[] {
+function floorPaths(level: Level, edges: Edge[][], p: Projection, drawn: ReadonlySet<number>) {
     const plain: string[] = [];
     const secret: string[] = [];
-    const drawn = drawnSectors(level);
     edges.forEach((sectorEdges, index) => {
         if (!drawn.has(index)) return;
         const d = loopsPath(edgesToLoops(sectorEdges), p);
@@ -122,10 +127,7 @@ function floorLayers(level: Level, edges: Edge[][], p: Projection): FloorplanLay
         const target = isSecretSector(getSector(level, index).special) ? secret : plain;
         target.push(d);
     });
-    return [
-        { fill: COLOURS.floor, fillRule: 'evenodd', paths: plain },
-        { fill: COLOURS.secretFloor, fillRule: 'evenodd', paths: secret },
-    ];
+    return { plain, secret };
 }
 
 function gridLayer(p: Projection): FloorplanLayer {
@@ -158,17 +160,59 @@ const STROKES: Record<
 /* Key order is draw order, bottom to top: ledges under walls, highlighted lines on top. */
 const GROUP_ORDER = Object.keys(STROKES).filter((k): k is LineGroup => k in STROKES);
 
-/** The automap-style floorplan as a drawing; the core writes the SVG (floorplanToSvg). */
-export function levelToDrawing(level: Level, edges: Edge[][], p: Projection): FloorplanDrawing {
+/*
+ * Every wall, faintly, over the shaded ground, where the app draws only the ones near the player's
+ * height: a line that hides a secret door has ground on both sides, so unlike a real wall it would
+ * vanish with the player above or below, and show the way in (DOOM-30). In the app's own wall
+ * colour, it changes nothing on a wall that is drawn; the flat map's walls cover it.
+ */
+const shadedWallLayer = (paths: string[]): FloorplanLayer => ({
+    stroke: COLOURS.shadedWall,
+    strokeOpacity: 0.35,
+    strokeWidth: 1.5,
+    lineCap: 'round',
+    paths: [paths.join('')],
+});
+
+/**
+ * The automap-style floorplan as a drawing; the core writes the SVG (floorplanToSvg). With heights,
+ * the app draws the floors and the walls itself, shaded (DOOM-28), and every other layer as here:
+ * steps, doors, exits and secret floors lie over the shaded ground.
+ */
+export function levelToDrawing(level: Level, edges: Edge[][], p: Projection): FloorplanDrawingOutput {
     const groups = linePaths(level, p);
+    const drawn = drawnSectors(level);
+    const heights = levelHeights({
+        level,
+        edges,
+        drawn,
+        walls: level.linedefs.filter(l => lineGroup(level, l) === 'wall'),
+        toDrawing: v => toDrawing(p, v),
+    });
+    const floors = floorPaths(level, edges, p, drawn);
+    const wallPaths = groups.get('wall') ?? [];
     const lineLayers = GROUP_ORDER.flatMap((group): FloorplanLayer[] => {
         const paths = groups.get(group);
-        return paths ? [{ ...STROKES[group], lineCap: 'round', paths: [paths.join('')] }] : [];
+        if (!paths) return [];
+        const marked = group === 'wall' && heights ? { walls: true as const } : {};
+        return [{ ...STROKES[group], ...marked, lineCap: 'round', paths: [paths.join('')] }];
     });
     return {
         width: p.width,
         height: p.height,
         background: COLOURS.background,
-        layers: [gridLayer(p), ...floorLayers(level, edges, p), ...lineLayers],
+        layers: [
+            gridLayer(p),
+            {
+                fill: COLOURS.floor,
+                fillRule: 'evenodd',
+                ...(heights ? { ground: true as const } : {}),
+                paths: floors.plain,
+            },
+            { fill: COLOURS.secretFloor, fillRule: 'evenodd', paths: floors.secret },
+            ...(heights ? [shadedWallLayer(wallPaths)] : []),
+            ...lineLayers,
+        ],
+        ...(heights ? { heights } : {}),
     };
 }

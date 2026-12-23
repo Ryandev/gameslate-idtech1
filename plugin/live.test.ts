@@ -162,6 +162,12 @@ describe('in the sandbox', () => {
         const { wad, inputs, boxed } = await iwadSandbox();
         const native = doomAssetExtractor();
         const input: InputFile = { name: 'doom2.wad', size: wad.length, read: (o, l) => wad.subarray(o, o + l) };
+        /* DOOM-28: a floorplan's heights cross as a reference too */
+        const withHeights = <T extends { drawing: { heights?: { reach: number } | undefined } }>(o: T, bytes: Uint8Array | undefined) => {
+            expect(bytes?.length).toBeGreaterThan(0);
+            const heights = { data: [...(bytes ?? [])], reach: o.drawing.heights?.reach };
+            return { ...o, drawing: { ...o.drawing, heights } };
+        };
         const nativeList = native.listAssets([input], 'files');
         expect(boxed.list('doom', 'files')).toEqual(nativeList);
         expect(nativeList.assets.map(a => a.id)).toContain(ICON_ASSET);
@@ -169,14 +175,22 @@ describe('in the sandbox', () => {
             const fromBox = boxed.build('doom', id);
             const fromNative = native.buildAsset(id, [input]);
             const wire = fromNative.map((o: AssetOutput) =>
-                o.kind === 'mesh' ? { ...o, data: [...o.data] } : o.kind === 'image' ? { ...o, pixels: [...o.pixels] } : o,
+                o.kind === 'mesh'
+                    ? { ...o, data: [...o.data] }
+                    : o.kind === 'image'
+                      ? { ...o, pixels: [...o.pixels] }
+                      : o.kind === 'floorplan'
+                        ? withHeights(o, o.drawing.heights?.data)
+                        : o,
             );
             const boxedWire = fromBox.outputs.map(o =>
                 o.kind === 'mesh'
                     ? { ...o, data: [...(fromBox.binaries[o.data] ?? [])] }
                     : o.kind === 'image'
                       ? { ...o, pixels: [...(fromBox.binaries[o.pixels] ?? [])] }
-                      : o,
+                      : o.kind === 'floorplan'
+                        ? withHeights(o, fromBox.binaries[o.drawing.heights?.data ?? -1])
+                        : o,
             );
             expect(boxedWire).toEqual(wire);
         }

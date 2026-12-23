@@ -2,7 +2,7 @@
  * the level guide's objectives). */
 import {
     extent,
-    type FloorplanDrawing,
+    type FloorplanDrawingOutput,
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
@@ -67,7 +67,7 @@ export function actFor(mapName: string): string | undefined {
 export function levelToLocation(
     level: Level,
     opts: { id: string; title?: string | undefined; act?: string | undefined; names: GameNames },
-): { drawing: FloorplanDrawing; location: DoomLocation } {
+): { drawing: FloorplanDrawingOutput; location: DoomLocation } {
     if (level.vertices.length === 0) throw new Error(`${level.name}: map has no vertices`);
     const { id } = opts;
     const name = opts.title ?? level.name;

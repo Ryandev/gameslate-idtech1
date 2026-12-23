@@ -4,10 +4,10 @@
  * between sectors). Ceilings aren't drawn: the map is seen from above. World axes match the live
  * position: x = Doom x, y = height, z = Doom y.
  */
-import earcut from 'earcut';
 import type { AtlasRect } from './atlas.js';
+import { floorTriangles } from './floor-triangles.js';
 import { NO_SIDE, type Level, type Linedef, type Vertex } from './level.js';
-import { edgesToLoops, sectorEdges } from './sectors.js';
+import { sectorEdges } from './sectors.js';
 import { isSkyFlat, type SectorLook, type SideLook } from './surfaces.js';
 import { distance } from './distance.js';
 
@@ -103,50 +103,6 @@ class Gs3dWriter {
 
 const brightness = (light: number, contrast = 0): number =>
     Math.round(255 * Math.min(1, Math.max(MIN_BRIGHTNESS, light / 255 + contrast)));
-
-const signedArea = (loop: Vertex[]): number =>
-    loop.reduce((sum, a, i) => {
-        const b = loop[(i + 1) % loop.length] ?? a;
-        return sum + (a.x * b.y - b.x * a.y);
-    }, 0) / 2;
-
-function contains(loop: Vertex[], p: Vertex): boolean {
-    let inside = false;
-    for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
-        const a = loop[i];
-        const b = loop[j];
-        if (!a || !b) continue;
-        if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x)
-            inside = !inside;
-    }
-    return inside;
-}
-
-/* Sector edges run with the sector on their right, so its outer boundaries wind clockwise
- * (negative area) and the boundaries of holes in it (pillars) anticlockwise. */
-function floorTriangles(edges: ReturnType<typeof sectorEdges>[number]): Vertex[] {
-    const loops = edgesToLoops(edges);
-    const outers = loops.filter(l => signedArea(l) < 0);
-    const holes = loops.filter(l => signedArea(l) > 0);
-    const out: Vertex[] = [];
-    for (const outer of outers) {
-        const inner = holes.filter(h => h[0] && contains(outer, h[0]));
-        const ring = [outer, ...inner];
-        const flat = ring.flatMap(l => l.flatMap(v => [v.x, v.y]));
-        const holeStarts: number[] = [];
-        let n = outer.length;
-        for (const h of inner) {
-            holeStarts.push(n);
-            n += h.length;
-        }
-        const all = ring.flat();
-        for (const i of earcut(flat, holeStarts)) {
-            const v = all[i];
-            if (v) out.push(v);
-        }
-    }
-    return out;
-}
 
 interface WallPart {
     from: Vertex;

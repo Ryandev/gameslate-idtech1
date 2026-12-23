@@ -152,7 +152,11 @@ describe('levelToLocation on a square room', () => {
         { special: 9, exitSpecial: 11 },
     );
     /* the core writes the floorplan's SVG from the drawing */
-    const svg = floorplanToSvg(FloorplanDrawingSchema.parse(drawing));
+    const { heights, ...flat } = drawing;
+    if (!heights) throw new Error('no heights');
+    /* across the sandbox the heights' bytes are a reference */
+    const wire = { ...flat, heights: { data: 0, reach: heights.reach } };
+    const svg = floorplanToSvg(FloorplanDrawingSchema.parse(wire));
     const layer = location.map?.layers[0];
     const landmarks = layer?.landmarks ?? [];
 
