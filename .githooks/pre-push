@@ -1,0 +1,13 @@
+#!/bin/sh
+# The Freedoom golden and name tests (`yarn golden`, half a minute) before anything is pushed. The
+# full check skips them (they need Freedoom's WADs), so without this only CI and the tag's release
+# run saw them: v0.10.12 was tagged with a golden out of date and never published (2026-12-23).
+# This repo's own, not the sdk template's. Skip once with --no-verify.
+# A push that only deletes refs has nothing to test.
+new_commits=$(while read -r _local sha _remote _old; do
+    case $sha in *[!0]*) echo "$sha" ;; esac
+done)
+[ -n "$new_commits" ] || exit 0
+# git hands a hook its own GIT_* variables; the tests are not about this push
+unset $(git rev-parse --local-env-vars)
+exec yarn golden </dev/null

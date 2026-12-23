@@ -59,7 +59,8 @@ and fill in your paths. `verify/README.md` describes the verify routes (none yet
 ## Release
 
 Bump the version in `package.json` and `plugin/manifest.json`, then push a `vX.Y.Z` tag. The
-release workflow runs the whole check and the Freedoom golden test, then uploads
+release workflow runs the whole check and the Freedoom golden test (as `.githooks/pre-push` does
+before a push), then uploads
 `idtech1-X.Y.Z.zip`, its `.sha256` and `manifest.json`. Players add the plugin in GameSlate's
 settings (the cog, "Add plugin") with
 `https://github.com/<owner>/gameslate-idtech1/releases/latest/download/manifest.json`, and
