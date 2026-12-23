@@ -11,6 +11,9 @@ import { AMMO_NAMES, BACKPACK_NAME, KEY_NAMES, PICKUP_NAMES, WEAPON_NAMES, type 
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+/* about one line beside a picture at phone width */
+const SUMMARY_MAX_CHARS = 64;
+
 /* Every string value in a JSON tree. */
 function stringsOf(value: unknown): string[] {
     if (typeof value === 'string') return [value];
@@ -124,6 +127,10 @@ describe('the Doom manual (Ref)', () => {
                     (e.summary?.length ?? 0) > 0 || (e.rows?.length ?? 0) > 0 || (e.notes?.length ?? 0) > 0,
                     `${e.id} draws nothing but its title`,
                 ).toBe(true);
+        /* a summary is the one line drawn beside the entry's picture: a long one wraps under it,
+         * and the core's demo check found the picture beside the summary, not the title */
+        const long = DOOM_MANUAL.flatMap(s => s.entries).filter(e => (e.summary?.length ?? 0) > SUMMARY_MAX_CHARS);
+        expect(long.map(e => e.id)).toEqual([]);
     });
 
     it('DOOMREF-02: there is no Story So Far, and every entry shows from the start', () => {
@@ -295,7 +302,7 @@ describe('the Doom manual (Ref)', () => {
     });
 
     it('DOOMREF-05: How to Play tells the rules a level runs by', () => {
-        expect(textOf('how_to_play', 'how_new_game')).toMatch(/pick one before the skill/);
+        expect(textOf('how_to_play', 'how_new_game')).toMatch(/an episode comes before the skill/);
         expect(textOf('how_to_play', 'how_new_game')).toMatch(/Default: 3\./);
         expect(textOf('how_to_play', 'how_doors')).toMatch(/either one/);
         expect(textOf('how_to_play', 'how_doors')).toMatch(/Keys stay in the level they were found in/);

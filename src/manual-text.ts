@@ -56,8 +56,9 @@ export const DOOM_BACKSTORY: readonly DoomManualEntry[] = [
     {
         id: 'start',
         title: 'Phobos, where you start',
-        summary: 'One of the two moons of Mars. You begin by yourself, at a UAC base’s door.',
+        summary: 'One of the two moons of Mars, where you begin alone.',
         rows: [
+            { label: 'Where', detail: 'The door of a UAC base.' },
             { label: 'In hand', detail: 'A sidearm and your fists.' },
             { label: 'Your squad', detail: 'Somewhere inside, no longer answering the radio.' },
         ],
@@ -65,8 +66,11 @@ export const DOOM_BACKSTORY: readonly DoomManualEntry[] = [
     {
         id: 'gates',
         title: 'The gates',
-        summary: 'A teleport link between the two moons: classified, and run by the armed forces.',
-        rows: [{ label: 'Those sent through', detail: 'Driven mad, or never seen again.' }],
+        summary: 'A classified teleport link between the two moons.',
+        rows: [
+            { label: 'Run by', detail: 'The armed forces.' },
+            { label: 'Those sent through', detail: 'Driven mad, or never seen again.' },
+        ],
     },
     {
         id: 'deimos',
@@ -98,8 +102,10 @@ export const DOOM_BACKSTORY: readonly DoomManualEntry[] = [
     {
         id: 'other_games',
         title: 'Freedoom and the later games',
-        summary:
-            'Freedoom’s levels come with no story. Doom II and Final Doom each open where an earlier game finishes, so this tab leaves their setups out, and the add-ons’ with them.',
+        summary: 'Freedoom’s levels come with no story.',
+        notes: [
+            'Doom II and Final Doom each open where an earlier game finishes, so this tab leaves their setups out, and the add-ons’ with them.',
+        ],
     },
 ];
 
@@ -111,13 +117,13 @@ export const DOOM_HOW_TO_PLAY: readonly DoomManualEntry[] = [
     {
         id: 'new_game',
         title: 'Starting a game',
-        summary:
-            'On the New Game menu, a game with episodes lets you pick one before the skill. Doom’s run eight levels each, and on a few levels a hidden second exit takes you to a secret one.',
+        summary: 'On the New Game menu, an episode comes before the skill.',
         rows: SKILL_NAMES.map((n, i) => ({
             label: String(i + 1),
             detail: bothNames(n),
         })),
         notes: [
+            'Doom’s episodes run eight levels each, and on a few levels a hidden second exit takes you to a secret one.',
             'Default: 3. The skills differ in how many monsters a level holds.',
             '1 also softens the damage you take. 5 speeds the monsters up and brings the dead back; not for a first run.',
         ],
@@ -171,8 +177,9 @@ export const DOOM_HOW_TO_PLAY: readonly DoomManualEntry[] = [
     {
         id: 'ammo',
         title: 'Ammo',
-        summary: `Four kinds, ${bothNames(A.bullets)}, ${bothNames(A.shells)}, ${bothNames(A.rockets)} and ${bothNames(A.cells)}, each on the status bar beside the most you can carry.`,
+        summary: 'Four kinds, each counted against the most you can carry.',
         notes: [
+            `${bothNames(A.bullets)}, ${bothNames(A.shells)}, ${bothNames(A.rockets)} and ${bothNames(A.cells)}, all on the status bar.`,
             'Each comes in a small and a large pickup, and enemies with guns drop some.',
             `The ${bothNames(BACKPACK_NAME)} doubles how much you can carry and holds a little of every kind.`,
         ],
@@ -180,7 +187,7 @@ export const DOOM_HOW_TO_PLAY: readonly DoomManualEntry[] = [
     {
         id: 'health',
         title: 'Health and armour',
-        summary: 'A new game gives you 100% health and no armour; at 0% health you die.',
+        summary: 'A new game gives you 100% health and no armour.',
         rows: [
             { label: pickup(2011), detail: '+10% health, to at most 100%.' },
             { label: pickup(2012), detail: '+25% health, to at most 100%.' },
@@ -192,7 +199,7 @@ export const DOOM_HOW_TO_PLAY: readonly DoomManualEntry[] = [
             { label: pickup(83), detail: `Health and armour both to 200%; new in ${bothNames(DOOM_II)}.` },
             { label: pickup(2023), detail: 'A far heavier punch until the level ends, and health raised to 100%.' },
         ],
-        notes: ['Armour absorbs part of every hit, and is used up as it does.'],
+        notes: ['At 0% health you die.', 'Armour absorbs part of every hit, and is used up as it does.'],
     },
     {
         id: 'powerups',
