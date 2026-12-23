@@ -121,11 +121,11 @@ no walkthrough text is written or committed.
 
 - **DOOM-24** Missions' Side Quests tab lists every level of the campaign under "Your best on each
   level", with the most kills, items and secrets the player has finished it with, on the hardest
-  skill they finished it on: `done` at 100%, `missed` with something left, `now` for the level
-  being played, `later` when not finished yet. dsda-doom keeps these itself (its `stats.txt`), so
+  skill they finished it on: `now` for the level being played, whatever its best, else `done` at
+  100%, `missed` with something left, `later` when not finished yet. dsda-doom keeps these itself (its `stats.txt`), so
   levels finished before GameSlate was installed count, and a demo's run never does; the list holds
   on the title and while a demo plays. A kill count the engine doesn't keep (Nightmare's) is left
-  out, never shown as 0. The AI is told how many levels are finished and how many at 100%. An
+  out, never shown as 0, and the level isn't counted at 100%. The AI is told how many levels are finished and how many at 100%. An
   engine that keeps no such table (the demo page's) shows no list. _(#2)_
 
 ## The Map's pins
@@ -163,7 +163,8 @@ no walkthrough text is written or committed.
 - **DOOM-22** A level goes by its name wherever the player's own files give one: its WAD's lumps
   (UMAPINFO, DEHACKED), else, in the Steam re-release's folder, the level list of the re-release's
   own menu (`Common.kpf`), which names Doom's and Doom II's, whose WADs don't. A menu that can't be
-  read costs only the names, and the asset list says why. No list of names is committed. _(#1; found 2026-12-23 on the PC: TNT,
+  read costs only the names, and the asset list says why. An add-on's level with no name of its
+  own never takes the name of the level it replaces. No list of names is committed. _(#1; found 2026-12-23 on the PC: TNT,
   Plutonia and the add-ons name theirs, Doom and Doom II showed `E1M1` and `MAP01`)_
 - **DOOM-23** The level being played is built first: each level's asset names its place, so the core
   draws its Map before the rest of the campaigns are built (the core's MAP-51). _(#15)_

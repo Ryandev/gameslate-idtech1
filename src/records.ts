@@ -27,8 +27,9 @@ export interface LevelRecord {
 }
 
 const LUMP_BYTES = 8;
-/* the engine sizes the table by the WADs' maps, a few dozen: past this it isn't the table */
-const MAX_MAPS = 1000;
+/* the engine sizes the table by the WADs' maps, a few dozen: past this it isn't the table, and its
+ * counters (8 a map) would near the sdk's limit for a state */
+const MAX_MAPS = 300;
 /* a map's lump name; the engine's own table can hold no other */
 const MAP_NAME = /^[A-Z0-9_]+$/;
 
@@ -108,9 +109,14 @@ interface LevelBest {
     finished: boolean;
     /** `Kills 24/30 · Items 5/5`; empty when the engine kept none, or the level has none */
     ratios: string;
-    /** the ratios kept: all full, some not, or none kept to say */
+    /** every kind full, one not, or one the engine didn't keep, so there's no saying */
     best: 'full' | 'short' | 'untold';
     skill: number | undefined;
+}
+
+function bestOf(kept: readonly { best: number; total: number }[]): LevelBest['best'] {
+    if (kept.some(k => k.best < k.total)) return 'short';
+    return kept.length === RATIOS.length ? 'full' : 'untold';
 }
 
 /* every level the state has a record of, in the campaign's order (the names sort as they number) */
@@ -132,7 +138,7 @@ function levelBests(state: GameState): LevelBest[] {
                 .filter(k => k.total > 0)
                 .map(k => `${k.label} ${k.best}/${k.total}`)
                 .join(' · '),
-            best: kept.length === 0 ? 'untold' : kept.every(k => k.best >= k.total) ? 'full' : 'short',
+            best: bestOf(kept),
             skill: read('skill'),
         };
     });
@@ -151,7 +157,6 @@ const playedMap = (state: GameState) =>
         : mapNameOf(state.locationId);
 
 function entryStatus(b: LevelBest, played: string | undefined) {
-    if (b.best === 'full') return 'done';
     if (b.map === played) return 'now';
     if (!b.finished) return 'later';
     /* "missed": finished, with something left */

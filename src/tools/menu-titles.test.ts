@@ -19,6 +19,20 @@ const MAPS = {
     doom2: { '1': [{ name: 'MAP01: Culvert', lump: 'MAP01' }] },
 };
 
+const LOCAL_HEADER = 0x04034b50;
+const DIRECTORY_ENTRY = 0x02014b50;
+
+/* the menu's archive with the first `signature` in it overwritten */
+const without = (signature: number): Buffer => {
+    const bytes = menuKpf(MAPS);
+    const sought = Buffer.alloc(4);
+    sought.writeUInt32LE(signature);
+    /* the menu is the second file: its own local header, and the directory's first entry */
+    const at = bytes.indexOf(sought, signature === LOCAL_HEADER ? 4 : 0);
+    bytes.writeUInt32LE(0, at);
+    return bytes;
+};
+
 describe("DOOM-22: the level names in the re-release's menu", () => {
     it('reads every level of every campaign, quotes and braces in a name included', () => {
         expect(readMenuTitles(archive(menuKpf(MAPS)))).toEqual(
@@ -53,6 +67,12 @@ describe("DOOM-22: the level names in the re-release's menu", () => {
             'a menu with no level list',
             buildKpf([{ name: 'menu/index.js', data: "JSON.parse('{}')" }]),
             'menu/index.js lists no levels',
+        ],
+        ['a directory entry that is none', without(DIRECTORY_ENTRY), 'a broken directory'],
+        [
+            'a menu that is elsewhere',
+            without(LOCAL_HEADER),
+            "menu/index.js isn't where the directory says",
         ],
         [
             'an archive cut short',

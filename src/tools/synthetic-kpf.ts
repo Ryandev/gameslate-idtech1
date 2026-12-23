@@ -15,16 +15,22 @@ export function buildKpf(
         local.writeUInt16LE(name.length, 26);
         /* an extra field in the local header alone, as zip tools write: the data starts after it */
         local.writeUInt16LE(4, 28);
+        /* and an extra field and a comment in the directory, which the next entry comes after */
+        const extra = Buffer.alloc(6, 0xdd);
+        const note = Buffer.alloc(3, 0xcc);
         const central = Buffer.alloc(46);
         central.writeUInt32LE(0x02014b50, 0);
         central.writeUInt16LE(method, 10);
-        central.writeUInt32LE(bytes.length, 20);
+        /* the compressed size: another number, so a reader that takes it for the size is caught */
+        central.writeUInt32LE(bytes.length + 1, 20);
         central.writeUInt32LE(bytes.length, 24);
         central.writeUInt16LE(name.length, 28);
+        central.writeUInt16LE(extra.length, 30);
+        central.writeUInt16LE(note.length, 32);
         central.writeUInt32LE(offset, 42);
         const file = Buffer.concat([local, Buffer.from(name, 'latin1'), Buffer.alloc(4, 0xee), bytes]);
         parts.push(file);
-        directory.push(central, Buffer.from(name, 'latin1'));
+        directory.push(central, Buffer.from(name, 'latin1'), extra, note);
         offset += file.length;
     }
     const dir = Buffer.concat(directory);

@@ -1,5 +1,5 @@
 /* Map titles from lumps that carry them: UMAPINFO `levelname`, BEX `[STRINGS]` HUSTR_* in DEHACKED. */
-import { findLump, type Wad } from './wad.js';
+import { findLump, findMaps, type Wad } from './wad.js';
 
 const UMAPINFO_ENTRY = /^\s*map\s+(\w+)\s*\{([^}]*)\}/gim;
 const UMAPINFO_LEVELNAME = /levelname\s*=\s*"([^"]*)"/i;
@@ -28,7 +28,8 @@ export function parseBexTitles(text: string): Map<string, string> {
 }
 
 /**
- * Titles by upper-case map name; later WADs override earlier ones. A WAD's own lumps override what
+ * Titles by upper-case map name; later WADs override earlier ones, and a map a later WAD replaces
+ * loses the name of the one it replaced. A WAD's own lumps override what
  * `named` says of it (the re-release's menu, menu-titles.ts), and its UMAPINFO overrides its BEX.
  */
 export function findTitles(
@@ -36,6 +37,7 @@ export function findTitles(
 ): Map<string, string> {
     const titles = new Map<string, string>();
     for (const { wad, named } of wads) {
+        for (const map of findMaps(wad)) titles.delete(map.name);
         for (const [k, v] of named ?? []) titles.set(k, v);
         const dehacked = findLump(wad, 'DEHACKED');
         const umapinfo = findLump(wad, 'UMAPINFO');

@@ -124,10 +124,23 @@ describe("DOOM-24: the player's best on each level", () => {
         ]);
     });
 
+    it.each([-1, 301])('drops the poll on a table of %i maps, which is no table', count => {
+        const mem = fakeDoom();
+        setMapStats(mem, Array.from({ length: 301 }, () => ({ lump: 'E1M1' })), count);
+        expect(() => doomPlugin.createSession(mem.memory())?.poll()).toThrow(
+            `wad_stats holds ${count} maps`,
+        );
+    });
+
     it("names the skill as Freedoom does in Freedoom's game", () => {
         expect(entriesOf(stateWith([record('E1M1', FULL)], { names: 'freedoom' }))[0]?.detail).toBe(
             'On Extreme Carnage',
         );
+    });
+
+    it('says "now" for the level being played, though its best is full', () => {
+        const playing = stateWith([record('E1M3', FULL), record('E1M4', FULL)]);
+        expect(entriesOf(playing).map(e => e.status)).toEqual(['now', 'done']);
     });
 
     it('leaves out a kind the level has none of, which misses nothing', () => {
@@ -144,6 +157,9 @@ describe("DOOM-24: the player's best on each level", () => {
             ]),
         );
         expect(first).toMatchObject({ when: 'Items 7/7 · Secrets 3/3', status: 'done' });
+        /* finished, but nobody can say it was at 100% */
+        const nightmare = stateWith([record('E1M1', { ...FULL, skill: 5, kills: 0 })]);
+        expect(levelRecordsView(nightmare)[0]?.subtitle).toBe('1 of 1 finished, 0 at 100%');
         expect(later).toMatchObject({ when: 'Kills 9/30 · Items 7/7 · Secrets 3/3', status: 'missed' });
     });
 
