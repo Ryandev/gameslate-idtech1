@@ -11,6 +11,8 @@ const THINKERS = 0x800000n;
 const PLAYERINGAME = 0x4f0000n;
 const WAD_STATS = 0x4e0000n;
 const MAP_STATS = 0xc00000n;
+const LINES = 0xd00000n;
+const LINE_COUNT = 4;
 /* the other marines' map objects, one per slot (slot 0 is the player's, at MOBJ) */
 export const PARTNER_MOBJ = 0x610000n;
 const MOBJ_THINKER_FN = 0x900000n;
@@ -112,6 +114,9 @@ export function fakeDoom(): FakeMemory {
     const sectors = mem.region(SECTORS, 3 * O.sector.sizeof);
     sectors.writeUInt32LE(O.secf.wasSecret, 1 * O.sector.sizeof + O.sector.flags);
     sectors.writeUInt32LE(O.secf.wasSecret | O.secf.secret, 2 * O.sector.sizeof + O.sector.flags);
+    mem.global('lines', LINES);
+    mem.global('numlines', LINE_COUNT);
+    mem.region(LINES, LINE_COUNT * O.line.sizeof);
     mem.symbols.set('wad_stats', WAD_STATS);
     mem.region(WAD_STATS, O.wadStats.sizeof);
     addThings(mem);
@@ -129,10 +134,28 @@ export function addMarine(mem: FakeMemory, slot: number, x: number, y: number): 
     mem.at(PLAYERS + BigInt(slot * O.player.sizeof + O.player.mo), 8).writeBigUInt64LE(at, 0);
 }
 
+/** Sets a sector's flags word. */
+export function setSectorFlags(mem: FakeMemory, sector: number, flags: number): void {
+    mem.at(SECTORS + BigInt(sector * O.sector.sizeof + O.sector.flags), 4).writeUInt32LE(flags);
+}
+
+/** Gives a line its special: 0 once a one-time line has been used. */
+export function setLineSpecial(mem: FakeMemory, line: number, special: number): void {
+    mem.at(LINES + BigInt(line * O.line.sizeof + O.line.special), 2).writeUInt16LE(special);
+}
+
+/** Sets a global int the fake already has. */
+export function setGlobal(mem: FakeMemory, name: string, value: number): void {
+    const at = mem.symbols.get(name);
+    if (at === undefined) throw new Error(`no global ${name}`);
+    mem.at(at, 4).writeInt32LE(value);
+}
+
 /** Fills the engine's table of levels: each row the map's lump name and its map_stats_t ints, by offset. */
 export function setMapStats(
     mem: FakeMemory,
     rows: readonly { lump: string; ints?: readonly (readonly [offset: number, value: number])[] }[],
+    count = rows.length,
 ): void {
     const table = mem.region(MAP_STATS, Math.max(1, rows.length) * O.mapStats.sizeof);
     rows.forEach(({ lump, ints = [] }, i) => {
@@ -141,7 +164,7 @@ export function setMapStats(
         for (const [offset, value] of ints) table.writeInt32LE(value, at + offset);
     });
     mem.at(WAD_STATS + BigInt(O.wadStats.maps), 8).writeBigUInt64LE(MAP_STATS);
-    mem.at(WAD_STATS + BigInt(O.wadStats.mapCount), 4).writeInt32LE(rows.length);
+    mem.at(WAD_STATS + BigInt(O.wadStats.mapCount), 4).writeInt32LE(count);
 }
 
 /* The all-thinkers list: head → a live Imp → a Stimpack placed at (64, 96) → head. */

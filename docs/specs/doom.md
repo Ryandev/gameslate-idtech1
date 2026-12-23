@@ -138,6 +138,14 @@ no walkthrough text is written or committed.
   _(core #167, seen on the demo page 2026-12-21, Freedoom 1's attract reel: "Pump-action Shotgun
   (Opened)")_
 
+- **DOOM-25** The pin of a switch (or a wall that is shot) that works once reads "Activated" once it
+  has been used, and is unticked again when the level starts again or a save from before is loaded.
+  One used before GameSlate first saw the level can't be told from a plain wall, so it says
+  nothing. A switch that works again and again has no tick, nor has a door: a ticked pin has no
+  route and isn't told to the AI, and a door is gone through again. With spoilers at "Only what
+  I've found", a one-time switch is drawn once used, as an item is. Read from dsda-doom only: the
+  demo page's engine doesn't give them yet. _(#3)_
+
 ## Building maps from the player's WADs
 
 - **DOOM-04** A map build from WADs picked one by one builds: the files the core hands in beside

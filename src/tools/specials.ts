@@ -146,6 +146,21 @@ const GEN_ACTIVATIONS: Activation[] = [
     'door',
 ];
 
+/* the vanilla switches and shot walls that work once (doomwiki.org/wiki/Linedef_type: S1, G1) */
+const ONE_TIME_SWITCHES = new Set([
+    7, 9, 14, 15, 18, 20, 21, 23, 24, 29, 41, 47, 49, 50, 55, 71, 101, 102, 103, 111, 112, 113, 122,
+    127, 131, 133, 135, 137, 140,
+]);
+const GEN_MIN = 0x2f80;
+const GEN_MAX = 0x7fff;
+/* of the trigger field: S1 and G1 */
+const GEN_ONE_TIME = new Set([2, 4]);
+
+/** A switch, or a wall that is shot, that works once: the engine clears its special as it's used. */
+export const isOneTimeSwitch = (special: number): boolean =>
+    ONE_TIME_SWITCHES.has(special) ||
+    (special >= GEN_MIN && special <= GEN_MAX && GEN_ONE_TIME.has(special & 0x7));
+
 /** How a line is triggered and what it does, or null when it isn't a trigger the guide describes. */
 export function lineTrigger(special: number): LineTrigger | null {
     const vanilla = VANILLA_TRIGGER_MAP.get(special);

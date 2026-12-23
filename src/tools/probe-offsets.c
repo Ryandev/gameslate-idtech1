@@ -33,6 +33,7 @@ int main(void){
   O(thinker_t,next); O(thinker_t,function); S(thinker_t); printf("th_all %d\n", th_all);
   printf("MF_SPECIAL 0x%llx MF_CORPSE 0x%llx MF_COUNTKILL 0x%llx MF_COUNTITEM 0x%llx\n", (unsigned long long)MF_SPECIAL, (unsigned long long)MF_CORPSE, (unsigned long long)MF_COUNTKILL, (unsigned long long)MF_COUNTITEM);
   O(sector_t,flags); O(sector_t,special); O(sector_t,floorheight); S(sector_t);
+  O(line_t,special); S(line_t);
   printf("SECF_SECRET 0x%x SECF_WASSECRET 0x%x\n", SECF_SECRET, SECF_WASSECRET);
   printf("GS_LEVEL %d GS_INTERMISSION %d GS_FINALE %d\n", GS_LEVEL, GS_INTERMISSION, GS_FINALE);
   printf("shareware %d registered %d commercial %d retail %d\n", shareware, registered, commercial, retail);

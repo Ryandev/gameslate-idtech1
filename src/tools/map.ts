@@ -74,7 +74,7 @@ export function levelToLocation(
     const edges = sectorEdges(level);
     const projection = projectionFor(level.vertices);
     const act = opts.act ?? actFor(level.name);
-    const landmarks = padWithCalibration(level, levelToLandmarks(level, edges, opts.names));
+    const landmarks = padWithCalibration(level, levelToLandmarks(level, edges, { mapId: id, names: opts.names }));
     /* the level guide marks the key and exit pins its objectives point at (DOOM-13) */
     const objectives = levelGuide(level, {
         mapId: id,

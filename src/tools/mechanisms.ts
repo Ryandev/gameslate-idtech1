@@ -4,12 +4,14 @@
  * what opens a door elsewhere, and what a switch opens and where.
  */
 import type { MapLandmark } from '@gameslate/sdk';
+import { switchUsedFlag } from '../guide-flags.js';
 import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef, type Vertex } from './level.js';
 import { doorLocks, doorTint } from './door-locks.js';
 import { relativeTo } from './secrets.js';
 import { interiorPoint, type Edge } from './sectors.js';
 import {
     ML_SECRET,
+    isOneTimeSwitch,
     isSecretSector,
     lineRole,
     lineTrigger,
@@ -71,6 +73,13 @@ const midpoint = (a: Vertex, b: Vertex): Vertex => ({ x: (a.x + b.x) / 2, y: (a.
 
 function floorAt(level: Level, p: Vertex): number {
     return getSector(level, getSectorAt(level, p.x, p.y)).floor;
+}
+
+interface MechanismContext {
+    /** the map's location id, which its live flags are named by */
+    mapId: string;
+    /** the map's other pins, to describe places by */
+    named: readonly MapLandmark[];
 }
 
 interface DoorInfo {
@@ -194,7 +203,11 @@ function switchContext(
     return `${MOVES[t.action]}${where ? ` ${where}` : ''}.${key ? ` Needs the ${key} key.` : ''}`;
 }
 
-function switchPins(level: Level, edges: Edge[][], named: readonly MapLandmark[]): MapLandmark[] {
+function switchPins(
+    level: Level,
+    edges: Edge[][],
+    { mapId, named }: MechanismContext,
+): MapLandmark[] {
     const pins: MapLandmark[] = [];
     level.linedefs.forEach((line, index) => {
         const t = lineTrigger(line.special);
@@ -217,6 +230,9 @@ function switchPins(level: Level, edges: Edge[][], named: readonly MapLandmark[]
             world: [at.x, floorAt(level, at), at.y],
             kind: 'poi',
             category: 'switches',
+            ...(isOneTimeSwitch(line.special)
+                ? { collectedBy: { flag: switchUsedFlag(mapId, index) } }
+                : {}),
             ...(key ? { tint: KEY_TINT[key] } : {}),
             context: switchContext(level, { line, t }, edges, named),
         });
@@ -224,11 +240,15 @@ function switchPins(level: Level, edges: Edge[][], named: readonly MapLandmark[]
     return pins;
 }
 
-/** Door and switch pins, described relative to the map's other `named` pins. */
+/**
+ * Door and switch pins, described relative to the map's other pins. A one-time switch is ticked as
+ * the live source sees it used (switches-live.ts). A door isn't: the core gives a ticked pin no
+ * route and leaves it out of what the AI is told, and most doors are gone through again.
+ */
 export function mechanismPins(
     level: Level,
     edges: Edge[][],
-    named: readonly MapLandmark[],
+    context: MechanismContext,
 ): MapLandmark[] {
-    return [...doorPins(level, edges, named), ...switchPins(level, edges, named)];
+    return [...doorPins(level, edges, context.named), ...switchPins(level, edges, context)];
 }

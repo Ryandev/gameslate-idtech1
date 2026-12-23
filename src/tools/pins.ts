@@ -249,13 +249,17 @@ function noteItemsInSecrets(
     }
 }
 
-/** The map's pins, each item named as this game names it (`names`). */
-export function levelToLandmarks(level: Level, edges: Edge[][], names: GameNames): MapLandmark[] {
+/** The map's pins (`mapId`, its location id), each item named as this game names it (`names`). */
+export function levelToLandmarks(
+    level: Level,
+    edges: Edge[][],
+    { mapId, names }: { mapId: string; names: GameNames },
+): MapLandmark[] {
     const items = pickups(level, names);
     const others = [...playerStart(level), ...items, ...exits(level)];
     const secretPins = secrets(level, edges, others);
     noteItemsInSecrets(level, items, secretPins);
-    const mechanisms = mechanismPins(level, edges, others.filter(isAnchor));
+    const mechanisms = mechanismPins(level, edges, { mapId, named: others.filter(isAnchor) });
     const all = [...others, ...secretPins, ...mechanisms];
     linkPins(level, all);
     return all;

@@ -4,6 +4,7 @@ import type { Bytes, GameState } from '@gameslate/sdk';
 import { campaignForWads, wadsFromCommandLine } from './campaigns.js';
 import { namesFor, type GameNames } from './names.js';
 import type { DoomRawSnapshot } from './decode.js';
+import { findUnusedSwitches, readSwitches } from './switches-live.js';
 import { readLevelRecords } from './records.js';
 import { presentItems, readThings } from './things.js';
 
@@ -14,6 +15,8 @@ interface LevelMemo {
     secretSectors: number[];
     /** present-flags of placed items seen since the level started (so a taken item reads "gone") */
     itemsSeen: Set<string>;
+    /** the level's one-time switches, by linedef index */
+    switches: Set<number>;
 }
 import { decodeDoomSnapshot } from './decode.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
@@ -185,6 +188,7 @@ function readSnapshot(mem: DsdaMemory, level: LevelMemo, levelTimeTics: number):
         sectorFlags: readSectorFlags(mem, secretSectors),
         things,
         itemsSeen: [...itemsSeen],
+        switches: readSwitches(mem, level.switches),
         records: readLevelRecords(mem.addr('wad_stats'), (addr, length) => mem.bytes(addr, length)),
     };
 }
@@ -211,17 +215,32 @@ function createSession(reader: GameMemory): PluginSession | null {
         names: namesFor(wads[0] ?? null),
         secretSectors: [],
         itemsSeen: new Set(),
+        switches: new Set(),
     };
+    let lastTime = 0;
     const poll = (): GameState | null => {
         mem.refresh();
         /* a demo's run of a map is its own: what its marine saw isn't the player's (DOOM-12) */
         const demo = mem.i32('demoplayback') !== 0;
         const key = `${mem.i32('gameepisode')}/${mem.i32('gamemap')}/${mem.ptr('sectors')}/${demo}`;
-        if (key !== mapKey) {
-            level.secretSectors = findSecretSectors(mem);
+        const time = mem.i32('leveltime');
+        const isNewLevel = key !== mapKey;
+        if (isNewLevel) {
             level.itemsSeen = new Set();
+            level.switches = new Set();
             mapKey = key;
         }
+        /*
+         * The clock back at 0 or behind is the same map begun again or an older save, on the same
+         * sectors. At 0 the level may still be loading (its sectors there, their secrets not yet),
+         * so what was scanned then is scanned again. A switch found before stays known: a save it
+         * was used in has nothing left to find it by.
+         */
+        if (isNewLevel || time < lastTime || lastTime === 0) {
+            level.secretSectors = findSecretSectors(mem);
+            for (const line of findUnusedSwitches(mem)) level.switches.add(line);
+        }
+        lastTime = time;
         const sampled = seqlockSample(
             () => mem.i32('leveltime'),
             () => readSnapshot(mem, level, mem.i32('leveltime')),

@@ -11,7 +11,8 @@ derived file starts with `/*! Derived from <repo> (<licence>, <copyright>) */`.
 with no licence, is never ported (`.claude/rules/data-licensing.md`).
 
 No code is derived from another project yet. dsda-doom (GPL) is read, never ported: its headers
-only check the memory offsets, through `src/tools/probe-offsets.c`, which is not shipped.
+check the memory offsets, through `src/tools/probe-offsets.c`, which is not shipped, and its source
+is read for facts: line-type numbers and what the engine does with them.
 
 ## Freedoom (data in a test golden, and its monster, item and skill level names)
 

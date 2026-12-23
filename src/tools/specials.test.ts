@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSecretSector, lineRole, lineTrigger } from './specials.js';
+import { isOneTimeSwitch, isSecretSector, lineRole, lineTrigger } from './specials.js';
 
 describe('isSecretSector', () => {
     it.each([
@@ -50,5 +50,40 @@ describe('lineTrigger', () => {
         [1, { activation: 'door', action: 'door' }],
     ])('special %i', (special, trigger) => {
         expect(lineTrigger(special)).toEqual(trigger);
+    });
+});
+
+describe('isOneTimeSwitch (DOOM-25)', () => {
+    /* from doomwiki.org/wiki/Linedef_type, checked against dsda-doom's P_UseSpecialLine */
+    const ONCE = [
+        7, 9, 14, 15, 18, 20, 21, 23, 24, 29, 41, 47, 49, 50, 55, 71, 101, 102, 103, 111, 112, 113,
+        122, 127, 131, 133, 135, 137, 140,
+    ];
+    const AGAIN = [
+        42, 43, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 99, 114, 115, 116, 123, 132,
+        134, 136,
+    ];
+    const VANILLA = Array.from({ length: 142 }, (_, i) => i);
+
+    it('is true of every vanilla switch and shot wall that works once, and of nothing else', () => {
+        expect(VANILLA.filter(isOneTimeSwitch)).toEqual(ONCE);
+    });
+
+    it('has an answer for every vanilla switch the Map pins', () => {
+        const pinned = VANILLA.filter(special => {
+            const t = lineTrigger(special);
+            return (t?.activation === 'switch' || t?.activation === 'shoot') && t.action !== 'exit';
+        });
+        expect(pinned).toEqual([...ONCE, ...AGAIN].sort((a, b) => a - b));
+    });
+
+    it('goes by the trigger of a Boom generalized line: S1 and G1 alone', () => {
+        /* W1, WR, S1, SR, G1, GR, D1, DR, at both ends of the generalized range */
+        const triggers = (base: number) =>
+            [0, 1, 2, 3, 4, 5, 6, 7].filter(t => isOneTimeSwitch(base + t));
+        expect(triggers(0x2f80)).toEqual([2, 4]);
+        expect(triggers(0x7ff8)).toEqual([2, 4]);
+        expect(triggers(0x2f78)).toEqual([]);
+        expect(triggers(0x8000)).toEqual([]);
     });
 });

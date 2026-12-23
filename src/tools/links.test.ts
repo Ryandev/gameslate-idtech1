@@ -10,7 +10,7 @@ function pinsFor(...args: Parameters<typeof twoRoomsLumps>) {
     const [map] = findMaps(readWad(buildWad(twoRoomsLumps(...args)), 'test'));
     if (!map) throw new Error('no map');
     const level = readLevel(map);
-    const pins = mechanismPins(level, sectorEdges(level), []);
+    const pins = mechanismPins(level, sectorEdges(level), { mapId: 'doom.map01', named: [] });
     linkPins(level, pins);
     return pins;
 }

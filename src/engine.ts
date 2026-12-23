@@ -48,13 +48,17 @@ function findBase(pid: number, exe: string): bigint | undefined {
 
 /**
  * Starts `dir`'s dsda-doom (with its `lib/` and dsda-doom.wad beside it) on this WAD, its settings
- * and stats under `home`, and waits until it is loaded.
+ * and stats under `home`, and waits until it is loaded. It plays the WAD's demos in turn, or only
+ * the lump `demo` names (then it ends).
  */
-export async function startEngine(dir: string, wad: string, home: string): Promise<Engine> {
+export async function startEngine(
+    { dir, wad, home }: { dir: string; wad: string; home: string },
+    demo?: string,
+): Promise<Engine> {
     const exe = path.join(fs.realpathSync(dir), 'dsda-doom');
     const buildId = buildIdOf(exe);
     const symbols = symbolsOf(exe);
-    const args = ['-iwad', wad, '-nosound', '-window', '-vidmode', 'sw'];
+    const args = ['-iwad', wad, '-nosound', '-window', '-vidmode', 'sw', ...(demo ? ['-playdemo', demo] : [])];
     const child = spawn(exe, args, {
         cwd: dir,
         stdio: 'ignore',

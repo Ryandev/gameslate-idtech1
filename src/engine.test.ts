@@ -1,12 +1,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { guardNotNull, type GameState } from '@gameslate/sdk';
+import { guardNotNull, type GameState, type InputFile } from '@gameslate/sdk';
 import type { PluginSession } from '@gameslate/sdk/plugin';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startEngine, type Engine } from './engine.js';
 import { levelRecordsView } from './records.js';
 import { doomPlugin } from './source.js';
+import { doomAssetExtractor } from './tools/assets.js';
 
 /*
  * The live source against the pinned dsda-doom itself, playing Freedoom 1's attract demos with no
@@ -32,8 +33,8 @@ describe.skipIf(!DIR || !WAD)('the pinned dsda-doom, playing its own demos', () 
     });
 
     /** Starts the engine and polls until a demo plays a level. */
-    async function inADemo(): Promise<{ session: PluginSession; first: GameState }> {
-        engine = await startEngine(DIR ?? '', WAD ?? '', home);
+    async function inADemo(demo?: string): Promise<{ session: PluginSession; first: GameState }> {
+        engine = await startEngine({ dir: DIR ?? '', wad: WAD ?? '', home }, demo);
         expect([...doomPlugin.supportedBuildIds.keys()]).toContain(engine.memory.buildId);
         const session = doomPlugin.createSession(engine.memory);
         guardNotNull(session, 'no session on the pinned build');
@@ -87,4 +88,46 @@ describe.skipIf(!DIR || !WAD)('the pinned dsda-doom, playing its own demos', () 
         );
         expect(new Set(entries.map(e => e.status))).toEqual(new Set(['later']));
     }, 120_000);
+
+    /** The one-time switches the player's own WAD gives this level, by the flag each pin ticks on. */
+    function switchPins(locationId: string): Map<string, string> {
+        const bytes = fs.readFileSync(WAD ?? '');
+        const file: InputFile = {
+            name: path.basename(WAD ?? ''),
+            size: bytes.length,
+            read: (o, l) => bytes.subarray(o, o + l),
+        };
+        const pins = doomAssetExtractor()
+            .buildAsset(locationId, [file])
+            .flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []) : []))
+            .flatMap(l => l.landmarks)
+            .filter(p => p.category === 'switches');
+        return new Map(
+            pins.flatMap(p =>
+                p.collectedBy && 'flag' in p.collectedBy ? [[p.collectedBy.flag, p.id]] : [],
+            ),
+        );
+    }
+
+    it('DOOM-25: follows exactly the one-time switches the Map pins, unused as a demo starts and ticked as its marine uses one', async () => {
+        /* the second demo's marine uses a switch within its first half minute */
+        const { session, first } = await inADemo('demo2');
+        const pins = switchPins(first.locationId);
+        expect(pins.size).toBeGreaterThan(1);
+        const followed = Object.keys(first.flags).filter(f => f.includes('.switch_used.'));
+        /* the WAD's lines and the engine's are the same ones, by index */
+        expect(followed.sort()).toEqual([...pins.keys()].sort());
+        for (const [flag, pin] of pins) expect(first.flags[flag], pin).toBe(false);
+        for (;;) {
+            await sleep(POLL_MS);
+            expect(engine?.child.exitCode, 'the demo ended with no switch used').toBeNull();
+            const state = session.poll();
+            if (!state) continue;
+            expect(state.locationId).toBe(first.locationId);
+            const used = [...pins.keys()].filter(flag => state.flags[flag]);
+            if (used.length === 0) continue;
+            expect(used).toHaveLength(1);
+            break;
+        }
+    }, 300_000);
 });

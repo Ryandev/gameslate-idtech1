@@ -271,7 +271,13 @@ export const catalogue: Catalogue = {
             cardSentences: 2,
         },
         { id: 'doors', label: 'Doors', shownByDefault: true, icon: 'door' },
-        { id: 'switches', label: 'Switches', shownByDefault: true, icon: 'switch' },
+        {
+            id: 'switches',
+            label: 'Switches',
+            shownByDefault: true,
+            icon: 'switch',
+            doneWord: 'Activated',
+        },
         { id: 'keys', label: 'Keys', shownByDefault: true, icon: 'key', doneWord: 'Collected' },
         {
             id: 'weapons',

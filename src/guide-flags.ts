@@ -16,6 +16,10 @@ export const secretFoundFlag = (mapId: string, sector: number): string =>
 /** True on the tally screen (or the episode's ending) after this map, by either of its exits. */
 export const levelFinishedFlag = (mapId: string): string => `${mapId}.finished`;
 
+/** True once this one-time switch of this map has been used (DOOM-25). */
+export const switchUsedFlag = (mapId: string, line: number): string =>
+    `${mapId}.switch_used.${line}`;
+
 export const KEY_COLOURS = ['blue', 'yellow', 'red'] as const;
 export type KeyColourName = (typeof KEY_COLOURS)[number];
 

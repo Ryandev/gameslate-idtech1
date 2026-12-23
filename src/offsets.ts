@@ -24,6 +24,9 @@ export const DSDA_0_30_1 = {
         'totalsecret',
         'sectors',
         'numsectors',
+        /* line_t *lines, int numlines (2026-12-23: in the pinned build's symbol table) */
+        'lines',
+        'numlines',
         'menuactive',
         /* dboolean (int): non-zero while a demo plays (the title screen's attract demos) */
         'demoplayback',
@@ -89,6 +92,8 @@ export const DSDA_0_30_1 = {
         special: 0x106,
         floorheight: 0x8,
     },
+    /* short special: cleared as a one-time line is used */
+    line: { sizeof: 0xe8, special: 0x28 },
     /* r_defs.h: SECF_SECRET is cleared when found; SECF_WASSECRET marks it was one */
     secf: { secret: 0x40, wasSecret: 0x80 },
     /* menuactive_t (4 bytes): non-zero while a menu is open */

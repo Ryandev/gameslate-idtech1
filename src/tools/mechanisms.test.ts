@@ -15,10 +15,32 @@ function mechanismPinsOf(lumps: ReturnType<typeof twoRoomsLumps>) {
     const [map] = findMaps(readWad(buildWad(lumps), 'test'));
     if (!map) throw new Error('no map');
     const level = readLevel(map);
-    return mechanismPins(level, sectorEdges(level), [shotgun]);
+    return mechanismPins(level, sectorEdges(level), { mapId: 'doom2.map01', named: [shotgun] });
 }
 
 describe('mechanismPins', () => {
+    const ticked = (found: ReturnType<typeof pins>, category: string) =>
+        found.filter(p => p.category === category).map(p => p.collectedBy);
+
+    it("DOOM-25: leaves a door unticked: it's still a way through once opened", () => {
+        const door = pins({ floor: 0, ceiling: 0 }, { special: 1 });
+        expect(ticked(door, 'doors')).toEqual([undefined]);
+    });
+
+    it('DOOM-25: ticks a switch that works once, by its map and line, and no other', () => {
+        const room = { floor: 0, ceiling: 0, tag: 7 };
+        /* the line between the rooms is the map's fourth */
+        const once = { flag: 'doom2.map01.switch_used.3' };
+        /* S1 open a door, S1 Boom floor, G1 raise a floor */
+        for (const special of [103, 0x6002, 24])
+            expect(ticked(pins(room, { special, tag: 7 }), 'switches'), `${special}`).toEqual([once]);
+        /* the same three, repeatable: SR, SR Boom, GR */
+        for (const special of [61, 0x6003, 46])
+            expect(ticked(pins(room, { special, tag: 7 }), 'switches'), `${special}`).toEqual([
+                undefined,
+            ]);
+    });
+
     it('pins a door, tinted and labelled by the key a locked one needs', () => {
         expect(pins({ floor: 0, ceiling: 0 }, { special: 1 })).toMatchObject([
             { id: 'door_1', label: 'Door', category: 'doors' },
