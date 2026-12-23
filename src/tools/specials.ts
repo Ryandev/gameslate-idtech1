@@ -169,3 +169,17 @@ export function lineTrigger(special: number): LineTrigger | null {
     const activation = GEN_ACTIVATIONS[special & 0x7];
     return gen && activation ? { activation, action: gen[2] } : null;
 }
+
+const SWITCH_LABEL: Record<TriggerAction, string> = {
+    door: 'Door Switch',
+    lift: 'Lift Switch',
+    floor: 'Floor Switch',
+    stairs: 'Stairs Switch',
+    ceiling: 'Ceiling Switch',
+    teleport: 'Teleport Switch',
+    exit: 'Exit Switch',
+};
+
+/** What a switch, or a wall that is shot, is called: its pin's label, and what a route needs. */
+export const switchLabel = (t: LineTrigger): string =>
+    t.activation === 'shoot' ? 'Shootable Switch' : SWITCH_LABEL[t.action];

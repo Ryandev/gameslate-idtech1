@@ -23,6 +23,7 @@ import { levelToLocation } from './map.js';
 import { MENU_ARCHIVE, readMenuTitles, type MenuTitles } from './menu-titles.js';
 import { MeshBuilder, WHITE_KEY, surfaceKeys, type MapLooks } from './mesh.js';
 import { levelToNavGraph } from './nav.js';
+import { switchNeeds } from './switch-needs.js';
 import { parseSectorLooks, parseSideLooks } from './surfaces.js';
 import { DoomGraphics, type Rgba } from './textures.js';
 import { findTitles } from './titles.js';
@@ -190,7 +191,7 @@ function buildMap(c: Campaign, m: CampaignMap): AssetOutput[] {
     return [
         { kind: 'floorplan', id: m.id, drawing },
         { kind: 'location', id: m.id, location },
-        { kind: 'nav', id: m.id, graph: levelToNavGraph(looks.level) },
+        { kind: 'nav', id: m.id, graph: levelToNavGraph(looks.level, switchNeeds(looks.level, m.id)) },
         { kind: 'mesh', id: m.id, data: meshBuilder(c).build(looks), atlas: c.id },
     ];
 }

@@ -2,7 +2,7 @@ import { ActorNotesFileSchema, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { doomAssetExtractor } from './assets.js';
 import { menuKpf } from './synthetic-kpf.js';
-import { buildWad, spriteLumps, squareRoomLumps } from './synthetic-wad.js';
+import { buildWad, spriteLumps, squareRoomLumps, twoRoomsLumps } from './synthetic-wad.js';
 
 const inputOf = (name: string, bytes: Uint8Array): InputFile => ({
     name,
@@ -66,6 +66,28 @@ describe('DOOM-11: a fresh extractor builds from a folder of more than WADs', ()
         const picked = [inputOf('room.wad', buildWad([PLAYPAL, ...squareRoomLumps([])]))];
         const out = doomAssetExtractor().buildAsset('room.map01', picked);
         expect(out.map(o => o.kind)).toEqual(['floorplan', 'location', 'nav', 'mesh']);
+    });
+
+    it("DOOM-26: a route waits for the flag its switch's pin ticks from", () => {
+        /* an S1 switch (103) opens the door between the rooms */
+        const lumps = twoRoomsLumps(
+            { floor: 0, ceiling: 0, tag: 7 },
+            {},
+            { westWall: { special: 103, tag: 7 } },
+        );
+        const picked = [inputOf('room.wad', buildWad([PLAYPAL, ...lumps]))];
+        const out = doomAssetExtractor().buildAsset('room.map01', picked);
+        const pins = out.flatMap(o =>
+            o.kind === 'location' ? (o.location.map?.layers ?? []).flatMap(l => l.landmarks) : [],
+        );
+        const pin = pins.find(p => p.category === 'switches');
+        const links = out.flatMap(o => (o.kind === 'nav' ? o.graph.links : []));
+        expect(pin?.collectedBy).toEqual({ flag: 'room.map01.switch_used.0' });
+        expect(links).toHaveLength(2);
+        for (const l of links) {
+            expect(l.requiresLabel).toBe(`a ${pin?.label}`);
+            expect(l.requires).toEqual({ any: [pin?.collectedBy, { flag: 'switches_unread' }] });
+        }
     });
 
     it('says which picked file is no WAD, and leaves it out', () => {

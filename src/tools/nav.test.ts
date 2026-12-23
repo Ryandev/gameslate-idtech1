@@ -2,6 +2,7 @@ import { evaluate, NavGraphSchema, type Condition } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { readLevel } from './level.js';
 import { levelToNavGraph } from './nav.js';
+import { switchNeeds } from './switch-needs.js';
 import { buildWad, twoRoomsLumps } from './synthetic-wad.js';
 import { findMaps, readWad } from './wad.js';
 
@@ -198,5 +199,93 @@ describe('levelToNavGraph', () => {
         expect(holdingIn(requires, ['freedoom_red_skull'])).toBe('met');
         expect(holdingIn(requires, ['yellow_keycard'])).toBe('met');
         expect(holdingIn(requires, [])).toBe('unmet');
+    });
+});
+
+describe('levelToNavGraph with switches', () => {
+    /* two rooms with the way between them moved by the west wall's switch (tag 7) */
+    function wayEast(
+        special: number,
+        east: Partial<Parameters<typeof twoRoomsLumps>[0]> = {},
+        line: Parameters<typeof twoRoomsLumps>[1] = {},
+    ) {
+        const [map] = findMaps(
+            readWad(
+                buildWad(
+                    twoRoomsLumps({ floor: 0, ceiling: 0, tag: 7, ...east }, line, {
+                        westWall: { special, tag: 7 },
+                    }),
+                ),
+                'test',
+            ),
+        );
+        if (!map) throw new Error('no map');
+        const level = readLevel(map);
+        const graph = NavGraphSchema.parse(levelToNavGraph(level, switchNeeds(level, 'm1')));
+        const link = graph.links.find(l => l.to === 1);
+        if (!link) throw new Error('no way east');
+        return link;
+    }
+    const passes = (requires: Condition | undefined, flags: Record<string, boolean>) =>
+        requires &&
+        evaluate(requires, {
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf: 0 },
+            locationId: '',
+            position: null,
+            objectives: {},
+            flags,
+            inventory: [],
+        });
+
+    it('DOOM-26: a door only a one-time switch opens needs it, until it is used', () => {
+        /* S1 open door */
+        const { requires, requiresLabel } = wayEast(103);
+        expect(requiresLabel).toBe('a Door Switch');
+        expect(passes(requires, { 'm1.switch_used.0': false, switches_unread: false })).toBe(
+            'unmet',
+        );
+        expect(passes(requires, { 'm1.switch_used.0': true })).toBe('met');
+        /* another map's switch says nothing about this one */
+        expect(passes(requires, { 'm2.switch_used.0': true })).toBe('unknown');
+    });
+
+    it("DOOM-26: a route asks for no switch where the engine's aren't read", () => {
+        expect(passes(wayEast(103).requires, { switches_unread: true })).toBe('met');
+    });
+
+    it('DOOM-26: a floor out of reach needs its switch, by the name its pin has', () => {
+        /* S1 lower floor to the highest beside it (102), on a ledge too high to climb; and a
+         * generalized floor a shot moves once (G1, 0x6004) */
+        const ledge = { floor: 100, ceiling: 260 };
+        expect(wayEast(102, ledge).requiresLabel).toBe('a Floor Switch');
+        expect(wayEast(0x6004, ledge).requiresLabel).toBe('a Shootable Switch');
+    });
+
+    it('DOOM-26: a way open at rest, or that anything else opens too, needs no switch', () => {
+        expect(wayEast(102, { floor: 0, ceiling: 160 })).not.toHaveProperty('requires');
+        /* an SR switch (63), which works again and again */
+        expect(wayEast(63)).not.toHaveProperty('requires');
+        /* a plain door face (1), and a W1 line (2), on the shared line */
+        expect(wayEast(103, {}, { special: 1 })).not.toHaveProperty('requires');
+        expect(wayEast(103, {}, { special: 2, tag: 7 })).not.toHaveProperty('requires');
+    });
+
+    it('DOOM-26: a door two one-time switches open takes either, and one behind a key asks for the key', () => {
+        const either = wayEast(103, {}, { special: 102, tag: 7 });
+        expect(either.requiresLabel).toBe('a Door Switch or a Floor Switch');
+        expect(passes(either.requires, { 'm1.switch_used.3': true })).toBe('met');
+        /* S1 blue door */
+        expect(wayEast(133).requiresLabel).toBe('the blue key');
+    });
+
+    it("DOOM-26: the level guide's graph counts every switch as used", () => {
+        const east = twoRooms(
+            { floor: 0, ceiling: 0, tag: 7 },
+            {},
+            { westWall: { special: 103, tag: 7 } },
+        ).links.find(l => l.to === 1);
+        expect(east).toBeDefined();
+        expect(east).not.toHaveProperty('requires');
     });
 });

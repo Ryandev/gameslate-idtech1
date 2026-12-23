@@ -7,6 +7,7 @@ import {
     keyLyingFlag,
     levelFinishedFlag,
     secretFoundFlag,
+    SWITCHES_UNREAD_FLAG,
 } from './guide-flags.js';
 import {
     AMMO_NAMES,
@@ -242,6 +243,7 @@ function runFields(
             ...itemFlags(new Set(raw.itemsSeen), presentItems(raw.things)),
             ...guideFlags(raw),
             ...switchFlags(mapIdFor(raw), raw.switches ?? []),
+            [SWITCHES_UNREAD_FLAG]: raw.switches === undefined,
             /* read, not assumed: an attract demo sets it true over this, so a chip can ask
              * "not in a demo" */
             [ATTRACT_DEMO_FLAG]: false,

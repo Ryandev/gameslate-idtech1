@@ -198,6 +198,11 @@ describe('DOOM-25: one-time switches used', () => {
     it('streams none from an engine whose lines aren’t read', () => {
         const { flags } = decodeDoomSnapshot(rawSnapshot());
         expect(Object.keys(flags).filter(k => k.includes('switch_used'))).toEqual([]);
+        /* DOOM-26: said, so the Map's routes don't ask for one that may be used already */
+        expect(flags).toMatchObject({ switches_unread: true });
+        expect(decodeDoomSnapshot(rawSnapshot({ switches: [] })).flags).toMatchObject({
+            switches_unread: false,
+        });
     });
 
     it('calls a used switch\'s pin "Activated"', () => {

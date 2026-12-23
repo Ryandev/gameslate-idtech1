@@ -150,6 +150,14 @@ no walkthrough text is written or committed.
   I've found", a one-time switch is drawn once used, as an item is. Read from dsda-doom only: the
   demo page's engine doesn't give them yet. _(#3)_
 
+- **DOOM-26** A route on the Map through a door, floor or ceiling that only a one-time switch (or a
+  wall that is shot) opens says what it needs ("needs a Door Switch", the pin's own name) until one
+  of its switches is used, and goes another way when there is one. A way open at rest, or that
+  anything else opens or moves too, asks for none; one behind a key asks for the key alone. Where
+  the switches aren't read (the demo page's engine), no route asks for one. The level guide's
+  order of keys and its exits still count every switch as used. _(the README's "routes take every
+  switch as already used" gap; the lead's brief, 2026-12-23)_
+
 ## Building maps from the player's WADs
 
 - **DOOM-04** A map build from WADs picked one by one builds: the files the core hands in beside

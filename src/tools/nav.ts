@@ -3,13 +3,14 @@
  * one-way link through each two-sided line the player can cross that way, by Doom's movement
  * rules: a step up of at most 24, at least 56 of headroom, no impassable lines. Drops are one-way;
  * doors and lifts count as passable (keyed doors need a key of that colour, in either game's names, as do
- * doors only a locked switch opens);
+ * doors only a locked switch opens, and a way only a one-time switch opens needs it used);
  * walk-over teleporters link to their destination; damaging floors cost more to cross.
  */
 import type { Condition, NavGraph, NavLink } from '@gameslate/sdk';
 import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef, type Sector } from './level.js';
 import { edgesToLoops, sectorEdges } from './sectors.js';
 import { doorLocks } from './door-locks.js';
+import type { LinkNeed, SwitchNeeds } from './switch-needs.js';
 import { lineTrigger, type KeyColour } from './specials.js';
 import { keyIdsOfColour } from '../names.js';
 import { KEY_COLOURS } from '../guide-flags.js';
@@ -94,6 +95,8 @@ function liftBottoms(level: Level, lifts: ReadonlySet<number>): Map<number, numb
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 interface Moving {
+    /** what a way shut at rest needs a one-time switch for (switch-needs.ts) */
+    switches: SwitchNeeds;
     doors: Set<number>;
     /** each lift sector and the lowest floor it goes down to */
     lifts: Map<number, number>;
@@ -102,7 +105,7 @@ interface Moving {
 }
 
 /* what a locked door sector needs: its one key, or any of several */
-function needsFor(colours: readonly KeyColour[]): { requires: Condition; label: string } {
+function needsFor(colours: readonly KeyColour[]): LinkNeed {
     if (colours.includes('any')) return ANY_KEY;
     const needs = colours.flatMap(c => (c === 'any' ? [] : [KEY_NEEDS[c]]));
     const [only] = needs;
@@ -150,6 +153,24 @@ function step(
     return rise < -MAX_STEP ? 'drop' : 'walk';
 }
 
+function openAtRest(level: Level, from: number, to: number): boolean {
+    const a = getSector(level, from);
+    const b = getSector(level, to);
+    return step(a, b, { from: a.floor, to: b.floor }) !== null;
+}
+
+/* What a way through a sector that moves needs: the key of a door only locked openers open
+ * (door-locks.ts), or, shut at rest, the one-time switch that opens it. */
+function doorNeed(
+    level: Level,
+    { from, to }: { from: number; to: number },
+    moving: Moving,
+): LinkNeed | undefined {
+    const lock = moving.locked.get(to) ?? moving.locked.get(from);
+    if (lock) return needsFor(lock);
+    return openAtRest(level, from, to) ? undefined : moving.switches(from, to);
+}
+
 function lineEnds(level: Level, line: Linedef): [[number, number], [number, number]] | null {
     const v1 = level.vertices[line.v1];
     const v2 = level.vertices[line.v2];
@@ -173,16 +194,14 @@ function walkLinks(level: Level, moving: Moving): NavLink[] {
         ] as const) {
             const kind = crossing(level, line, { from, to }, moving);
             if (!kind) continue;
-            /* into or out of a door sector only locked openers open (door-locks.ts) */
-            const lock = moving.locked.get(to) ?? moving.locked.get(from);
-            const key = kind === 'door' && lock ? needsFor(lock) : undefined;
+            const need = kind === 'door' ? doorNeed(level, { from, to }, moving) : undefined;
             links.push({
                 from,
                 to,
                 a: ends[0],
                 b: ends[1],
                 kind,
-                ...(key ? { requires: key.requires, requiresLabel: key.label } : {}),
+                ...(need ? { requires: need.requires, requiresLabel: need.label } : {}),
             });
         }
     }
@@ -215,7 +234,11 @@ function teleportLinks(level: Level): NavLink[] {
     return links;
 }
 
-export function levelToNavGraph(level: Level): NavGraph {
+/**
+ * `switches` adds what a way waits for (DOOM-26), for the Map's routes; the level guide's graph
+ * goes without: its keys and exits are worked out with every switch used.
+ */
+export function levelToNavGraph(level: Level, switches: SwitchNeeds = () => undefined): NavGraph {
     const edges = sectorEdges(level);
     const areas = level.sectors.map((sector, i) => ({
         floor: sector.floor,
@@ -226,7 +249,7 @@ export function levelToNavGraph(level: Level): NavGraph {
         schemaVersion: 1,
         areas,
         links: [
-            ...walkLinks(level, { ...movingSectors(level), locked: doorLocks(level) }),
+            ...walkLinks(level, { ...movingSectors(level), locked: doorLocks(level), switches }),
             ...teleportLinks(level),
         ],
     };

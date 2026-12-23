@@ -15,6 +15,7 @@ import {
     isSecretSector,
     lineRole,
     lineTrigger,
+    switchLabel,
     type KeyColour,
     type LineTrigger,
     type TriggerAction,
@@ -36,15 +37,6 @@ const KEY_NAME: Record<Exclude<KeyColour, 'any'>, string> = {
     red: 'Red',
 };
 
-const SWITCH_LABEL: Record<TriggerAction, string> = {
-    door: 'Door Switch',
-    lift: 'Lift Switch',
-    floor: 'Floor Switch',
-    stairs: 'Stairs Switch',
-    ceiling: 'Ceiling Switch',
-    teleport: 'Teleport Switch',
-    exit: 'Exit Switch',
-};
 const MOVES: Record<TriggerAction, string> = {
     door: 'Opens a door',
     lift: 'Lowers a lift',
@@ -226,7 +218,7 @@ function switchPins(
         const key = keyOf(line);
         pins.push({
             id: `switch_${index}`,
-            label: t.activation === 'shoot' ? 'Shootable Switch' : SWITCH_LABEL[t.action],
+            label: switchLabel(t),
             world: [at.x, floorAt(level, at), at.y],
             kind: 'poi',
             category: 'switches',

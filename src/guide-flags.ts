@@ -20,6 +20,10 @@ export const levelFinishedFlag = (mapId: string): string => `${mapId}.finished`;
 export const switchUsedFlag = (mapId: string, line: number): string =>
     `${mapId}.switch_used.${line}`;
 
+/** True from an engine whose switches aren't read (the demo page's), so a route asks for none;
+ * false where they are. */
+export const SWITCHES_UNREAD_FLAG = 'switches_unread';
+
 export const KEY_COLOURS = ['blue', 'yellow', 'red'] as const;
 export type KeyColourName = (typeof KEY_COLOURS)[number];
 
