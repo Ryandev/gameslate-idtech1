@@ -117,6 +117,17 @@ no walkthrough text is written or committed.
   building on #13: the guide named no keys for 27 of Freedoom's 68 levels' exits, the start of
   Freedoom 2's MAP15 and MAP26 reached 11 and 5 sectors)_
 
+## The player's best on each level
+
+- **DOOM-24** Missions' Side Quests tab lists every level of the campaign under "Your best on each
+  level", with the most kills, items and secrets the player has finished it with, on the hardest
+  skill they finished it on: `done` at 100%, `missed` with something left, `now` for the level
+  being played, `later` when not finished yet. dsda-doom keeps these itself (its `stats.txt`), so
+  levels finished before GameSlate was installed count, and a demo's run never does; the list holds
+  on the title and while a demo plays. A kill count the engine doesn't keep (Nightmare's) is left
+  out, never shown as 0. The AI is told how many levels are finished and how many at 100%. An
+  engine that keeps no such table (the demo page's) shows no list. _(#2)_
+
 ## The Map's pins
 
 - **DOOM-21** A picked-up item's Map pin, once the item has left the level, reads "Collected"

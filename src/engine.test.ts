@@ -1,0 +1,90 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { guardNotNull, type GameState } from '@gameslate/sdk';
+import type { PluginSession } from '@gameslate/sdk/plugin';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { startEngine, type Engine } from './engine.js';
+import { levelRecordsView } from './records.js';
+import { doomPlugin } from './source.js';
+
+/*
+ * The live source against the pinned dsda-doom itself, playing Freedoom 1's attract demos with no
+ * input. Skipped unless DSDA_DOOM_DIR (the engine's folder) and GAMESLATE_FREEDOOM1_WAD are set.
+ * The timeouts have room for a loaded machine; none is a budget.
+ */
+const DIR = process.env.DSDA_DOOM_DIR;
+const WAD = process.env.GAMESLATE_FREEDOOM1_WAD;
+const POLL_MS = 100;
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+describe.skipIf(!DIR || !WAD)('the pinned dsda-doom, playing its own demos', () => {
+    let home = '';
+    let engine: Engine | undefined;
+
+    beforeEach(() => {
+        home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsda-home-'));
+    });
+    afterEach(() => {
+        engine?.stop();
+        fs.rmSync(home, { recursive: true, force: true });
+    });
+
+    /** Starts the engine and polls until a demo plays a level. */
+    async function inADemo(): Promise<{ session: PluginSession; first: GameState }> {
+        engine = await startEngine(DIR ?? '', WAD ?? '', home);
+        expect([...doomPlugin.supportedBuildIds.keys()]).toContain(engine.memory.buildId);
+        const session = doomPlugin.createSession(engine.memory);
+        guardNotNull(session, 'no session on the pinned build');
+        for (;;) {
+            await sleep(POLL_MS);
+            expect(engine.child.exitCode, 'dsda-doom stopped').toBeNull();
+            const state = session.poll();
+            if (state?.flags.attract_demo) return { session, first: state };
+        }
+    }
+
+    it("DOOM-24: reads each level's best from the stats file the engine loaded, and a demo adds none", async () => {
+        const dataDir = path.join(home, '.local/share/dsda-doom/dsda_doom_data/freedoom1');
+        fs.mkdirSync(dataDir, { recursive: true });
+        /* version, total kills, then a level a line: lump, episode, map, best skill, three times,
+         * exits, kills ever, bests, totals (made-up numbers, no two alike in a line) */
+        fs.writeFileSync(
+            path.join(dataDir, 'stats.txt'),
+            [
+                '1',
+                '999',
+                'E1M1 1 1 4 1001 1002 1003 11 1004 21 22 3 31 22 3',
+                'E1M2 1 2 3 2001 2002 2003 12 2004 41 42 7 41 42 7',
+                'E1M6 1 6 0 -1 -1 -1 0 5 0 0 0 -1 -1 -1',
+                '',
+            ].join('\n'),
+        );
+        const { session, first } = await inADemo();
+        const expected = [
+            { id: 'e1m1', when: 'Kills 21/31 · Items 22/22 · Secrets 3/3', status: 'missed' },
+            { id: 'e1m2', when: 'Kills 41/41 · Items 42/42 · Secrets 7/7', status: 'done' },
+            { id: 'e1m6', when: 'Not finished yet', status: 'later' },
+        ];
+        expect(levelRecordsView(first)[0]?.entries).toMatchObject(expected);
+        /* the demo's marine kills on; the player's best stays */
+        const killsAtFirst = first.counters?.kills ?? 0;
+        for (;;) {
+            await sleep(POLL_MS);
+            const state = session.poll();
+            if (!state || (state.counters?.kills ?? 0) <= killsAtFirst) continue;
+            expect(levelRecordsView(state)[0]?.entries).toMatchObject(expected);
+            return;
+        }
+    }, 120_000);
+
+    it('DOOM-24: lists every level of the IWAD, unfinished, for a player with no stats yet', async () => {
+        const { first } = await inADemo();
+        const entries = levelRecordsView(first)[0]?.entries ?? [];
+        expect(entries.map(e => e.title)).toEqual(
+            [1, 2, 3, 4].flatMap(e => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(m => `E${e}M${m}`)),
+        );
+        expect(new Set(entries.map(e => e.status))).toEqual(new Set(['later']));
+    }, 120_000);
+});

@@ -3,6 +3,7 @@ import { mixColours, readCounter, themeFromSeeds } from '@gameslate/sdk';
 import { catalogue } from './catalogue.js';
 import { ATTRACT_DEMO_FLAG, mapNameOf } from './campaigns.js';
 import { findSkillLabel } from './names.js';
+import { levelRecordsView, recordFacts } from './records.js';
 
 /*
  * Doom / Doom II through dsda-doom (source.ts). The status strip is the automap's level stats:
@@ -66,7 +67,7 @@ function describeState(state: GameState): string[] {
     const armor = readCounter(state, 'armor');
     if (health !== undefined) facts.push(`${health}% health`);
     if (armor !== undefined) facts.push(`${armor}% armor`);
-    return facts;
+    return [...facts, ...recordFacts(state)];
 }
 
 /* the status bar's grey-brown, near-black hell skies and the menu's gold lettering; picked by
@@ -102,7 +103,7 @@ const pack: GamePack = {
     /* Doom's player is 56 units tall: roughly 32 map units per metre */
     world: { unitsPerMeter: 32, northIsPositiveZ: true },
     describeState,
-    ui: { statusStrip },
+    ui: { statusStrip, timelines: levelRecordsView },
 };
 
 export default pack;

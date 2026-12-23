@@ -31,6 +31,9 @@ export const DSDA_0_30_1 = {
         'thinkerclasscap',
         /* a thinker whose function is P_MobjThinker is a map object (mobj_t) */
         'P_MobjThinker',
+        /* wad_stats_t: the player's best on each level (records.ts; 2026-12-23: in the pinned
+         * build's symbol table, `B wad_stats`) */
+        'wad_stats',
     ],
     player: {
         sizeof: 0x318,
@@ -94,6 +97,20 @@ export const DSDA_0_30_1 = {
     gamestate: { level: 0, intermission: 1, finale: 2, demoscreen: 3 },
     /* GameMode_t (4 bytes) */
     gamemode: { shareware: 0, registered: 1, commercial: 2, retail: 3 },
+    wadStats: { sizeof: 0x18, maps: 0x8, mapCount: 0x14 },
+    /* map_stats_t: char lump[9], then ints */
+    mapStats: {
+        sizeof: 0x44,
+        lump: 0x0,
+        bestSkill: 0x14,
+        totalExits: 0x24,
+        bestKills: 0x2c,
+        bestItems: 0x30,
+        bestSecrets: 0x34,
+        maxKills: 0x38,
+        maxItems: 0x3c,
+        maxSecrets: 0x40,
+    },
     counts: { cards: 6, weapons: 9, ammo: 4, powers: 6 },
     /* MAX_MAXPLAYERS: the length of players[] and playeringame[] (Doom fills 4, Hexen 8);
      * sizeof(playeringame) 32, sizeof(players) 6336 = 8 * 0x318 */

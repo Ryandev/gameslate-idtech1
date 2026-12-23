@@ -9,6 +9,8 @@ const MOBJ = 0x600000n;
 const SECTORS = 0x700000n;
 const THINKERS = 0x800000n;
 const PLAYERINGAME = 0x4f0000n;
+const WAD_STATS = 0x4e0000n;
+const MAP_STATS = 0xc00000n;
 /* the other marines' map objects, one per slot (slot 0 is the player's, at MOBJ) */
 export const PARTNER_MOBJ = 0x610000n;
 const MOBJ_THINKER_FN = 0x900000n;
@@ -110,6 +112,8 @@ export function fakeDoom(): FakeMemory {
     const sectors = mem.region(SECTORS, 3 * O.sector.sizeof);
     sectors.writeUInt32LE(O.secf.wasSecret, 1 * O.sector.sizeof + O.sector.flags);
     sectors.writeUInt32LE(O.secf.wasSecret | O.secf.secret, 2 * O.sector.sizeof + O.sector.flags);
+    mem.symbols.set('wad_stats', WAD_STATS);
+    mem.region(WAD_STATS, O.wadStats.sizeof);
     addThings(mem);
     return mem;
 }
@@ -123,6 +127,21 @@ export function addMarine(mem: FakeMemory, slot: number, x: number, y: number): 
     mobj.writeInt32LE(y * 65536, O.mobj.y);
     mobj.writeUInt32LE(0x40000000, O.mobj.angle);
     mem.at(PLAYERS + BigInt(slot * O.player.sizeof + O.player.mo), 8).writeBigUInt64LE(at, 0);
+}
+
+/** Fills the engine's table of levels: each row the map's lump name and its map_stats_t ints, by offset. */
+export function setMapStats(
+    mem: FakeMemory,
+    rows: readonly { lump: string; ints?: readonly (readonly [offset: number, value: number])[] }[],
+): void {
+    const table = mem.region(MAP_STATS, Math.max(1, rows.length) * O.mapStats.sizeof);
+    rows.forEach(({ lump, ints = [] }, i) => {
+        const at = i * O.mapStats.sizeof;
+        table.write(lump, at + O.mapStats.lump, 'latin1');
+        for (const [offset, value] of ints) table.writeInt32LE(value, at + offset);
+    });
+    mem.at(WAD_STATS + BigInt(O.wadStats.maps), 8).writeBigUInt64LE(MAP_STATS);
+    mem.at(WAD_STATS + BigInt(O.wadStats.mapCount), 4).writeInt32LE(rows.length);
 }
 
 /* The all-thinkers list: head → a live Imp → a Stimpack placed at (64, 96) → head. */

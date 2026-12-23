@@ -17,6 +17,7 @@
 #include "p_mobj.h"
 #include "p_tick.h"
 #include "info.h"
+#include "dsda/wad_stats.h"
 #define O(t,f) printf("%s.%s 0x%zx\n", #t, #f, offsetof(t,f))
 #define S(t) printf("sizeof %s 0x%zx\n", #t, sizeof(t))
 int main(void){
@@ -61,5 +62,9 @@ int main(void){
   printf("pw_allmap %d\n", pw_allmap);
   printf("pw_infrared %d\n", pw_infrared);
   printf("sizeof playeringame[0] %zu sizeof playeringame %zu sizeof players %zu\n", sizeof(playeringame[0]), sizeof(playeringame), sizeof(players));
+  O(wad_stats_t,maps); O(wad_stats_t,map_count); S(wad_stats_t);
+  O(map_stats_t,lump); O(map_stats_t,best_skill); O(map_stats_t,total_exits); O(map_stats_t,best_kills);
+  O(map_stats_t,best_items); O(map_stats_t,best_secrets); O(map_stats_t,max_kills); O(map_stats_t,max_items);
+  O(map_stats_t,max_secrets); S(map_stats_t);
   return 0;
 }

@@ -4,6 +4,7 @@ import type { Bytes, GameState } from '@gameslate/sdk';
 import { campaignForWads, wadsFromCommandLine } from './campaigns.js';
 import { namesFor, type GameNames } from './names.js';
 import type { DoomRawSnapshot } from './decode.js';
+import { readLevelRecords } from './records.js';
 import { presentItems, readThings } from './things.js';
 
 /** What a session remembers about the current level. */
@@ -184,6 +185,7 @@ function readSnapshot(mem: DsdaMemory, level: LevelMemo, levelTimeTics: number):
         sectorFlags: readSectorFlags(mem, secretSectors),
         things,
         itemsSeen: [...itemsSeen],
+        records: readLevelRecords(mem.addr('wad_stats'), (addr, length) => mem.bytes(addr, length)),
     };
 }
 

@@ -18,6 +18,7 @@ import {
     type GameNames,
 } from './names.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
+import { recordCounters, type LevelRecord } from './records.js';
 
 /* What the memory source reads each tick, already split into plain fields (see source.ts). */
 export interface DoomRawSnapshot {
@@ -62,6 +63,8 @@ export interface DoomRawSnapshot {
     things: readonly RawThing[];
     /** present-flags of every placed item seen since this level started */
     itemsSeen: readonly string[];
+    /** the player's best on each level (records.ts); absent from an engine that keeps none */
+    records?: readonly LevelRecord[];
 }
 
 export const DOOM_KEY_IDS = [
@@ -299,7 +302,18 @@ function attractDemoState(raw: DoomRawSnapshot): GameState {
     };
 }
 
+/**
+ * The state, with the player's best on each level over whatever else it reads: the engine keeps
+ * those of the player's own runs alone, so they hold on the title and over a demo too (DOOM-24).
+ */
 export function decodeDoomSnapshot(raw: DoomRawSnapshot): GameState {
+    const state = playState(raw);
+    return raw.records?.length
+        ? { ...state, counters: { ...state.counters, ...recordCounters(raw.records) } }
+        : state;
+}
+
+function playState(raw: DoomRawSnapshot): GameState {
     if (isAttractDemoLevel(raw)) return attractDemoState(raw);
     const skill = DOOM_SKILLS[raw.skill];
     const phase = phaseFor(raw);
