@@ -97,7 +97,7 @@ const VANILLA_TRIGGERS: ReadonlyArray<[Activation, TriggerAction, readonly numbe
         'walk',
         'floor',
         [
-            5, 19, 30, 36, 37, 38, 56, 58, 59, 82, 83, 84, 91, 92, 93, 94, 95, 96, 98, 119, 128,
+            5, 19, 22, 30, 36, 37, 38, 56, 58, 59, 82, 83, 84, 91, 92, 93, 94, 95, 96, 98, 119, 128,
             129, 130,
         ],
     ],
@@ -106,7 +106,7 @@ const VANILLA_TRIGGERS: ReadonlyArray<[Activation, TriggerAction, readonly numbe
         'switch',
         'floor',
         [
-            9, 14, 15, 18, 20, 22, 23, 45, 55, 60, 64, 65, 66, 67, 68, 69, 70, 71, 101, 102, 131,
+            9, 14, 15, 18, 20, 23, 45, 55, 60, 64, 65, 66, 67, 68, 69, 70, 71, 101, 102, 131,
             132, 140,
         ],
     ],

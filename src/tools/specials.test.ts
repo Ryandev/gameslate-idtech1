@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSecretSector, lineRole } from './specials.js';
+import { isSecretSector, lineRole, lineTrigger } from './specials.js';
 
 describe('isSecretSector', () => {
     it.each([
@@ -38,5 +38,17 @@ describe('lineRole', () => {
         [0x3800, { role: 'keyDoor', key: 'any' }],
     ])('special %i', (special, role) => {
         expect(lineRole(special)).toEqual(role);
+    });
+});
+
+describe('lineTrigger', () => {
+    it.each([
+        /* the two that raise a floor and take its texture: 20 is a switch, 22 a line walked over */
+        [20, { activation: 'switch', action: 'floor' }],
+        [22, { activation: 'walk', action: 'floor' }],
+        [46, { activation: 'shoot', action: 'door' }],
+        [1, { activation: 'door', action: 'door' }],
+    ])('special %i', (special, trigger) => {
+        expect(lineTrigger(special)).toEqual(trigger);
     });
 });
