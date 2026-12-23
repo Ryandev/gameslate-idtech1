@@ -10,6 +10,7 @@ import { ATTRACT_DEMO_FLAG, TITLE_LOCATION_ID } from './campaigns.js';
 import { DOOM_KEY_IDS, type DoomKeyId, type DoomWeaponId } from './decode.js';
 import { EMPTY_CATALOGUE } from './empty-catalogue.js';
 import { KEY_COLOURS, keyLyingFlag } from './guide-flags.js';
+import { DOOM_MANUAL } from './manual.js';
 import { BESTIARY_NOTES_FILE } from './monsters.js';
 import {
     AMMO_NAMES,
@@ -213,6 +214,8 @@ export const catalogue: Catalogue = {
     items: [...KEYS, ...WEAPONS, BACKPACK],
     counters: COUNTERS,
     flagSets: ['secrets'],
+    /* the game's manual (manual.ts; manual.test.ts holds it, DOOMREF-01 to DOOMREF-05) */
+    reference: DOOM_MANUAL,
     /* whose names the IWAD goes by (names.ts): none shuffles anything */
     variants: [
         { id: 'doom', label: 'Doom' },

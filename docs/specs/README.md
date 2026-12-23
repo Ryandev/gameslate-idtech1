@@ -12,3 +12,4 @@ file defines, or one defined twice. The app's shared behaviour is the core's
 | File | Covers |
 |---|---|
 | `doom.md` | The title screen, building maps from the player's WADs, what the AI and the status strip are told, and the inventory's pictures |
+| `manual.md` | Ref read like the game's manual |

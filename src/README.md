@@ -44,7 +44,7 @@ panels:
     main: true
     side: false
     collectibles: false
-  reference: [monsters]
+  reference: [backstory, how_to_play, monsters]
   timelines: false
   ai:
     stateFacts: true
@@ -69,6 +69,8 @@ panels:
 
 ## Vitals, Inventory, Missions & Reference
 
+- **Ref (the manual, DOOMREF-01 to DOOMREF-05)**: Ref opens like the game's manual (`src/manual.ts`, its text in `src/manual-text.ts`), all shown from the start. Backstory tells how the first Doom begins and stops at the base's door on Phobos: where you start, the gates, Deimos, who you are and the UAC; Freedoom's levels come with no story, and the later games' setups are left out (each opens where an earlier game ends). How to Play goes in the order a new player meets things: New Game's episodes and the five skill levels, the controls the 1993 release and `dsda-doom` share, doors, switches and keys, the seven weapon slots and their ammo, health and armour pickups with their amounts, the power-ups and how long each lasts, dangers and infighting, secrets, the exit's tally and dying and saving. Every renamed thing is drawn as Doom names it with Freedoom's name after it ("Pistol (Freedoom: Handgun)"), from `src/names.ts`, so the text holds in either game.
+
 - **Ref (the monsters)**: a Monsters section built from the player's own WADs (`src/tools/bestiary.ts`, DOOM-17): every kind of monster their levels place on a single-player skill, in the cast's order, named as the game being played names it (Freedoom's IWADs by Freedoom's own names, never Doom's: `src/monsters.ts`), each with its front-facing sprite, its health, speed and pain chance from the engine's table, what it drops, its card's Where (every level it's placed on and, where a skill group leaves some out, which) and its Tip. The manuals name the monsters, so every one is named at every spoiler level; below Everything, its Where waits behind a Reveal (DOOM-20). The Map's live dots take the same names, so a dot's card shows its facts and its picture.
 
 - **Missions (the level guide)**: each level's objectives card, built from the player's own WAD (`src/tools/guide.ts`, DOOM-13): the keys in the order the map's route graph lets the player take them, those the exit needs first, each with how many doors it opens ("Get the Blue Keycard (opens 2 doors)"); the exit and any secret exit with the keys each needs ("Reach the exit (needs the blue and yellow keys)"); and one row per secret, placed by its pin ("Find secret 2 of 4, about 8 m south-west of the Stimpack"). The key and exit rows' "On Map" shows their pins. Rows tick from flags naming the map (`src/guide-flags.ts`, DOOM-15): a key while held (and on the tally screen, where the game has taken it), a secret once found, the exit on the tally screen. A key placed on some skills only is a row on those skills only.
@@ -87,7 +89,9 @@ panels:
 - **Not shown:** items dropped during play (a zombie's clip, a shotgun guy's shotgun) have no pins: pins come from the map's placed THINGS only.
 - **Not shown:** multiplayer-only items, and items placed on no single-player skill, have no pins (`skillGate`, `src/tools/pins.ts`).
 - **Not shown:** the map doesn't name the room or sector the player is in (front matter: `roomOrFloor: false`). Co-op's other marines, an attract demo's co-op reels included, are drawn as Player 2 and up (DOOM-16); deathmatch's are too, as partners, since the game doesn't tell a rival from a partner.
-- **Not shown:** Ref has the monsters alone: no weapons or items section (the Inventory shows each weapon's and key's picture), no timelines or written walkthrough, and the AI has no curated hints for Doom (`hints.json` is empty): Missions has the level guide the extractor generates from the map (DOOM-13) beside the kill, item and secret ratios.
+- **Not shown:** Ref has no Story So Far: the pack reads no save, only the level being played, and a part opened by the live level would close again on the title. So the Backstory tells only the first Doom's setup, up to the base's door, and neither Doom II's, Final Doom's nor the add-ons' setups (each would tell how an earlier game ends). A gate that stays open would need a read of the levels finished, which the pack doesn't have: `dsda-doom` 0.30.1 keeps a count of exits per map (`wad_stats`, its own stats file), which no offset in `src/offsets.ts` maps yet.
+- **Not shown:** How to Play gives no keys for moving and turning: the 1993 release and `dsda-doom` 0.30.1's defaults differ there, so it names only the keys the two share and points to `dsda-doom`'s options; nor a pad's buttons.
+- **Not shown:** Ref has no weapons or items section beyond How to Play (the Inventory shows each weapon's and key's picture), no timelines or written walkthrough, and the AI has no curated hints for Doom (`hints.json` is empty): Missions has the level guide the extractor generates from the map (DOOM-13) beside the kill, item and secret ratios.
 - **Not shown:** Freedoom names no monster for its secret levels' Wolfenstein and Commander Keen guests: a Freedoom game leaves them out of Ref (the asset list says so) and labels their dots "Monster".
 - **Not shown:** Items' "This level" counts (Kills, Items, Secrets) open no list of what's left: tapping one shows nothing more. The map's pins show where the level's items and secrets are (design rule 12, `plugin/live.test.ts`).
 - **Not shown:** the Fist has no pickup, so no picture: its slot shows its name. With only Doom's IWAD (no Doom II, Final Doom or Freedoom 2), the Super Shotgun has none either; nor has the Pistol with id's IWADs, which carry no pistol pickup picture (only Freedoom's do). The build says which (DOOM-09).

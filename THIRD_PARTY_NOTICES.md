@@ -13,7 +13,7 @@ with no licence, is never ported (`.claude/rules/data-licensing.md`).
 No code is derived from another project yet. dsda-doom (GPL) is read, never ported: its headers
 only check the memory offsets, through `src/tools/probe-offsets.c`, which is not shipped.
 
-## Freedoom (data in a test golden, and its monster and item names)
+## Freedoom (data in a test golden, and its monster, item and skill level names)
 
 Freedoom 0.13.0, <https://freedoom.github.io/>. The level guide the extractor generates from
 Freedoom 1's E1M1, E1M2 and E4M3 and Freedoom 2's MAP01 and MAP26 is kept, readable, in
@@ -26,7 +26,7 @@ The Freedoom names of the monsters, in `src/monsters.ts`, and of the weapons, ke
 other pickup, in `src/names.ts`, follow Freedoom's manual and its IWADs' own DEHACKED strings, and
 ship in the plugin (Ref's monsters, the Map's dots and pins, the Inventory, the level guide and
 the chips). `src/tools/bestiary.freedoom.test.ts` and `src/tools/names.freedoom.test.ts` check
-them against the IWADs, which they read from `GAMESLATE_FREEDOOM1_WAD` and `FREEDOOM2_WAD`.
+them against the IWADs, which they read from `GAMESLATE_FREEDOOM1_WAD` and `FREEDOOM2_WAD`. Its skill level names, in `src/manual-text.ts` (Ref's How to Play), follow its manual's New Game table.
 
 ```text
 Copyright © 2001-2024
