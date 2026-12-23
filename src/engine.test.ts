@@ -32,7 +32,14 @@ describe.skipIf(!DIR || !WAD)('the pinned dsda-doom, playing its own demos', () 
         fs.rmSync(home, { recursive: true, force: true });
     });
 
-    /** Starts the engine and polls until a demo plays a level. */
+    /* 0 while a level loads and fades in: no switch is said to be used or not then (DOOM-25) */
+    function levelHasBegun({ memory }: Engine): boolean {
+        const clock = memory.resolveSymbol('leveltime');
+        guardNotNull(clock, 'no leveltime');
+        return (memory.read(clock, 4)?.readInt32LE(0) ?? 0) > 0;
+    }
+
+    /** Starts the engine and polls until a demo plays a level that has begun. */
     async function inADemo(demo?: string): Promise<{ session: PluginSession; first: GameState }> {
         engine = await startEngine({ dir: DIR ?? '', wad: WAD ?? '', home }, demo);
         expect([...doomPlugin.supportedBuildIds.keys()]).toContain(engine.memory.buildId);
@@ -41,6 +48,7 @@ describe.skipIf(!DIR || !WAD)('the pinned dsda-doom, playing its own demos', () 
         for (;;) {
             await sleep(POLL_MS);
             expect(engine.child.exitCode, 'dsda-doom stopped').toBeNull();
+            if (!levelHasBegun(engine)) continue;
             const state = session.poll();
             if (state?.flags.attract_demo) return { session, first: state };
         }
