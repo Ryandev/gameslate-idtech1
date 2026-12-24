@@ -6,7 +6,14 @@
 import { encodeHeights, HEIGHTS_MAX_TRIANGLES, HEIGHTS_MAX_WALLS } from '@gameslate/sdk';
 import type { FloorplanDrawingOutput } from '@gameslate/sdk';
 import { floorTriangles } from './floor-triangles.js';
-import { getSector, sideSector, type Level, type Linedef, type Vertex } from './level.js';
+import {
+    getSector,
+    sideSector,
+    type Level,
+    type Linedef,
+    type Sector,
+    type Vertex,
+} from './level.js';
 import type { Edge } from './sectors.js';
 
 /*
@@ -18,17 +25,22 @@ export const HEIGHTS_REACH = 600;
 
 const VERTICES_PER_TRIANGLE = 3;
 
-/* The lowest floor beside each sector; none for a sector no other touches. */
+/* a door or a pillar with its ceiling down on its floor */
+const isShut = ({ floor, ceiling }: Sector): boolean => ceiling <= floor;
+
+/* The lowest floor beside each sector, of those not shut themselves; none when there is none. */
 function lowestFloorsBeside(level: Level): Map<number, number> {
     const lowest = new Map<number, number>();
     const beside = (sector: number, other: number) => {
-        const { floor } = getSector(level, other);
+        const room = getSector(level, other);
+        if (isShut(room)) return;
+        const { floor } = room;
         lowest.set(sector, Math.min(lowest.get(sector) ?? floor, floor));
     };
     for (const line of level.linedefs) {
         const right = sideSector(level, line, 0);
         const left = sideSector(level, line, 1);
-        if (right === undefined || left === undefined || right === left) continue;
+        if (right === undefined || left === undefined) continue;
         beside(right, left);
         beside(left, right);
     }
@@ -42,22 +54,19 @@ function lowestFloorsBeside(level: Level): Map<number, number> {
  */
 export function shadedFloors(level: Level): number[] {
     const beside = lowestFloorsBeside(level);
-    return level.sectors.map(({ floor, ceiling }, i) =>
-        ceiling > floor ? floor : Math.max(floor, beside.get(i) ?? floor),
+    return level.sectors.map((sector, i) =>
+        isShut(sector) ? Math.max(sector.floor, beside.get(i) ?? sector.floor) : sector.floor,
     );
 }
 
-/* The heights a wall stands between: its room's floor to ceiling, both rooms' for a line with two
- * sides that is drawn as a wall. */
-function wallSpan(level: Level, line: Linedef): { bottom: number; top: number } | undefined {
-    const right = sideSector(level, line, 0);
-    const left = sideSector(level, line, 1);
-    const near = right ?? left;
-    if (near === undefined) return undefined;
-    const a = getSector(level, near);
-    const b = getSector(level, left ?? near);
-    const bottom = Math.min(a.floor, b.floor);
-    return { bottom, top: Math.max(bottom, a.ceiling, b.ceiling) };
+/* The room a wall belongs to, whose floor and ceiling it stands between: the one it faces. A line
+ * posing as a wall has a room behind it too, which must not decide when it's drawn bright, or it
+ * would stand out from the walls it joins (DOOM-30); facing a shut door, it is the room's behind. */
+function wallRoom(level: Level, line: Linedef): Sector | undefined {
+    const rooms = [sideSector(level, line, 0), sideSector(level, line, 1)]
+        .filter(s => s !== undefined)
+        .map(s => getSector(level, s));
+    return rooms.find(r => !isShut(r)) ?? rooms[0];
 }
 
 export interface HeightsInput {
@@ -90,9 +99,9 @@ export function levelHeights({
     const upright = walls.flatMap(line => {
         const from = level.vertices[line.v1];
         const to = level.vertices[line.v2];
-        const span = wallSpan(level, line);
-        return from && to && span
-            ? [[...toDrawing(from), ...toDrawing(to), span.bottom, span.top]]
+        const room = wallRoom(level, line);
+        return from && to && room
+            ? [[...toDrawing(from), ...toDrawing(to), room.floor, Math.max(room.floor, room.ceiling)]]
             : [];
     });
     if (triangles.length > HEIGHTS_MAX_TRIANGLES || upright.length > HEIGHTS_MAX_WALLS)

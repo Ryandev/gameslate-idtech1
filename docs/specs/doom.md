@@ -192,10 +192,12 @@ no walkthrough text is written or committed.
   shade, keep the flat map. _(the maintainer's pick of look, core #291, 2026-12-23)_
 - **DOOM-29** A floor that moves is shaded at the height the level starts with. A shut door or
   pillar (its ceiling down on its floor) sunk below everything beside it is shaded at the lowest
-  floor beside it, never as a pit. _(the lead's brief, 2026-12-23)_
-- **DOOM-30** The shaded map gives away no more than the flat one: a line that the game's automap
-  draws as a plain wall to hide a secret looks like every other wall, whether the player is near
-  its height or far from it, and a room the automap never draws stays out.
+  open floor beside it, never as a pit. _(the lead's brief, 2026-12-23)_
+- **DOOM-30** The shaded map draws no line the flat one doesn't, and gives no hidden door away:
+  a line that the game's automap draws as a plain wall to hide a secret looks like every other
+  wall, whether the player is near its height or far from it, and a room the automap never draws
+  stays out. Two floors at different heights do show as two greys, also where the automap leaves
+  out the line between them.
 
 ## What the AI and the status strip are told
 

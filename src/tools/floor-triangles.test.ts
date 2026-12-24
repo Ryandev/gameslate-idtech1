@@ -49,6 +49,13 @@ describe("DOOM-28: a sector's floor is covered once, and its holes not at all", 
         expect(
             [51, 73, 87, 97].map(x => coverAt(ring, [x, 50.5])),
         ).toEqual([0, 1, 0, 1]);
+        /* and no piece twice, or past the outline: 100² - 80² + 60² - 20² */
+        const area = trianglesOf(ring).reduce(
+            (sum, [a, b, c]) =>
+                sum + Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2,
+            0,
+        );
+        expect(area).toBeCloseTo(6800);
     });
 
     it("with a hole whose corners touch the sector's outline", () => {
