@@ -18,6 +18,7 @@ import {
     type GameNames,
 } from './names.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
+import { doorFlags, type DoorState } from './doors-live.js';
 import { switchFlags, type SwitchState } from './switches-live.js';
 import { recordCounters, type LevelRecord } from './records.js';
 
@@ -67,6 +68,8 @@ export interface DoomRawSnapshot {
     itemsSeen: readonly string[];
     /** the level's one-time switches (switches-live.ts); absent where they aren't read */
     switches?: readonly SwitchState[];
+    /** the level's doors (doors-live.ts); absent where they aren't read */
+    doors?: readonly DoorState[];
     /** the player's best on each level (records.ts); absent from an engine that keeps none */
     records?: readonly LevelRecord[];
 }
@@ -242,6 +245,7 @@ function runFields(
             ...itemFlags(new Set(raw.itemsSeen), presentItems(raw.things)),
             ...guideFlags(raw),
             ...switchFlags(mapIdFor(raw), raw.switches ?? []),
+            ...doorFlags(mapIdFor(raw), raw.doors ?? []),
             /* read, not assumed: an attract demo sets it true over this, so a chip can ask
              * "not in a demo" */
             [ATTRACT_DEMO_FLAG]: false,

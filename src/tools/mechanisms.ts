@@ -4,7 +4,7 @@
  * what opens a door elsewhere, and what a switch opens and where.
  */
 import type { MapLandmark } from '@gameslate/sdk';
-import { switchUsedFlag } from '../guide-flags.js';
+import { doorOpenedFlag, switchUsedFlag } from '../guide-flags.js';
 import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef, type Vertex } from './level.js';
 import { doorLocks, doorTint } from './door-locks.js';
 import { relativeTo } from './secrets.js';
@@ -15,6 +15,7 @@ import {
     isSecretSector,
     lineRole,
     lineTrigger,
+    PLAYER_HEIGHT,
     type KeyColour,
     type LineTrigger,
     type TriggerAction,
@@ -166,7 +167,11 @@ function doorContext(
     return parts.length ? parts.join(' ') : undefined;
 }
 
-function doorPins(level: Level, edges: Edge[][], named: readonly MapLandmark[]): MapLandmark[] {
+function doorPins(
+    level: Level,
+    edges: Edge[][],
+    { mapId, named }: MechanismContext,
+): MapLandmark[] {
     const pins: MapLandmark[] = [];
     for (const [sector, info] of doorSectors(level)) {
         /* on the face you press Use on; a door only opened from elsewhere sits in its middle */
@@ -175,12 +180,17 @@ function doorPins(level: Level, edges: Edge[][], named: readonly MapLandmark[]):
         const point = fa && fb ? midpoint(fa, fb) : interiorPoint(edges[sector] ?? []);
         if (!point) continue;
         const context = doorContext(level, info, named);
+        const { floor, ceiling } = getSector(level, sector);
         pins.push({
             id: `door_${sector}`,
             label: doorLabel(level, sector, info),
-            world: [point.x, getSector(level, sector).floor, point.y],
+            world: [point.x, floor, point.y],
             kind: 'poi',
             category: 'doors',
+            /* one the level starts with open isn't one the player opens */
+            ...(ceiling - floor < PLAYER_HEIGHT
+                ? { collectedBy: { flag: doorOpenedFlag(mapId, sector) } }
+                : {}),
             ...(info.key ? { tint: KEY_TINT[info.key] } : {}),
             ...(context ? { context } : {}),
         });
@@ -242,13 +252,13 @@ function switchPins(
 
 /**
  * Door and switch pins, described relative to the map's other pins. A one-time switch is ticked as
- * the live source sees it used (switches-live.ts). A door isn't: the core gives a ticked pin no
- * route and leaves it out of what the AI is told, and most doors are gone through again.
+ * the live source sees it used (switches-live.ts), and a door as it sees it opened (doors-live.ts):
+ * the category stays a place (catalogue.ts), since most doors are gone through again.
  */
 export function mechanismPins(
     level: Level,
     edges: Edge[][],
     context: MechanismContext,
 ): MapLandmark[] {
-    return [...doorPins(level, edges, context.named), ...switchPins(level, edges, context)];
+    return [...doorPins(level, edges, context), ...switchPins(level, edges, context)];
 }

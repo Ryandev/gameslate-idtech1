@@ -1,13 +1,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { guardNotNull, type GameState, type InputFile } from '@gameslate/sdk';
+import { guardNotNull, type GameState, type InputFile, type MapLandmark } from '@gameslate/sdk';
 import type { PluginSession } from '@gameslate/sdk/plugin';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startEngine, type Engine } from './engine.js';
 import { levelRecordsView } from './records.js';
+import { DSDA_0_30_1 as O } from './offsets.js';
 import { doomPlugin } from './source.js';
 import { doomAssetExtractor } from './tools/assets.js';
+import { PLAYER_HEIGHT } from './tools/specials.js';
 
 /*
  * The live source against the pinned dsda-doom itself, playing Freedoom 1's attract demos with no
@@ -114,8 +116,8 @@ describe.skipIf(!DIR || !WAD)('the pinned dsda-doom, playing its own demos', () 
         expect(new Set(entries.map(e => e.status))).toEqual(new Set(['later']));
     }, 120_000);
 
-    /** The one-time switches the player's own WAD gives this level, by the flag each pin ticks on. */
-    function switchPins(locationId: string): Map<string, string> {
+    /** The pins of this category the player's own WAD gives this level, by the flag each ticks on. */
+    function pinsByFlag(locationId: string, category: string): Map<string, MapLandmark> {
         const bytes = fs.readFileSync(WAD ?? '');
         const file: InputFile = {
             name: path.basename(WAD ?? ''),
@@ -126,10 +128,10 @@ describe.skipIf(!DIR || !WAD)('the pinned dsda-doom, playing its own demos', () 
             .buildAsset(locationId, [file])
             .flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []) : []))
             .flatMap(l => l.landmarks)
-            .filter(p => p.category === 'switches');
+            .filter(p => p.category === category);
         return new Map(
             pins.flatMap(p =>
-                p.collectedBy && 'flag' in p.collectedBy ? [[p.collectedBy.flag, p.id]] : [],
+                p.collectedBy && 'flag' in p.collectedBy ? [[p.collectedBy.flag, p]] : [],
             ),
         );
     }
@@ -137,12 +139,12 @@ describe.skipIf(!DIR || !WAD)('the pinned dsda-doom, playing its own demos', () 
     it('DOOM-25: follows exactly the one-time switches the Map pins, unused as a demo starts and ticked as its marine uses one', async () => {
         /* the second demo's marine uses a switch within its first half minute */
         const { session, first } = await inADemo('demo2');
-        const pins = switchPins(first.locationId);
+        const pins = pinsByFlag(first.locationId, 'switches');
         expect(pins.size).toBeGreaterThan(1);
         const followed = Object.keys(first.flags).filter(f => f.includes('.switch_used.'));
         /* the WAD's lines and the engine's are the same ones, by index */
         expect(followed.sort()).toEqual([...pins.keys()].sort());
-        for (const [flag, pin] of pins) expect(first.flags[flag], pin).toBe(false);
+        for (const [flag, pin] of pins) expect(first.flags[flag], pin.id).toBe(false);
         for (;;) {
             await sleep(POLL_MS);
             expect(engine?.child.exitCode, 'the demo ended with no switch used').toBeNull();
@@ -164,6 +166,67 @@ describe.skipIf(!DIR || !WAD)('the pinned dsda-doom, playing its own demos', () 
             for (const flag of used) expect(lateState.flags[flag], flag).toBe(true);
             const lateFlags = Object.keys(lateState.flags).filter(f => pins.has(f));
             expect(lateFlags).toHaveLength(pins.size);
+            break;
+        }
+    }, 300_000);
+
+    /** How high a sector is open now, in map units, read apart from the plugin's own reader. */
+    function openingOf({ memory }: Engine, sector: number): number {
+        const at = memory.resolveSymbol('sectors');
+        guardNotNull(at, 'no sectors');
+        const base = memory.read(at, 8)?.readBigUInt64LE(0) ?? 0n;
+        const row = memory.read(base + BigInt(sector * O.sector.sizeof), O.sector.sizeof);
+        guardNotNull(row, `no sector ${sector}`);
+        const units = (offset: number) => row.readInt32LE(offset) / 65536;
+        return units(O.sector.ceilingheight) - units(O.sector.floorheight);
+    }
+
+    /** How far from the pin the nearest marine of the demo stands. */
+    function nearest(state: GameState, pin: MapLandmark): number {
+        const marines = [state, ...(state.partners ?? [])].flatMap(m => m.position ?? []);
+        return Math.min(...marines.map(m => Math.hypot(m.x - pin.world[0], m.z - pin.world[2])));
+    }
+
+    it('DOOM-32: follows exactly the doors the Map pins, and ticks one its marine opens by hand for good, though it shuts', async () => {
+        /* about 40 s into the second demo a marine opens a door that shuts again */
+        const { session, first } = await inADemo('demo2');
+        guardNotNull(engine, 'no engine');
+        const pins = pinsByFlag(first.locationId, 'doors');
+        expect(pins.size).toBeGreaterThan(1);
+        const followed = Object.keys(first.flags).filter(f => f.includes('.door_opened.'));
+        expect(followed.sort()).toEqual([...pins.keys()].sort());
+        for (const [flag, pin] of pins) expect(first.flags[flag], pin.id).toBe(false);
+        /* where the nearest marine stood as each door was ticked */
+        const from = new Map<string, number>();
+        const seenOpen = new Set<string>();
+        for (;;) {
+            await sleep(POLL_MS);
+            expect(engine.child.exitCode, 'the demo ended with no door shut again').toBeNull();
+            const state = session.poll();
+            if (!state) continue;
+            expect(state.locationId).toBe(first.locationId);
+            for (const [flag, pin] of pins)
+                if (state.flags[flag] && !from.has(flag)) from.set(flag, nearest(state, pin));
+            for (const flag of from.keys()) expect(state.flags[flag], flag).toBe(true);
+            /* by hand: not worked from elsewhere, and the marine in front (the game's reach is 64) */
+            const shutAgain = [...from].filter(([flag, away]) => {
+                const pin = pins.get(flag);
+                if (!engine || !pin || pin.context || away >= 128) return false;
+                const opening = openingOf(engine, Number(pin.id.replace('door_', '')));
+                if (opening >= PLAYER_HEIGHT) seenOpen.add(flag);
+                return opening === 0 && seenOpen.has(flag);
+            });
+            if (shutAgain.length === 0) continue;
+            /* one that attaches only now, the door shut again, says the same of every door */
+            const late = doomPlugin.createSession(engine.memory);
+            guardNotNull(late, 'no second session');
+            let lateState = late.poll();
+            while (!lateState) {
+                await sleep(POLL_MS);
+                lateState = late.poll();
+            }
+            for (const flag of pins.keys())
+                expect(lateState.flags[flag], flag).toBe(state.flags[flag]);
             break;
         }
     }, 300_000);

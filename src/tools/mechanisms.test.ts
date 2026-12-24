@@ -22,9 +22,16 @@ describe('mechanismPins', () => {
     const ticked = (found: ReturnType<typeof pins>, category: string) =>
         found.filter(p => p.category === category).map(p => p.collectedBy);
 
-    it("DOOM-25: leaves a door unticked: it's still a way through once opened", () => {
-        const door = pins({ floor: 0, ceiling: 0 }, { special: 1 });
-        expect(ticked(door, 'doors')).toEqual([undefined]);
+    it('DOOM-32: ticks a door by its map and sector, and none the level starts with open', () => {
+        const opened = [{ flag: 'doom2.map01.door_opened.1' }];
+        const door = (ceiling: number) => pins({ floor: 0, ceiling }, { special: 1 });
+        expect(ticked(door(0), 'doors')).toEqual(opened);
+        /* ajar, but too low to pass (the player is 56 tall) */
+        expect(ticked(door(55), 'doors')).toEqual(opened);
+        expect(ticked(door(56), 'doors')).toEqual([undefined]);
+        /* one opened from elsewhere */
+        const remote = pins({ floor: 8, ceiling: 8, tag: 7 }, { special: 2, tag: 7 });
+        expect(ticked(remote, 'doors')).toEqual(opened);
     });
 
     it('DOOM-25: ticks a switch that works once, by its map and line, and no other', () => {

@@ -19,6 +19,9 @@ export const DSDA_0_30_1 = {
         'gameepisode',
         'gamemap',
         'leveltime',
+        /* int gametic: runs on in the menus, where leveltime waits, and no save sets it back
+         * (2026-12-24: in the pinned build's symbol table) */
+        'gametic',
         'totalkills',
         'totalitems',
         'totalsecret',
@@ -98,12 +101,29 @@ export const DSDA_0_30_1 = {
         flags: 0x4,
         special: 0x106,
         floorheight: 0x8,
+        ceilingheight: 0xc,
+        /* void *ceilingdata: what is moving the ceiling (a door open for now, too); null at rest */
+        ceilingdata: 0xa0,
+        /* short tag */
+        tag: 0x108,
     },
-    /* short special: cleared as a one-time line is used; int32_t sidenum[2]: front, then back */
-    line: { sizeof: 0xe8, special: 0x28, frontSide: 0x2c },
-    /* int special: P_LoadLineDefs writes each line's own special on its front side, and nothing
+    line: {
+        sizeof: 0xe8,
+        /* short special: cleared as a one-time line is used */
+        special: 0x28,
+        /* int32_t sidenum[2]: front, then back (-1 for none) */
+        frontSide: 0x2c,
+        backSide: 0x30,
+        /* byte player_activations: how many times a player has pressed the line or walked over it,
+         * whether or not it did anything (dsda_WatchLineActivation); a shot isn't counted, nor a
+         * monster. Saves keep it. */
+        playerActivations: 0xb0,
+        /* int special_args[5]: the first is the line's tag, which a trigger finds its sectors by */
+        tag: 0xb4,
+    },
+    /* sector_t *sector; int special: P_LoadLineDefs writes each line's own special on its front side, and nothing
      * clears it: what the line was before it was used */
-    side: { sizeof: 0x68, special: 0x18 },
+    side: { sizeof: 0x68, sector: 0x10, special: 0x18 },
     /* r_defs.h: SECF_SECRET is cleared when found; SECF_WASSECRET marks it was one */
     secf: { secret: 0x40, wasSecret: 0x80 },
     /* menuactive_t (4 bytes): non-zero while a menu is open */

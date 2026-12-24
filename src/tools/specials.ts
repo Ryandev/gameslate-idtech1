@@ -169,3 +169,41 @@ export function lineTrigger(special: number): LineTrigger | null {
     const activation = GEN_ACTIVATIONS[special & 0x7];
     return gen && activation ? { activation, action: gen[2] } : null;
 }
+
+/* the vanilla door lines that only close a door, or close it for a while */
+const DOOR_CLOSERS = new Set([3, 16, 42, 50, 75, 76, 107, 110, 113, 116]);
+/* the vanilla one-time door lines that are no switch: walked over (W1), or the door's own face (D1) */
+const ONE_TIME_DOORS = new Set([2, 4, 31, 32, 33, 34, 108, 109, 118]);
+/* Boom's doors: the kind field (open for a while, open, close for a while, close; a locked one only
+ * opens), and of the trigger field, W1 and D1 */
+const GEN_DOOR_KIND_MASK = 0x60;
+const GEN_DOOR_CLOSES = 0x40;
+const GEN_ONE_TIME_DOOR = new Set([0, 6]);
+
+/**
+ * What a player's use of a door line (one whose trigger's action is `door`) says of its door:
+ * `once`, spent only by opening it; `sure`, a use opens it, or is a walk through it, opened by a
+ * monster (the engine counts both alike); `tried`, a use may do nothing (a lock, a press on a line
+ * that is to be walked over, a switch pressed from behind) or, for a shot, isn't counted; `none`, it
+ * never opens it.
+ */
+export type DoorOpener = 'once' | 'sure' | 'tried' | 'none';
+
+export function doorOpener(special: number, twoSided: boolean): DoorOpener {
+    const generalized = special >= GEN_MIN;
+    const closes = generalized
+        ? special >= GEN_DOOR_MIN && (special & GEN_DOOR_KIND_MASK) >= GEN_DOOR_CLOSES
+        : DOOR_CLOSERS.has(special);
+    if (closes) return 'none';
+    const once = generalized
+        ? GEN_ONE_TIME_DOOR.has(special & 0x7)
+        : ONE_TIME_DOORS.has(special);
+    if (once || isOneTimeSwitch(special)) return 'once';
+    if (lineRole(special).role === 'keyDoor') return 'tried';
+    const activation = lineTrigger(special)?.activation;
+    return activation === 'door' || (activation === 'switch' && !twoSided) ? 'sure' : 'tried';
+}
+
+/** The player's height, the room they need to stand (doomwiki.org/wiki/Player): a door is open once
+ * they fit under it. */
+export const PLAYER_HEIGHT = 56;

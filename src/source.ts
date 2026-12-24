@@ -5,6 +5,8 @@ import { campaignForWads } from './campaigns.js';
 import { readLoadedWads } from './loaded-wads.js';
 import { namesFor, type GameNames } from './names.js';
 import type { DoomRawSnapshot } from './decode.js';
+import { findDoors, readDoors, type LevelDoor } from './doors-live.js';
+import { readLevelLines } from './level-lines.js';
 import { findOneTimeSwitches, readSwitches } from './switches-live.js';
 import { readLevelRecords } from './records.js';
 import { presentItems, readThings } from './things.js';
@@ -18,6 +20,9 @@ interface LevelMemo {
     itemsSeen: Set<string>;
     /** the level's one-time switches, by linedef index */
     switches: number[];
+    doors: LevelDoor[];
+    /** the door sectors seen opened in this run of the level: most shut again */
+    doorsOpened: Set<number>;
 }
 import { decodeDoomSnapshot } from './decode.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
@@ -29,6 +34,8 @@ import { createWasmSession } from './source-wasm.js';
 const PLAYER_READ_BYTES = O.player.secretcount + 4;
 const MOBJ_READ_BYTES = O.mobj.health + 4;
 const POINTER_FLOOR = 0x10000n;
+/* the two clocks aren't read at one instant: a second's room */
+const SAVE_AHEAD_TICS = 35;
 
 type SymbolName = (typeof O.symbols)[number];
 
@@ -191,6 +198,7 @@ function readSnapshot(mem: DsdaMemory, level: LevelMemo, levelTimeTics: number):
         itemsSeen: [...itemsSeen],
         /* at 0 the level's lines may still be loading, and one not filled in yet reads as used */
         switches: levelTimeTics > 0 ? readSwitches(mem, level.switches) : [],
+        doors: levelTimeTics > 0 ? readDoors(mem, level.doors, level.doorsOpened) : [],
         records: readLevelRecords(mem.addr('wad_stats'), (addr, length) => mem.bytes(addr, length)),
     };
 }
@@ -216,8 +224,11 @@ function createSession(reader: GameMemory): PluginSession | null {
         secretSectors: [],
         itemsSeen: new Set(),
         switches: [],
+        doors: [],
+        doorsOpened: new Set(),
     };
     let lastTime = 0;
+    let lastGametic = 0;
     /* whether the level's tables have been scanned since it was loaded */
     let scanned = false;
     const poll = (): GameState | null => {
@@ -237,28 +248,41 @@ function createSession(reader: GameMemory): PluginSession | null {
             level.itemsSeen = new Set();
             level.secretSectors = [];
             level.switches = [];
+            level.doors = [];
+            level.doorsOpened = new Set();
             scanned = false;
             mapKey = key;
         }
         /*
          * The clock back at 0 or behind is the same map begun again or an older save. At 0 the
          * level may still be loading (its sectors and lines there, not yet filled in), so the scan
-         * waits. One that a failed read stops is made again on the next poll.
+         * waits. One that a failed read stops is made again on the next poll. Ahead by more than the
+         * game has run since is a save from later in the level.
          */
-        if (time === 0 || time < lastTime) scanned = false;
+        const gametic = mem.i32('gametic');
+        const ahead = time - lastTime > gametic - lastGametic + SAVE_AHEAD_TICS;
+        if (time === 0 || time < lastTime || ahead) {
+            scanned = false;
+            level.doorsOpened = new Set();
+        }
         lastTime = time;
+        lastGametic = gametic;
         if (!scanned && time > 0) {
             level.secretSectors = findSecretSectors(mem);
+            const lines = readLevelLines(mem);
             /* the same level scanned again keeps what it knew: a used line whose front side another
              * line shares can't be told again */
-            level.switches = [...new Set([...level.switches, ...findOneTimeSwitches(mem)])];
+            level.switches = [...new Set([...level.switches, ...findOneTimeSwitches(lines)])];
+            level.doors = findDoors(mem, lines, level.doors);
             scanned = true;
         }
         const sampled = seqlockSample(
             () => mem.i32('leveltime'),
             () => readSnapshot(mem, level, mem.i32('leveltime')),
         );
-        return sampled ? decodeDoomSnapshot(sampled.value) : null;
+        if (!sampled) return null;
+        for (const d of sampled.value.doors ?? []) if (d.opened) level.doorsOpened.add(d.sector);
+        return decodeDoomSnapshot(sampled.value);
     };
     return {
         poll: () => orNullOnReadFailure(poll),

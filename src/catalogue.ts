@@ -271,7 +271,15 @@ export const catalogue: Catalogue = {
             cardSentences: 2,
             doneWord: 'Found',
         },
-        { id: 'doors', label: 'Doors', shownByDefault: true, icon: 'door' },
+        /* a door is gone through again: once opened it keeps its route and its line in the AI's list */
+        {
+            id: 'doors',
+            label: 'Doors',
+            shownByDefault: true,
+            icon: 'door',
+            doneWord: 'Opened',
+            stillAPlace: true,
+        },
         {
             id: 'switches',
             label: 'Switches',

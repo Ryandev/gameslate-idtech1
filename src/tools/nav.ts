@@ -10,13 +10,12 @@ import type { Condition, NavGraph, NavLink } from '@gameslate/sdk';
 import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef, type Sector } from './level.js';
 import { edgesToLoops, sectorEdges } from './sectors.js';
 import { doorLocks } from './door-locks.js';
-import { lineTrigger, type KeyColour } from './specials.js';
+import { lineTrigger, PLAYER_HEIGHT, type KeyColour } from './specials.js';
 import { keyIdsOfColour } from '../names.js';
 import { KEY_COLOURS } from '../guide-flags.js';
 
-/* doomwiki.org/wiki/Player: the highest step, and the room the player needs to stand. */
+/* doomwiki.org/wiki/Player: the highest step */
 const MAX_STEP = 24;
-const PLAYER_HEIGHT = 56;
 /* Linedef flag: blocks players and monsters. */
 const ML_BLOCKING = 0x1;
 const TELEPORT_DESTINATION = 14;

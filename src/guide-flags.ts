@@ -20,6 +20,11 @@ export const levelFinishedFlag = (mapId: string): string => `${mapId}.finished`;
 export const switchUsedFlag = (mapId: string, line: number): string =>
     `${mapId}.switch_used.${line}`;
 
+/** True once the door in this sector of this map has been opened, false while it hasn't; not sent
+ * when there's no telling (DOOM-32). */
+export const doorOpenedFlag = (mapId: string, sector: number): string =>
+    `${mapId}.door_opened.${sector}`;
+
 export const KEY_COLOURS = ['blue', 'yellow', 'red'] as const;
 export type KeyColourName = (typeof KEY_COLOURS)[number];
 

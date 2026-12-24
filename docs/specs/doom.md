@@ -153,10 +153,36 @@ no walkthrough text is written or committed.
   has been used, and is unticked again when the level starts again or a save from before is loaded.
   One used before GameSlate first saw the level is ticked too: the engine keeps what each line was
   loaded as, but for a line sharing its side with a later line of another kind (a packed WAD), which
-  then says nothing. While a level loads, no switch is said to be used or not. A switch that works again and again has no tick, nor has a door: a ticked pin has no
-  route and isn't told to the AI, and a door is gone through again. With spoilers at "Only what
-  I've found", a one-time switch is drawn once used, as an item is. Read from dsda-doom only: the
-  demo page's engine doesn't give them yet. _(#3)_
+  then says nothing. While a level loads, no switch is said to be used or not. A switch that works
+  again and again has no tick. With spoilers at "Only what I've found", a one-time switch is drawn
+  once used, as an item is. Read from dsda-doom only: the demo page's engine doesn't give them yet.
+  _(#3)_
+
+- **DOOM-32** A door the player has opened reads "Opened" on its pin, and stays a place to go: it
+  keeps its route and its line in what the AI is told (the core's MAP-62 to 64), since a door is gone
+  through again. What counts, decided from the engine's own source:
+  - **A door that shuts again by itself** stays ticked: "Opened" says it has been opened, not that
+    it's open now. The engine counts every line a player presses or walks over, in its saves too, so
+    this holds for a door opened before GameSlate saw the level.
+  - **A locked door** ticks when it opens, never at a press without its key. The engine counts both
+    alike, so one that opens again and again and was opened before GameSlate saw the level has no
+    tick until it's next seen open; one that opens once only is always known.
+  - **A door opened from elsewhere**, by a switch, a line walked over or a wall that is shot, ticks
+    as the door, not only its switch. Pressing a line that is to be walked over, or a switch from
+    behind, does nothing and is counted the same, so for those that work again and again the door
+    must be seen open too, as a locked one; so must one opened by a wall shot again and again, since
+    shots aren't counted. (A line that works once, pressed by the player and then set off by a
+    monster, counts as the player's.)
+  - **A door that opens from one side only** ticks like any other: it says nothing of the way back.
+  - **A door already open** when GameSlate first sees the level is ticked if it stands open with
+    nothing moving it (the player fits under it), whoever opened it. One the level starts with open is
+    never ticked: nobody opened it.
+  - **A door a monster opens** for a while isn't ticked by that. It is once the player walks through
+    it or presses it: the engine counts either as it does opening it, and the player has used the door.
+  - Another marine of a co-op game, or a demo's marine, counts as the player.
+  The ticks go by the save when one is loaded, and are gone when the level starts again. While a level
+  loads, no door is said to be opened or not. Below the Everything spoiler level a door is drawn as
+  before, opened or not. Read from dsda-doom only: the demo page's engine doesn't give them yet. _(#3)_
 
 ## Building maps from the player's WADs
 

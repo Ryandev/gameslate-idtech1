@@ -33,9 +33,10 @@ int main(void){
   O(mapthing_t,x); O(mapthing_t,y); O(mapthing_t,type); O(mobjinfo_t,doomednum);
   O(thinker_t,next); O(thinker_t,function); S(thinker_t); printf("th_all %d\n", th_all);
   printf("MF_SPECIAL 0x%llx MF_CORPSE 0x%llx MF_COUNTKILL 0x%llx MF_COUNTITEM 0x%llx\n", (unsigned long long)MF_SPECIAL, (unsigned long long)MF_CORPSE, (unsigned long long)MF_COUNTKILL, (unsigned long long)MF_COUNTITEM);
-  O(sector_t,flags); O(sector_t,special); O(sector_t,floorheight); S(sector_t);
-  O(line_t,special); O(line_t,sidenum); S(line_t);
-  O(side_t,special); S(side_t);
+  O(sector_t,flags); O(sector_t,special); O(sector_t,floorheight); O(sector_t,ceilingheight);
+  O(sector_t,ceilingdata); O(sector_t,tag); S(sector_t);
+  O(line_t,special); O(line_t,sidenum); O(line_t,player_activations); O(line_t,special_args); S(line_t);
+  O(side_t,sector); O(side_t,special); S(side_t);
   O(wadfile_info_t,name); O(wadfile_info_t,src); S(wadfile_info_t); S(numwadfiles);
   printf("source_iwad %d source_pwad %d\n", source_iwad, source_pwad);
   printf("SECF_SECRET 0x%x SECF_WASSECRET 0x%x\n", SECF_SECRET, SECF_WASSECRET);

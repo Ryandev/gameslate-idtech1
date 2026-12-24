@@ -5,9 +5,7 @@
 import { guardNotNull } from '@gameslate/sdk';
 import { distance } from './distance.js';
 import { getSector, getSectorAt, sideSector, type Level, type Linedef, type Thing } from './level.js';
-
-/* doomwiki.org/wiki/Player: the room the player needs to stand */
-const PLAYER_HEIGHT = 56;
+import { PLAYER_HEIGHT } from './specials.js';
 
 /* mobjinfo's radius for every key (info.c); P_TouchSpecialThing's reach: an item up to the
  * player's height above their feet, or 8 below */

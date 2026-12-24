@@ -92,6 +92,7 @@ export function fakeDoom(): FakeMemory {
         gameepisode: 1,
         gamemap: 1,
         leveltime: 700,
+        gametic: 5000,
         totalkills: 19,
         totalitems: 9,
         totalsecret: 5,
@@ -125,11 +126,19 @@ export function fakeDoom(): FakeMemory {
     mem.global('lines', LINES);
     mem.global('numlines', LINE_COUNT);
     const lines = mem.region(LINES, LINE_COUNT * O.line.sizeof);
-    for (let i = 0; i < LINE_COUNT; i++)
+    for (let i = 0; i < LINE_COUNT; i++) {
         lines.writeInt32LE(frontSideOf(i), i * O.line.sizeof + O.line.frontSide);
+        lines.writeInt32LE(-1, i * O.line.sizeof + O.line.backSide);
+    }
     mem.global('sides', SIDES);
     mem.global('numsides', SIDE_COUNT);
-    mem.region(SIDES, SIDE_COUNT * O.side.sizeof);
+    /* the sides no line's front is: side n faces sector n */
+    const sides = mem.region(SIDES, SIDE_COUNT * O.side.sizeof);
+    for (let i = 0; i < SIDE_COUNT; i++)
+        sides.writeBigUInt64LE(
+            SECTORS + BigInt((i % 3) * O.sector.sizeof),
+            i * O.side.sizeof + O.side.sector,
+        );
     mem.symbols.set('wad_stats', WAD_STATS);
     mem.region(WAD_STATS, O.wadStats.sizeof);
     addThings(mem);
@@ -191,6 +200,36 @@ export function setFrontSideSpecial(mem: FakeMemory, line: number, special: numb
 /** Sets a line's special alone: 0 once a one-time line has been used. */
 export function setLineSpecial(mem: FakeMemory, line: number, special: number): void {
     mem.at(LINES + BigInt(line * O.line.sizeof + O.line.special), 2).writeUInt16LE(special);
+}
+
+/** Gives a line the sector behind it (0 to 2). */
+export function setBackSector(mem: FakeMemory, line: number, sector: number): void {
+    mem.at(LINES + BigInt(line * O.line.sizeof + O.line.backSide), 4).writeInt32LE(sector);
+}
+
+/** Gives a line the tag it finds its sectors by. */
+export function setLineTag(mem: FakeMemory, line: number, tag: number): void {
+    mem.at(LINES + BigInt(line * O.line.sizeof + O.line.tag), 4).writeInt32LE(tag);
+}
+
+/** Counts a player's press of a line, or a walk over it, as the engine does. */
+export function countUse(mem: FakeMemory, line: number): void {
+    const count = mem.at(LINES + BigInt(line * O.line.sizeof + O.line.playerActivations), 1);
+    count.writeUInt8(count.readUInt8(0) + 1);
+}
+
+/** Sets parts of a sector: its floor and ceiling in map units, its tag, whether its ceiling moves. */
+export function setSector(
+    mem: FakeMemory,
+    sector: number,
+    to: { floor?: number; ceiling?: number; tag?: number; moving?: boolean },
+): void {
+    const row = mem.at(SECTORS + BigInt(sector * O.sector.sizeof), O.sector.sizeof);
+    if (to.floor !== undefined) row.writeInt32LE(to.floor * 65536, O.sector.floorheight);
+    if (to.ceiling !== undefined) row.writeInt32LE(to.ceiling * 65536, O.sector.ceilingheight);
+    if (to.tag !== undefined) row.writeInt16LE(to.tag, O.sector.tag);
+    if (to.moving !== undefined)
+        row.writeBigUInt64LE(to.moving ? THINKERS : 0n, O.sector.ceilingdata);
 }
 
 /** Sets a global int the fake already has. */
