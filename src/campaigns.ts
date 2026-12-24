@@ -65,6 +65,18 @@ export const TITLE_LOCATION_ID = 'title';
  */
 export const ATTRACT_DEMO_FLAG = 'attract_demo';
 
+const CAMPAIGN_FLAG = 'campaign.';
+
+/** True in every state that carries the player's best on each level: the campaign they are of, so the
+ * list can name its levels on the title too, where no map says it (records.ts, DOOM-31). */
+export const campaignFlag = (campaign: string): string => `${CAMPAIGN_FLAG}${campaign}`;
+
+/** The campaign a state's flags name (`doom2`), or undefined with none. */
+export const findCampaign = (flags: Readonly<Record<string, boolean>>): string | undefined =>
+    Object.keys(flags)
+        .find(f => f.startsWith(CAMPAIGN_FLAG) && flags[f])
+        ?.slice(CAMPAIGN_FLAG.length);
+
 /** A map's id within its campaign: `doom.e1m1`, `plutonia.map01`. */
 export const campaignMapId = (campaign: string, mapName: string): string =>
     `${campaign}.${mapName.toLowerCase()}`;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '@gameslate/sdk';
+import { createPackViewContext, type GameState } from '@gameslate/sdk';
 import { rawSnapshot } from './decode-fixture.js';
 import { decodeDoomSnapshot } from './decode.js';
 import { fakeDoom, setMapStats } from './fake-dsda.js';
@@ -94,6 +94,7 @@ describe("DOOM-24: the player's best on each level", () => {
         expect(view).toEqual([
             {
                 id: 'level_records',
+                group: 'main',
                 title: 'Your best on each level',
                 subtitle: '3 of 4 finished, 2 short of 100%',
                 entries: [
@@ -188,5 +189,70 @@ describe("DOOM-24: the player's best on each level", () => {
         const facts = pack.describeState?.(stateWith([record('E1M1', FULL), record('E1M2')]));
         expect(facts).toContain('levels of this campaign: 1 of 2 finished, 0 short of 100%');
         expect(pack.ui?.timelines).toBe(levelRecordsView);
+    });
+});
+
+describe('DOOM-31: the levels by name, once reached', () => {
+    /* made-up names, as a build of the player's own files gives them */
+    const NAMES: Record<string, string> = {
+        'doom.e1m1': 'E1M1: The Gatehouse',
+        'doom.e1m2': 'Low Road',
+        'doom.e1m3': 'level 3: Culvert',
+        'doom.e1m4': 'E1M4: Weir',
+        'sigil.e1m1': 'E1M1: Another Game',
+    };
+    const context = createPackViewContext(pack.catalogue, {}, NAMES);
+    const titlesOf = (state: GameState) =>
+        levelRecordsView(state, context)[0]?.entries.map(e => e.title);
+    const records = [
+        record('E1M1', FULL),
+        record('E1M2', FULL),
+        record('E1M3'),
+        record('E1M4'),
+        record('E1M5', FULL),
+    ];
+
+    it('names a level finished and the one being played, never one still ahead', () => {
+        expect(titlesOf(stateWith(records))).toEqual([
+            'E1M1: The Gatehouse',
+            'E1M2: Low Road',
+            'E1M3: Culvert',
+            'E1M4',
+            'E1M5',
+        ]);
+        /* nowhere else in the view either */
+        expect(JSON.stringify(levelRecordsView(stateWith(records), context))).not.toContain('Weir');
+    });
+
+    it('names the level still on its tally screen', () => {
+        const tally = stateWith(records, { gamestate: O.gamestate.intermission });
+        expect(titlesOf(tally)?.[2]).toBe('E1M3: Culvert');
+    });
+
+    it("names the finished ones on the title and over a demo, and not the demo's level", () => {
+        for (const over of [{ demoPlayback: 1, gamestate: O.gamestate.demoscreen }, { demoPlayback: 1 }])
+            expect(titlesOf(stateWith(records, over))).toEqual([
+                'E1M1: The Gatehouse',
+                'E1M2: Low Road',
+                'E1M3',
+                'E1M4',
+                'E1M5',
+            ]);
+    });
+
+    it("takes the names of the campaign being played, never another's", () => {
+        expect(titlesOf(stateWith([record('E1M1', FULL)], { campaign: 'sigil' }))).toEqual([
+            'E1M1: Another Game',
+        ]);
+        expect(titlesOf(stateWith([record('E1M1', FULL)], { campaign: 'sigil2' }))).toEqual(['E1M1']);
+    });
+
+    it('gives the numbers before a build', () => {
+        expect(entriesOf(stateWith([record('E1M1', FULL)])).map(e => e.title)).toEqual(['E1M1']);
+    });
+
+    it('says no campaign without a table of levels', () => {
+        const flags = Object.keys(decodeDoomSnapshot(rawSnapshot()).flags);
+        expect(flags.filter(f => f.startsWith('campaign.'))).toEqual([]);
     });
 });

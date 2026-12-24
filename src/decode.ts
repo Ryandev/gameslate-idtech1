@@ -1,5 +1,5 @@
 import type { GamePhase, GameState } from '@gameslate/sdk';
-import { ATTRACT_DEMO_FLAG, campaignMapId, TITLE_LOCATION_ID } from './campaigns.js';
+import { ATTRACT_DEMO_FLAG, campaignFlag, campaignMapId, TITLE_LOCATION_ID } from './campaigns.js';
 import { itemFlags, liveEnemies, lyingKeyColours, presentItems, type RawThing } from './things.js';
 import {
     KEY_COLOURS,
@@ -311,9 +311,12 @@ function attractDemoState(raw: DoomRawSnapshot): GameState {
  */
 export function decodeDoomSnapshot(raw: DoomRawSnapshot): GameState {
     const state = playState(raw);
-    return raw.records?.length
-        ? { ...state, counters: { ...state.counters, ...recordCounters(raw.records) } }
-        : state;
+    if (!raw.records?.length) return state;
+    return {
+        ...state,
+        counters: { ...state.counters, ...recordCounters(raw.records) },
+        flags: { ...state.flags, [campaignFlag(campaignOrDefault(raw))]: true },
+    };
 }
 
 function playState(raw: DoomRawSnapshot): GameState {

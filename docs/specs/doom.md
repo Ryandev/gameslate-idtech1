@@ -119,7 +119,7 @@ no walkthrough text is written or committed.
 
 ## The player's best on each level
 
-- **DOOM-24** Missions' Side Quests tab lists every level of the campaign under "Your best on each
+- **DOOM-24** Missions' Main Quests tab (Side Quests until sdk 0.31.0) lists every level of the campaign under "Your best on each
   level", with the most kills, items and secrets the player has finished it with, on the hardest
   skill they finished it on: `now` for the level being played, whatever its best, else `done` at
   100%, `missed` with something left, `later` when not finished yet. dsda-doom keeps these itself (its `stats.txt`), so
@@ -130,6 +130,14 @@ no walkthrough text is written or committed.
   `done`, since nothing is known to be left, and the heading says apart how many are "not fully
   counted by the game", so neither calls it 100%. The AI is told the same line. An
   engine that keeps no such table (the demo page's) shows no list. _(#2)_
+
+- **DOOM-31** That list calls a level the player has reached by its name, as the Map does
+  ("E1M1: Its Name"), from their own files (DOOM-22): one they have finished, and the one they are
+  playing, its tally screen included. A level still ahead, a secret one too, goes by its number
+  alone, at every spoiler level: the core doesn't hold back what a list draws (MISSIONS-32), nor
+  tell the pack the level chosen. The game keeps no record of a level left unfinished, so that one
+  goes by its number again once it's left. A demo's level is not one reached. Before a build, and for
+  a level its files don't name, the number stands alone. No name is committed. _(core #272)_
 
 ## The Map's pins
 

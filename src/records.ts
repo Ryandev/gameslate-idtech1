@@ -4,9 +4,9 @@
  * state carries it as counters named by map (`record.E1M3.kills`), and the pack draws it as
  * Missions' "Your best on each level" (DOOM-24).
  */
-import type { Bytes, GameState, TimelineView } from '@gameslate/sdk';
+import type { Bytes, GameState, PackViewContext, TimelineView } from '@gameslate/sdk';
 import { guard, readCounter } from '@gameslate/sdk';
-import { ATTRACT_DEMO_FLAG, mapNameOf } from './campaigns.js';
+import { ATTRACT_DEMO_FLAG, campaignMapId, findCampaign, mapNameOf } from './campaigns.js';
 import { DOOM_SKILLS, SKILL_NAMES, type GameNames } from './names.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
@@ -175,21 +175,48 @@ function entryStatus(b: LevelBest, played: string | undefined) {
 const gameNames = (state: GameState): GameNames =>
     state.variant === 'freedoom' ? 'freedoom' : 'doom';
 
+type LevelNames = Pick<PackViewContext, 'locationName'>;
+const NO_NAMES: LevelNames = { locationName: () => undefined };
+
+/* Final Doom's names start "level 3: ", which the map's own name says already */
+const LEVEL_NUMBER = /^level \d+:\s*/i;
+
+/*
+ * `E1M1: Its Name`, as the Map calls it, for a level the player has reached: finished, or being
+ * played. The core hands over every level's name and never gates this list, nor tells the pack the
+ * spoiler level, so a level still ahead goes by its number alone, whatever the level (DOOM-31).
+ */
+function levelTitle(
+    b: LevelBest,
+    played: string | undefined,
+    nameOf: (map: string) => string | undefined,
+) {
+    const name = b.finished || b.map === played ? nameOf(b.map) : undefined;
+    if (name === undefined) return b.map;
+    /* most WADs' names start with the map's own */
+    return name.toUpperCase().startsWith(b.map) ? name : `${b.map}: ${name.replace(LEVEL_NUMBER, '')}`;
+}
+
 /** Missions' list of the campaign's levels, each with the player's best; none without records. */
-export function levelRecordsView(state: GameState): TimelineView[] {
+export function levelRecordsView(state: GameState, names: LevelNames = NO_NAMES): TimelineView[] {
     const bests = levelBests(state);
     if (bests.length === 0) return [];
     const played = playedMap(state);
+    const campaign = findCampaign(state.flags);
+    const nameOf = (map: string) =>
+        campaign === undefined ? undefined : names.locationName(campaignMapId(campaign, map));
     return [
         {
             id: 'level_records',
+            /* the campaign's own levels: Main Quests, not Side */
+            group: 'main',
             title: 'Your best on each level',
             subtitle: progressLine(bests),
             entries: bests.map(b => {
                 const skill = DOOM_SKILLS[(b.skill ?? 0) - 1];
                 return {
                     id: b.map.toLowerCase(),
-                    title: b.map,
+                    title: levelTitle(b, played, nameOf),
                     when: b.finished ? b.ratios || 'Finished' : 'Not finished yet',
                     ...(skill ? { detail: `On ${SKILL_NAMES[skill][gameNames(state)]}` } : {}),
                     status: entryStatus(b, played),
