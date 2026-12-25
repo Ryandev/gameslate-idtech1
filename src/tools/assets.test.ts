@@ -57,6 +57,21 @@ describe('DOOM-11: a fresh extractor builds from a folder of more than WADs', ()
         expect(out.map(o => o.kind)).toEqual(['floorplan', 'location', 'nav', 'mesh']);
     });
 
+    it('DOOM-35: builds a level whose every line the automap hides without a 3D map', () => {
+        const DONT_DRAW = 0x80;
+        const LINEDEF_BYTES = 14;
+        const lumps = squareRoomLumps([]).map(l => {
+            if (l.name !== 'LINEDEFS' || !l.data) return l;
+            const data = Buffer.from(l.data);
+            for (let o = 4; o < data.length; o += LINEDEF_BYTES)
+                data.writeUInt16LE(data.readUInt16LE(o) | DONT_DRAW, o);
+            return { ...l, data };
+        });
+        const wad = inputOf('doom2.wad', buildWad([PLAYPAL, ...lumps], 'IWAD'));
+        const out = doomAssetExtractor().buildAsset('doom2.map01', [wad]);
+        expect(out.map(o => o.kind)).toEqual(['floorplan', 'location', 'nav']);
+    });
+
     it("builds a campaign's textures", () => {
         const out = doomAssetExtractor().buildAsset('atlas.doom2', folder());
         expect(out.map(o => `${o.kind}:${o.id}`)).toEqual(['image:doom2']);

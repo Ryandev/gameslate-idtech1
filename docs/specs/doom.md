@@ -243,6 +243,16 @@ no walkthrough text is written or committed.
   wall, whether the player is near its height or far from it, and a room the automap never draws
   stays out. Two floors at different heights do show as two greys, also where the automap leaves
   out the line between them.
+- **DOOM-35** The Map's Drawn view, flat or tilted, gives away nothing the Outline doesn't. A sector
+  the Outline leaves out has no floor and no walls in it. A secret's floor is the Outline's purple,
+  its walls too, never their own textures. A shut door hidden behind a line that poses as a wall, or
+  that the automap leaves out, has the floor of the largest open room beside it, and a line that
+  poses as a wall stands as one, looking as the real wall it joins does. Ground the player comes to
+  only through a secret is the Outline's plain floor colour. Where the automap leaves out the line
+  between two floors at one height, both look as the larger does; at two heights only the step
+  between them stands. Floors whose textures differ where the automap has no line to hide are drawn
+  as the game lays them. _(found 2026-12-25: the view the Map opens on drew closets, secrets and a
+  secret's teleporter in their own textures; the lead's brief)_
 
 ## What the AI and the status strip are told
 

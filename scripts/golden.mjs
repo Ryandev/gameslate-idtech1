@@ -10,6 +10,7 @@ import path from 'node:path';
  */
 const GOLDEN = 'src/tools/freedoom.golden.test.ts';
 const NAMES = 'src/tools/names.freedoom.test.ts';
+const MESH_SECRETS = 'src/tools/mesh-secrets.test.ts';
 const HERE = import.meta.dirname;
 
 const run = (args, options) => {
@@ -31,7 +32,7 @@ run(
     [
         path.join(HERE, '../node_modules/vitest/vitest.mjs'),
         'run',
-        ...(update ? [GOLDEN] : [GOLDEN, NAMES]),
+        ...(update ? [GOLDEN] : [GOLDEN, NAMES, MESH_SECRETS]),
     ],
     {
         stdio: 'inherit',

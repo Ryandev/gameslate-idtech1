@@ -23,6 +23,7 @@ import { levelToLocation } from './map.js';
 import { MENU_ARCHIVE, readMenuTitles, type MenuTitles } from './menu-titles.js';
 import { MeshBuilder, WHITE_KEY, surfaceKeys, type MapLooks } from './mesh.js';
 import { levelToNavGraph } from './nav.js';
+import { drawnSectors } from './svg.js';
 import { parseSectorLooks, parseSideLooks } from './surfaces.js';
 import { DoomGraphics, type Rgba } from './textures.js';
 import { findTitles } from './titles.js';
@@ -191,7 +192,10 @@ function buildMap(c: Campaign, m: CampaignMap): AssetOutput[] {
         { kind: 'floorplan', id: m.id, drawing },
         { kind: 'location', id: m.id, location },
         { kind: 'nav', id: m.id, graph: levelToNavGraph(looks.level) },
-        { kind: 'mesh', id: m.id, data: meshBuilder(c).build(looks), atlas: c.id },
+        /* a level whose every line the automap hides has nothing to show in 3D (DOOM-35) */
+        ...(drawnSectors(looks.level).size
+            ? [{ kind: 'mesh' as const, id: m.id, data: meshBuilder(c).build(looks), atlas: c.id }]
+            : []),
     ];
 }
 

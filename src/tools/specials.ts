@@ -161,6 +161,18 @@ export const isOneTimeSwitch = (special: number): boolean =>
     ONE_TIME_SWITCHES.has(special) ||
     (special >= GEN_MIN && special <= GEN_MAX && GEN_ONE_TIME.has(special & 0x7));
 
+/* Teleporters that take the player (doomwiki.org/wiki/Linedef_type): vanilla's and Boom's to a
+ * landing thing in the tagged sector, and Boom's to the line with the same tag. The ones for
+ * monsters alone (125, 126, 264 to 269) are left out. */
+const PLAYER_TELEPORTS_TO_THING = new Set([39, 97, 174, 195, 207, 208, 209, 210]);
+const PLAYER_TELEPORTS_TO_LINE = new Set([243, 244, 262, 263]);
+
+/** Where a line teleports the player to: a landing thing, another line, or nowhere. */
+export function playerTeleport(special: number): 'thing' | 'line' | 'none' {
+    if (PLAYER_TELEPORTS_TO_THING.has(special)) return 'thing';
+    return PLAYER_TELEPORTS_TO_LINE.has(special) ? 'line' : 'none';
+}
+
 /** How a line is triggered and what it does, or null when it isn't a trigger the guide describes. */
 export function lineTrigger(special: number): LineTrigger | null {
     const vanilla = VANILLA_TRIGGER_MAP.get(special);

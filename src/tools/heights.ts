@@ -26,7 +26,7 @@ export const HEIGHTS_REACH = 600;
 const VERTICES_PER_TRIANGLE = 3;
 
 /* a door or a pillar with its ceiling down on its floor */
-const isShut = ({ floor, ceiling }: Sector): boolean => ceiling <= floor;
+export const isShut = ({ floor, ceiling }: Sector): boolean => ceiling <= floor;
 
 /* The lowest floor beside each sector, of those not shut themselves; none when there is none. */
 function lowestFloorsBeside(level: Level): Map<number, number> {
@@ -62,11 +62,11 @@ export function shadedFloors(level: Level): number[] {
 /* The room a wall belongs to, whose floor and ceiling it stands between: the one it faces. A line
  * posing as a wall has a room behind it too, which must not decide when it's drawn bright, or it
  * would stand out from the walls it joins (DOOM-30); facing a shut door, it is the room's behind. */
-function wallRoom(level: Level, line: Linedef): Sector | undefined {
-    const rooms = [sideSector(level, line, 0), sideSector(level, line, 1)]
-        .filter(s => s !== undefined)
-        .map(s => getSector(level, s));
-    return rooms.find(r => !isShut(r)) ?? rooms[0];
+export function wallRoom(level: Level, line: Linedef): number | undefined {
+    const rooms = [sideSector(level, line, 0), sideSector(level, line, 1)].filter(
+        s => s !== undefined,
+    );
+    return rooms.find(r => !isShut(getSector(level, r))) ?? rooms[0];
 }
 
 export interface HeightsInput {
@@ -99,7 +99,8 @@ export function levelHeights({
     const upright = walls.flatMap(line => {
         const from = level.vertices[line.v1];
         const to = level.vertices[line.v2];
-        const room = wallRoom(level, line);
+        const index = wallRoom(level, line);
+        const room = index === undefined ? undefined : getSector(level, index);
         return from && to && room
             ? [[...toDrawing(from), ...toDrawing(to), room.floor, Math.max(room.floor, room.ceiling)]]
             : [];

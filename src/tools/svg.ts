@@ -11,7 +11,8 @@ const PADDING = 24;
 const GRID_UNITS = 128;
 const MIN_GRID_PX = 24;
 
-const COLOURS = {
+/** The Outline's colours; the 3D map gives a secret's floor, and a plain one, the same (DOOM-35). */
+export const COLOURS = {
     background: '#090d16',
     grid: '#131c2e',
     floor: '#13263e',
@@ -73,7 +74,8 @@ function hasHeightChange(level: Level, line: Linedef): boolean {
     return front.floor !== back.floor || front.ceiling !== back.ceiling;
 }
 
-function lineGroup(level: Level, line: Linedef): LineGroup | undefined {
+/** What the Outline draws a line as, or undefined for one it leaves out. */
+export function lineGroup(level: Level, line: Linedef): LineGroup | undefined {
     /* The floorplan shows what the automap shows. */
     if (line.flags & ML_DONTDRAW) return undefined;
     /* Secret lines exist to look like plain walls on the automap, so they must not show as doors. */
@@ -105,7 +107,7 @@ function loopsPath(loops: Vertex[][], p: Projection): string {
 }
 
 /* Sectors with no drawn line (closets, teleport destinations) stay off the floorplan too. */
-function drawnSectors(level: Level): Set<number> {
+export function drawnSectors(level: Level): Set<number> {
     const drawn = new Set<number>();
     for (const line of level.linedefs) {
         if (!lineGroup(level, line)) continue;
