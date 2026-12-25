@@ -25,8 +25,13 @@ export const PARTNER_MOBJ = 0x610000n;
 const MOBJ_THINKER_FN = 0x900000n;
 export const IMP = 0xa00000n;
 const STIMPACK = 0xa01000n;
-const INFO_IMP = 0xb00000n;
+export const INFO_IMP = 0xb00000n;
 const INFO_STIMPACK = 0xb00100n;
+export const STATES = 0xb10000n;
+const STATE_COUNT = 4;
+/* the functions the fake's states run: one that waits (states 0 and 1), one that chases (2, 3) */
+const LOOK_FN = 0x910000n;
+const CHASE_FN = 0x920000n;
 export const HEAD = THINKERS + BigInt(O.thinker.classAll * O.thinker.sizeof);
 
 export class FakeMemory {
@@ -266,6 +271,7 @@ function addThings(mem: FakeMemory): void {
         b.writeBigUInt64LE(next, O.thinker.next);
         b.writeBigUInt64LE(MOBJ_THINKER_FN, O.thinker.function);
         b.writeBigUInt64LE(info, O.mobj.info);
+        b.writeInt32LE(65536, O.mobj.spawnHealth);
         return b;
     };
     const imp = mobj(IMP, STIMPACK, INFO_IMP);
@@ -278,6 +284,36 @@ function addThings(mem: FakeMemory): void {
     stim.writeInt32LE(64 * 65536, O.mobj.spawnX);
     stim.writeInt32LE(96 * 65536, O.mobj.spawnY);
     stim.writeInt16LE(2011, O.mobj.spawnType);
-    mem.region(INFO_IMP, 4).writeInt32LE(3001, 0);
-    mem.region(INFO_STIMPACK, 4).writeInt32LE(2011, 0);
+    const info = (at: bigint, type: number, health: number) => {
+        const b = mem.region(at, O.mobjinfo.readBytes);
+        b.writeInt32LE(type, O.mobjinfo.doomednum);
+        b.writeInt32LE(health, O.mobjinfo.spawnhealth);
+    };
+    info(INFO_IMP, 3001, 60);
+    info(INFO_STIMPACK, 2011, 1000);
+    mem.global('states', STATES);
+    const states = mem.region(STATES, STATE_COUNT * O.state.sizeof);
+    for (let i = 0; i < STATE_COUNT; i++)
+        states.writeBigUInt64LE(i < 2 ? LOOK_FN : CHASE_FN, i * O.state.sizeof + O.state.action);
+}
+
+/** Makes the level's Imp another kind of monster, with what it has left and began with. */
+export function setMonster(mem: FakeMemory, type: number, left: number, full: number): void {
+    const info = mem.at(INFO_IMP, O.mobjinfo.readBytes);
+    info.writeInt32LE(type, O.mobjinfo.doomednum);
+    info.writeInt32LE(full, O.mobjinfo.spawnhealth);
+    mem.at(IMP + BigInt(O.mobj.health), 4).writeInt32LE(left);
+    setMonsterState(mem, 0);
+}
+
+/** Puts it in a state: 0 and 1 are the two it waits in, 2 and 3 a chase. */
+export function setMonsterState(mem: FakeMemory, state: number): void {
+    mem.at(IMP + BigInt(O.mobj.state), 8).writeBigUInt64LE(
+        STATES + BigInt(state * O.state.sizeof),
+    );
+}
+
+/** The share of its kind's health the map gives it, as the engine keeps it (16.16). */
+export function setMonsterShare(mem: FakeMemory, share: number): void {
+    mem.at(IMP + BigInt(O.mobj.spawnHealth), 4).writeInt32LE(share);
 }

@@ -81,12 +81,13 @@ function fakeEngine() {
     mobj(IMP, STIM, INFO_IMP, O.mf.countKill);
     ram.writeInt32LE(320 * 65536, IMP + O.mobj.x);
     ram.writeInt32LE(-128 * 65536, IMP + O.mobj.y);
-    ram.writeInt32LE(60, IMP + O.mobj.health);
+    ram.writeInt32LE(45, IMP + O.mobj.health);
     mobj(STIM, HEAD, INFO_STIM, O.mf.special);
     ram.writeInt16LE(64, STIM + O.mobj.spawnpoint);
     ram.writeInt16LE(96, STIM + O.mobj.spawnpoint + 2);
     ram.writeInt16LE(2011, STIM + O.mobj.spawnpoint + 6);
     ram.writeInt32LE(3001, INFO_IMP);
+    ram.writeInt32LE(60, INFO_IMP + O.mobjinfo.spawnhealth);
     ram.writeInt32LE(2011, INFO_STIM);
 
     const memory = (commandLine: readonly string[] = []): GameMemory => ({
@@ -150,7 +151,7 @@ describe('Chocolate Doom (WebAssembly) source', () => {
             levelSeconds: 20,
         });
         expect(state?.enemies).toEqual([
-            { id: 'mobj_240000', label: 'Serpentipede', x: 320, y: 0, z: -128, headingDeg: 0 },
+            { id: 'mobj_240000', label: 'Serpentipede', x: 320, y: 0, z: -128, headingDeg: 0, health: { left: 45, full: 60 } },
         ]);
         expect(itemAndDemoFlags(state?.flags)).toEqual({
             item_64_96_2011: true,

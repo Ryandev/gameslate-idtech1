@@ -31,6 +31,9 @@ int main(void){
   O(mobj_t,x); O(mobj_t,y); O(mobj_t,z); O(mobj_t,angle); O(mobj_t,health);
   O(mobj_t,type); O(mobj_t,info); O(mobj_t,flags); O(mobj_t,spawnpoint); S(mobj_t);
   O(mapthing_t,x); O(mapthing_t,y); O(mapthing_t,type); O(mobjinfo_t,doomednum);
+  O(mobj_t,state); O(mapthing_t,health); O(mobjinfo_t,spawnstate); O(mobjinfo_t,spawnhealth);
+  O(state_t,action); S(state_t);
+  printf("MF_FRIEND 0x%llx\n", (unsigned long long)MF_FRIEND);
   O(thinker_t,next); O(thinker_t,function); S(thinker_t); printf("th_all %d\n", th_all);
   printf("MF_SPECIAL 0x%llx MF_CORPSE 0x%llx MF_COUNTKILL 0x%llx MF_COUNTITEM 0x%llx\n", (unsigned long long)MF_SPECIAL, (unsigned long long)MF_CORPSE, (unsigned long long)MF_COUNTKILL, (unsigned long long)MF_COUNTITEM);
   O(sector_t,flags); O(sector_t,special); O(sector_t,floorheight); O(sector_t,ceilingheight);

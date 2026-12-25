@@ -14,15 +14,28 @@
  * 2026-12-16 ruling (data-licensing.md: "Leave the payout tables in, its just numbers"):
  * a few stock figures per monster, none read from the player's files.
  * Drops are P_KillMobj's (p_inter.c).
+ * Bosses: the kinds the engine names as an episode's last fight (dsda-doom's `mobjinfo` flags
+ * MF2_E1M8BOSS, MF2_E2M8BOSS and MF2_E3M8BOSS, set in dsda/global.c; A_BossDeath, p_enemy.c, acts
+ * once they're all dead: E1M8's floor drops, E2M8 and E3M8 end). The two it has roar at full volume (MF2_FULLVOLSOUNDS, the same table) are a
+ * boss on any level; the third is one on its own level alone, and an ordinary monster after. The
+ * two MAP07 flags are that level's floor switches, not bosses.
  * A PWAD's DEHACKED patch can change any of them: Ref then shows the stock figures (README).
  */
 
+import type { ActorFilter } from '@gameslate/sdk';
 import { getPickupName, type GameNames } from './names.js';
 
 /** Ref's monster list: the asset that builds it, and the notes file the catalogue names (a
  * `notes` output's path). Here, not in tools/, so the live bundle's catalogue imports no asset code. */
 export const BESTIARY_ASSET = 'enemies';
 export const BESTIARY_NOTES_FILE = `notes/${BESTIARY_ASSET}.json`;
+
+/** Ref's Monsters can be narrowed to the bosses (DOOM-34). */
+export const KIND_FILTER = 'kind';
+export const BOSS_CHOICE = 'boss';
+export const MONSTER_FILTERS: ActorFilter[] = [
+    { id: KIND_FILTER, label: 'Kind', choices: [{ id: BOSS_CHOICE, label: 'Bosses' }] },
+];
 
 /** What a monster leaves when killed: the pickup's THINGS type, named as the pins name it. */
 const DROPS = {
@@ -44,6 +57,8 @@ export interface Monster {
     /** mobjinfo painchance: out of 256 hits, how many make it flinch */
     painChance: number;
     drop?: keyof typeof DROPS;
+    /** a boss: wherever it is, or on its episode's last level alone */
+    boss?: 'always' | 'e1m8';
     /** how to fight it, our own words; no monster's or weapon's name, which differ by game */
     tip: string;
 }
@@ -141,6 +156,7 @@ export const MONSTERS: readonly Monster[] = [
         hp: 1000,
         speed: 8,
         painChance: 50,
+        boss: 'e1m8',
         tip: 'Takes a lot of punishment: keep your distance, dodge, and use heavy weapons.',
     },
     {
@@ -195,6 +211,7 @@ export const MONSTERS: readonly Monster[] = [
         hp: 3000,
         speed: 12,
         painChance: 40,
+        boss: 'always',
         tip: 'Its gun hits instantly: shoot from behind cover and duck back between volleys.',
     },
     {
@@ -204,6 +221,7 @@ export const MONSTERS: readonly Monster[] = [
         hp: 4000,
         speed: 16,
         painChance: 20,
+        boss: 'always',
         tip: 'Its missiles hit hard and blasts don’t hurt it: keep moving and keep firing.',
     },
     {
@@ -228,6 +246,10 @@ export const MONSTERS: readonly Monster[] = [
 ];
 
 const BY_TYPE = new Map(MONSTERS.map(m => [m.type, m]));
+
+/** Whether it's a boss on this level: `level` as the marker names it, `E1M8` or `MAP08`. */
+export const isBossOn = (m: Monster, level: string): boolean =>
+    m.boss === 'always' || (m.boss === 'e1m8' && level === 'E1M8');
 
 export const findMonster = (type: number): Monster | undefined => BY_TYPE.get(type);
 

@@ -7,7 +7,15 @@
  * (data-licensing.md).
  */
 import { actorLabelToSlug, type ActorFacts, type AssetOutput } from '@gameslate/sdk';
-import { BESTIARY_ASSET, dropName, MONSTERS, monsterName, type Monster } from '../monsters.js';
+import {
+    BESTIARY_ASSET,
+    BOSS_CHOICE,
+    dropName,
+    KIND_FILTER,
+    MONSTERS,
+    monsterName,
+    type Monster,
+} from '../monsters.js';
 import type { GameNames } from '../names.js';
 import { findFrontFrame, type Rgba } from './textures.js';
 import type { Thing } from './level.js';
@@ -162,6 +170,7 @@ function factsOf(
         ],
         ...(drop ? { drops: [{ item: drop }] } : {}),
         tip: m.tip,
+        ...(m.boss ? { filters: { [KIND_FILTER]: [BOSS_CHOICE] } } : {}),
     };
 }
 

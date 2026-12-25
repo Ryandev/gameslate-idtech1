@@ -11,7 +11,7 @@ import { DOOM_KEY_IDS, type DoomKeyId, type DoomWeaponId } from './decode.js';
 import { EMPTY_CATALOGUE } from './empty-catalogue.js';
 import { KEY_COLOURS, keyLyingFlag } from './guide-flags.js';
 import { DOOM_MANUAL } from './manual.js';
-import { BESTIARY_NOTES_FILE } from './monsters.js';
+import { BESTIARY_NOTES_FILE, MONSTER_FILTERS } from './monsters.js';
 import {
     AMMO_NAMES,
     BACKPACK_NAME,
@@ -346,6 +346,8 @@ export const catalogue: Catalogue = {
             title: 'Monsters',
             intro: 'Every kind of monster your levels place, read from your own WADs.',
             namesSafe: true,
+            /* DOOM-34 */
+            filters: MONSTER_FILTERS,
         },
     },
 };

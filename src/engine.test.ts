@@ -60,6 +60,23 @@ describe.skipIf(!DIR || !WAD)('the pinned dsda-doom, playing its own demos', () 
         }
     }
 
+    it("DOOM-33: reads a hurt monster's health, and no more than it began with, as a demo is played", async () => {
+        const { session, first } = await inADemo('DEMO1');
+        expect(first.enemies?.length).toBeGreaterThan(0);
+        for (;;) {
+            const enemies = session.poll()?.enemies ?? [];
+            const healths = enemies.map(e => e.health);
+            for (const h of healths) {
+                guardNotNull(h?.full, 'a monster with no full amount');
+                expect(h.left).toBeLessThanOrEqual(h.full);
+            }
+            /* the demo's marine shoots his first within seconds */
+            if (healths.some(h => h?.full !== undefined && h.left < h.full)) return;
+            expect(engine?.child.exitCode, 'the demo ended with none hurt').toBeNull();
+            await sleep(POLL_MS);
+        }
+    }, 120_000);
+
     it('DOOM-27: knows the campaign of an IWAD the engine found by itself', async () => {
         /* the one WAD in the folder it's told of; one of id's in a folder it looks in first (its own,
          * the system's) would be found instead, and fail this */

@@ -1,4 +1,4 @@
-import { ActorNotesFileSchema, type AssetOutput } from '@gameslate/sdk';
+import { actorFilterEntryProblems, ActorNotesFileSchema, type AssetOutput } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from '../catalogue.js';
 import { BESTIARY_ASSET, BESTIARY_NOTES_FILE } from '../monsters.js';
@@ -242,6 +242,27 @@ describe('DOOM-17: the catalogue draws the built file as Ref', () => {
             file: BESTIARY_NOTES_FILE,
             reference: { id: 'monsters', title: 'Monsters' },
         });
+    });
+
+    it("DOOM-34: narrows the list to the bosses, whichever game's names it has", () => {
+        const levels = campaign(
+            { E1M8: [thing(3003), thing(3001), thing(69)], E2M8: [thing(16)] },
+            'T',
+            [iwad(['BOSSA1', 'TROOA1', 'BOS2A1', 'CYBRA1'])],
+        );
+        const filters = catalogue.actorNotes?.reference?.filters;
+        expect(filters?.map(f => [f.label, f.choices.map(c => c.label)])).toEqual([
+            ['Kind', ['Bosses']],
+        ]);
+        for (const [names, bosses] of [
+            ['doom', ['Baron of Hell', 'Cyberdemon']],
+            ['freedoom', ['Pain Lord', 'Assault Tripod']],
+        ] as const) {
+            const actors = notesOf(buildBestiary([levels], names));
+            expect(actorFilterEntryProblems(filters, { actors })).toEqual([]);
+            const narrowed = Object.values(actors).filter(a => a.filters?.kind?.includes('boss'));
+            expect(narrowed.map(a => a.name)).toEqual(bosses);
+        }
     });
 
     it('DOOM-20: says the names are safe, as the manuals name every monster', () => {

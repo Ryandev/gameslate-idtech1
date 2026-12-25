@@ -84,8 +84,9 @@ export const CHOCOLATE_DOOM_WASM32 = {
     },
     /* thinker_t: prev, next, function (a table index): sizeof 12 */
     thinker: { sizeof: 12, next: 4, function: 8 },
-    /* mobjinfo_t: int doomednum first */
-    mobjinfo: { doomednum: 0 },
+    /* mobjinfo_t: int doomednum first, int spawnstate, int spawnhealth (2026-12-25: the same probe,
+     * emcc on the same source) */
+    mobjinfo: { doomednum: 0, spawnhealth: 8, readBytes: 12 },
     mf: { special: 0x1, corpse: 0x100000, countKill: 0x400000, countItem: 0x800000 },
     sector: { sizeof: 88, floorheight: 0, ceilingheight: 4, special: 14 },
     counts: { cards: 6, weapons: 9, ammo: 4, powers: 6 },

@@ -230,6 +230,12 @@ function heldItems(raw: DoomRawSnapshot): Pick<GameState, 'inventory' | 'equippe
     };
 }
 
+const monstersOf = (raw: DoomRawSnapshot) =>
+    liveEnemies(raw.things, raw.names, {
+        level: mapNameFor(raw.gamemode, raw.episode, raw.map),
+        player: raw.mobj,
+    });
+
 /*
  * What the player's run reads: the marine's numbers, the map's secrets, items and monsters. On
  * the title and in its attract demos these are a demo's, not the player's, so they're left out.
@@ -251,7 +257,7 @@ function runFields(
             [ATTRACT_DEMO_FLAG]: false,
         },
         ...(raw.gamestate === O.gamestate.level
-            ? { enemies: liveEnemies(raw.things, raw.names) }
+            ? { enemies: monstersOf(raw) }
             : {}),
     };
 }
@@ -303,7 +309,7 @@ function attractDemoState(raw: DoomRawSnapshot): GameState {
         position: positionOf(raw.mobj),
         objectives: {},
         ...run,
-        enemies: liveEnemies(raw.things, raw.names),
+        enemies: monstersOf(raw),
         ...partnersOf(raw),
         flags: { ...run.flags, [ATTRACT_DEMO_FLAG]: true },
     };

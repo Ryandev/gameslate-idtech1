@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { DSDA_0_30_1 as O } from './offsets.js';
 import { doomPlugin } from './source.js';
-import { HEAD, IMP, PARTNER_MOBJ, addMarine, fakeDoom, setGlobal, setWads } from './fake-dsda.js';
+import {
+    HEAD,
+    IMP,
+    INFO_IMP,
+    PARTNER_MOBJ,
+    STATES,
+    addMarine,
+    fakeDoom,
+    setGlobal,
+    setMonster,
+    setMonsterShare,
+    setMonsterState,
+    setWads,
+} from './fake-dsda.js';
 
 /* the item and demo flags these tests are about; the level guide's flags have decode.test.ts */
 const itemAndDemoFlags = (flags: Record<string, boolean> | undefined) =>
@@ -112,7 +125,7 @@ describe('dsda-doom source', () => {
         const session = doomPlugin.createSession(mem.memory());
         const first = session?.poll();
         expect(first?.enemies).toEqual([
-            { id: 'mobj_a00000', label: 'Imp', x: 320, y: 0, z: -128, headingDeg: 0 },
+            { id: 'mobj_a00000', label: 'Imp', x: 320, y: 0, z: -128, headingDeg: 0, health: { left: 60, full: 60 } },
         ]);
         expect(itemAndDemoFlags(first?.flags)).toEqual({ item_64_96_2011: true, attract_demo: false });
         /* DOOM-15: the level guide's flags come through from the game's memory too */
@@ -121,6 +134,70 @@ describe('dsda-doom source', () => {
         /* the player picks it up: the engine unlinks the Stimpack */
         mem.at(IMP + BigInt(O.thinker.next), 8).writeBigUInt64LE(HEAD);
         expect(itemAndDemoFlags(session?.poll()?.flags)).toEqual({ item_64_96_2011: false, attract_demo: false });
+    });
+
+    describe("DOOM-33: a monster's health and a boss's fight, from the game's memory", () => {
+        const CYBERDEMON = 16;
+        const pollOf = (mem: ReturnType<typeof fakeDoom>) =>
+            doomPlugin.createSession(mem.memory())?.poll();
+
+        it('gives a hurt boss its bar once it wakes, and takes it away when it goes back to waiting', () => {
+            const mem = fakeDoom();
+            setMonster(mem, CYBERDEMON, 2500, 4000);
+            const session = doomPlugin.createSession(mem.memory());
+            const boss = () => session?.poll()?.enemies?.[0];
+            const health = { left: 2500, full: 4000 };
+            for (const [state, awake] of [
+                [0, false],
+                [1, false],
+                [2, true],
+                [3, true],
+                [1, false],
+            ] as const) {
+                setMonsterState(mem, state);
+                expect(boss(), `state ${state}`).toMatchObject({ label: 'Cyberdemon', health });
+                expect(boss()?.boss, `state ${state}`).toBe(awake ? true : undefined);
+            }
+        });
+
+        it('sends no full amount where the map changes it', () => {
+            const mem = fakeDoom();
+            setMonster(mem, 3001, 30, 60);
+            const health = () => pollOf(mem)?.enemies?.[0]?.health;
+            setMonsterShare(mem, 2 * 65536);
+            expect(health()).toEqual({ left: 30 });
+            /* spawned in play, it has no share of its own */
+            setMonsterShare(mem, 0);
+            expect(health()).toEqual({ left: 30, full: 60 });
+        });
+
+        it('drops the poll when any of what it reads fails', () => {
+            const mem = fakeDoom();
+            setMonster(mem, CYBERDEMON, 2500, 4000);
+            setMonsterState(mem, 2);
+            const memory = mem.memory();
+            const action = BigInt(O.state.action);
+            const reads = {
+                'the monster': IMP,
+                'its kind': INFO_IMP,
+                "the engine's states": mem.symbols.get('states'),
+                'its state': STATES + BigInt(2 * O.state.sizeof) + action,
+                'the state it waits in': STATES + action,
+            };
+            for (const [what, at] of Object.entries(reads)) {
+                let blocked = 0;
+                const session = doomPlugin.createSession({
+                    ...memory,
+                    read: (address, length) => {
+                        if (address !== at) return memory.read(address, length);
+                        blocked++;
+                        return null;
+                    },
+                });
+                expect(session?.poll(), what).toBeNull();
+                expect(blocked, what).toBeGreaterThan(0);
+            }
+        });
     });
 
     /* DOOM-12: what a demo's marine saw in a level is not what the player saw there */

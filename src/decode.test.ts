@@ -169,12 +169,14 @@ describe('an attract demo playing a level (DOOM-12)', () => {
             doomednum: 3001,
             flags: O.mf.countKill,
             health: 60,
+            fullHealth: 60,
+            awake: null,
             spawn: { x: 320, y: -128, type: 3001 },
         };
         const dead = { ...imp, addr: 0xb00000n, health: 0, flags: O.mf.countKill | O.mf.corpse };
         const s = decodeDoomSnapshot(raw({ ...DEMO, things: [imp, dead], kills: 7 }));
         expect(s.enemies).toEqual([
-            { id: 'mobj_a00000', label: 'Imp', x: 320, y: 0, z: -128, headingDeg: 0 },
+            { id: 'mobj_a00000', label: 'Imp', x: 320, y: 0, z: -128, headingDeg: 0, health: { left: 60, full: 60 } },
         ]);
         expect(readCounter(s, 'kills')).toBe(7);
     });
@@ -319,6 +321,8 @@ function placed(type: number, x = 64): RawThing {
         doomednum: type,
         flags: O.mf.special,
         health: 1000,
+        fullHealth: null,
+        awake: null,
         spawn: { x, y: 0, type },
     };
 }
@@ -487,5 +491,28 @@ describe('co-op partners (DOOM-16)', () => {
         const s = decodeDoomSnapshot(raw({ ...over, others: name === 'alone' ? [] : two }));
         expect(s).not.toBeNull();
         expect(s).not.toHaveProperty('partners');
+    });
+});
+
+describe("DOOM-33: a boss's fight is told by the level it's on and where the player is", () => {
+    const boss = (x: number): RawThing => ({
+        ...placed(3003, x),
+        addr: BigInt(x),
+        x: x * FIXED,
+        flags: O.mf.countKill,
+        awake: true,
+    });
+    const marked = (over: Parameters<typeof raw>[0]) =>
+        decodeDoomSnapshot(raw({ things: [10, 20, 30, 40].map(boss), ...over }))
+            .enemies?.filter(e => e.boss)
+            .map(e => e.x);
+    const E1M8 = { gamemode: O.gamemode.retail, episode: 1, map: 8 };
+
+    it('marks a Baron on E1M8, in a demo of it too, and on no other level', () => {
+        const player = { x: 100 * FIXED, y: 0, z: 0, angle: 0 };
+        expect(marked({ ...E1M8, mobj: player })).toEqual([20, 30, 40]);
+        expect(marked({ ...E1M8, mobj: player, demoPlayback: 1 })).toEqual([20, 30, 40]);
+        expect(marked({ ...E1M8, map: 7 })).toEqual([]);
+        expect(marked({ ...E1M8, gamemode: O.gamemode.commercial })).toEqual([]);
     });
 });

@@ -40,6 +40,9 @@ export const DSDA_0_30_1 = {
         'thinkerclasscap',
         /* a thinker whose function is P_MobjThinker is a map object (mobj_t) */
         'P_MobjThinker',
+        /* state_t *states: a boss's state says whether it's still waiting (2026-12-25: in the pinned
+         * build's symbol table) */
+        'states',
         /* wad_stats_t: the player's best on each level (records.ts; 2026-12-23: in the pinned
          * build's symbol table, `B wad_stats`) */
         'wad_stats',
@@ -80,6 +83,8 @@ export const DSDA_0_30_1 = {
         type: 0x9c,
         /* mobjinfo_t *info */
         info: 0xa0,
+        /* state_t *state */
+        state: 0xb0,
         /* uint_64_t flags */
         flags: 0xb8,
         health: 0xc4,
@@ -87,15 +92,27 @@ export const DSDA_0_30_1 = {
         spawnX: 0xf0,
         spawnY: 0xf4,
         spawnType: 0xfe,
+        /* and fixed_t health (+0x34): what the map multiplies its health by, 1.0 but in UDMF maps;
+         * 0 for one spawned in play */
+        spawnHealth: 0x120,
         /* bytes read per mobj: everything above */
-        readBytes: 0x100,
+        readBytes: 0x124,
     },
     /* thinker_t: prev, next, function (think_t, a function pointer), … sizeof 0x30 */
     thinker: { sizeof: 0x30, next: 0x8, function: 0x10, classAll: 4 },
-    /* mobjinfo_t: int doomednum first (the THINGS type number) */
-    mobjinfo: { doomednum: 0x0 },
+    /* mobjinfo_t: int doomednum first (the THINGS type number), int spawnstate, int spawnhealth */
+    mobjinfo: { doomednum: 0x0, spawnstate: 0x4, spawnhealth: 0x8, readBytes: 0xc },
+    /* state_t: actionf_t action, the function it runs */
+    state: { sizeof: 0x80, action: 0x18 },
     /* p_mobj.h mobj flags */
-    mf: { special: 0x1n, corpse: 0x100000n, countKill: 0x400000n, countItem: 0x800000n },
+    mf: {
+        special: 0x1n,
+        corpse: 0x100000n,
+        countKill: 0x400000n,
+        countItem: 0x800000n,
+        /* on the player's side */
+        friend: 0x400000000n,
+    },
     sector: {
         sizeof: 0x158,
         flags: 0x4,

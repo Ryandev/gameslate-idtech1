@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { dropName, findMonster, MONSTERS, monsterName } from './monsters.js';
+import { dropName, findMonster, isBossOn, MONSTERS, monsterName } from './monsters.js';
 import { namesFor } from './names.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
 import { liveEnemies, type RawThing } from './things.js';
 
 const FIXED = 65536;
+const NOWHERE = { level: 'E1M1', player: null };
 
 describe('DOOM-17: whose names a game uses, by its IWAD', () => {
     it.each([
@@ -92,10 +93,12 @@ describe("DOOM-17: the Map's live dots go by the game's names", () => {
         doomednum: type,
         flags: O.mf.countKill,
         health: 10,
+        fullHealth: 10,
+        awake: null,
         spawn: { x: 0, y: 0, type },
     });
     const labels = (types: number[], names: 'doom' | 'freedoom') =>
-        liveEnemies(types.map(thing), names).map(e => e.label);
+        liveEnemies(types.map(thing), names, NOWHERE).map(e => e.label);
 
     it("names Doom's monsters in Doom", () => {
         expect(labels([3001, 16, 72], 'doom')).toEqual(['Imp', 'Cyberdemon', 'Commander Keen']);
@@ -115,8 +118,90 @@ describe("DOOM-17: the Map's live dots go by the game's names", () => {
 
     it('keeps its place and heading', () => {
         const imp = { ...thing(3001), x: 320 * FIXED, y: -128 * FIXED, z: 8 * FIXED };
-        expect(liveEnemies([imp], 'freedoom')).toEqual([
-            { id: 'mobj_bb90', label: 'Serpentipede', x: 320, y: 8, z: -128, headingDeg: 0 },
+        expect(liveEnemies([imp], 'freedoom', NOWHERE)).toEqual([
+            { id: 'mobj_bb90', label: 'Serpentipede', x: 320, y: 8, z: -128, headingDeg: 0, health: { left: 10, full: 10 } },
         ]);
+    });
+});
+
+describe("DOOM-33: a monster's health on the Map, and a boss's bar while it's after someone", () => {
+    const BARON = 3003;
+    const MASTERMIND = 7;
+    const CYBERDEMON = 16;
+    const monster = (type: number, over: Partial<RawThing> = {}): RawThing => ({
+        addr: 0x1000n,
+        x: 0,
+        y: 0,
+        z: 0,
+        angle: 0,
+        doomednum: type,
+        flags: O.mf.countKill,
+        health: 700,
+        fullHealth: 1000,
+        awake: true,
+        spawn: { x: 0, y: 0, type },
+        ...over,
+    });
+    const shown = (t: RawThing, level = 'MAP01') =>
+        liveEnemies([t], 'doom', { level, player: null })[0];
+
+    it('gives what a hurt one has left and began with, and no full amount where none is certain', () => {
+        expect(shown(monster(3001))?.health).toEqual({ left: 700, full: 1000 });
+        expect(shown(monster(3001, { fullHealth: null }))?.health).toEqual({ left: 700 });
+        /* an engine whose table a patch emptied: no bar can be filled by it */
+        expect(shown(monster(3001, { fullHealth: 0 }))?.health).toEqual({ left: 700 });
+    });
+
+    it('sends no dead one', () => {
+        expect(shown(monster(CYBERDEMON, { health: 0 }))).toBeUndefined();
+        expect(shown(monster(CYBERDEMON, { flags: O.mf.countKill | O.mf.corpse }))).toBeUndefined();
+    });
+
+    it("gives one on the player's side no bar, a boss's kind included", () => {
+        const friend = shown(monster(CYBERDEMON, { flags: O.mf.countKill | O.mf.friend }));
+        expect(friend?.label).toBe('Cyberdemon');
+        expect(friend).not.toHaveProperty('health');
+        expect(friend).not.toHaveProperty('boss');
+    });
+
+    it.each([
+        [CYBERDEMON, 'MAP01', true],
+        [CYBERDEMON, 'E2M8', true],
+        [MASTERMIND, 'E3M8', true],
+        [BARON, 'E1M8', true],
+        [BARON, 'E2M8', false],
+        [BARON, 'E1M7', false],
+        [BARON, 'MAP08', false],
+        [3001, 'E1M8', false],
+        /* MAP07's two kinds open its floors, and are bosses nowhere */
+        [67, 'MAP07', false],
+        [68, 'MAP07', false],
+    ])('type %i on %s: a boss is %s', (type, level, boss) => {
+        const found = shown(monster(type), level);
+        expect(found?.health).toBeDefined();
+        expect(found?.boss).toBe(boss ? true : undefined);
+        /* before it has noticed anyone, or with that unread, it's a monster like the rest */
+        for (const awake of [false, null])
+            expect(shown(monster(type, { awake }), level)?.boss).toBeUndefined();
+    });
+
+    it('marks no more than the three nearest the player', () => {
+        const at = (x: number, i: number) => monster(CYBERDEMON, { addr: BigInt(i + 1), x: x * FIXED });
+        const marked = (player: { x: number; y: number } | null) =>
+            liveEnemies([500, -20, 300, 0, 900].map(at), 'doom', { level: 'MAP01', player })
+                .filter(e => e.boss)
+                .map(e => e.x);
+        expect(marked({ x: 800 * FIXED, y: 0 })).toEqual([500, 300, 900]);
+        expect(marked(null)).toEqual([-20, 300, 0]);
+    });
+});
+
+/* dsda-doom's own: MF2_E1M8BOSS, MF2_E2M8BOSS and MF2_E3M8BOSS (dsda/global.c) */
+describe("DOOM-34: the bosses are the kinds an episode's last fight is", () => {
+    it('are three, one of them only on its own level', () => {
+        const on = (level: string) => MONSTERS.filter(m => isBossOn(m, level)).map(m => m.type);
+        expect(MONSTERS.filter(m => m.boss).map(m => m.type)).toEqual([3003, 7, 16]);
+        expect(on('E1M8')).toEqual([3003, 7, 16]);
+        expect(on('MAP30')).toEqual([7, 16]);
     });
 });

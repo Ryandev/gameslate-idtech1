@@ -43,6 +43,17 @@
   away (`namesSafe`, QUEST-14). Below the Everything level, the levels a monster is on wait
   behind a Reveal, as the core holds back an unmet actor's Where (QUEST-13). _(core #143, sdk
   0.22.0: until then the whole list was "Not tracked: 19" below Everything)_
+- **DOOM-33** Each live monster on the Map has the health it has left and what it began with, so the
+  Map draws a bar under a hurt one (MAP-120): the mobj's own health, and its kind's from the
+  engine's table, left out where a map (UDMF) gives the monster more or less. One on the
+  player's side has neither. A boss after someone (awake: its state no longer runs what it waits in)
+  is marked, so the Map draws its named bar (MAP-121): the Cyberdemon and the Spider Mastermind on
+  any level, the Baron of Hell on E1M8 alone, by the names of the game being played; the three
+  nearest the player at most, since some levels hold a dozen. One still waiting is a monster like
+  the rest. A read that fails gives no sample. _(2026-12-25, for the core's #458)_
+- **DOOM-34** Ref's Monsters can be narrowed to the bosses: the kinds the engine names as an episode's
+  last fight (dsda-doom's MF2_E1M8BOSS, MF2_E2M8BOSS and MF2_E3M8BOSS, dsda/global.c), the Baron of
+  Hell, the Cyberdemon and the Spider Mastermind. _(2026-12-25)_
 
 ## Names: Freedoom's or Doom's
 

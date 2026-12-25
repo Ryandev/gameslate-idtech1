@@ -68,6 +68,7 @@ int main(void)
     P("thinker.next", offsetof(thinker_t, next));
     P("thinker.function", offsetof(thinker_t, function));
     P("mobjinfo.doomednum", offsetof(mobjinfo_t, doomednum));
+    P("mobjinfo.spawnhealth", offsetof(mobjinfo_t, spawnhealth));
     P("sector.sizeof", sizeof(sector_t));
     P("sector.sizeof.other_tu", tu_sizeof_sector());
     OFF(sector_t, floorheight);

@@ -75,8 +75,15 @@ class WasmMemory {
     }
 }
 
-function readThing(mem: WasmMemory, addr: number, doomednumOf: (info: number) => number): RawThing {
+/** What the engine's table says of a kind of thing. */
+interface WasmInfo {
+    doomednum: number;
+    spawnHealth: number;
+}
+
+function readThing(mem: WasmMemory, addr: number, infoOf: (info: number) => WasmInfo): RawThing {
     const b = mem.bytes(addr, MOBJ_READ_BYTES);
+    const info = infoOf(b.readUInt32LE(O.mobj.info));
     const sp = O.mobj.spawnpoint;
     return {
         addr: BigInt(addr),
@@ -84,9 +91,13 @@ function readThing(mem: WasmMemory, addr: number, doomednumOf: (info: number) =>
         y: b.readInt32LE(O.mobj.y),
         z: b.readInt32LE(O.mobj.z),
         angle: b.readUInt32LE(O.mobj.angle),
-        doomednum: doomednumOf(b.readUInt32LE(O.mobj.info)),
+        doomednum: info.doomednum,
         flags: BigInt(b.readInt32LE(O.mobj.flags)),
         health: b.readInt32LE(O.mobj.health),
+        /* vanilla has no skill or map that changes it */
+        fullHealth: info.spawnHealth,
+        /* the page isn't told where the engine's states are, so no boss is said to be in a fight */
+        awake: null,
         /* mapthing_t holds map units in shorts, not fixed point */
         spawn: { x: b.readInt16LE(sp), y: b.readInt16LE(sp + 2), type: b.readInt16LE(sp + 6) },
     };
@@ -96,21 +107,28 @@ function readThing(mem: WasmMemory, addr: number, doomednumOf: (info: number) =>
 function readThings(mem: WasmMemory): RawThing[] {
     const head = mem.addr('thinkercap');
     const mobjThinker = mem.addr('P_MobjThinker');
-    const infoCache = new Map<number, number>();
-    const doomednumOf = (info: number): number => {
-        let n = infoCache.get(info);
-        if (n === undefined) {
-            n = info === 0 ? -1 : mem.bytes(info + O.mobjinfo.doomednum, 4).readInt32LE(0);
-            infoCache.set(info, n);
+    const infoCache = new Map<number, WasmInfo>();
+    const readInfo = (at: number): WasmInfo => {
+        const b = mem.bytes(at, O.mobjinfo.readBytes);
+        return {
+            doomednum: b.readInt32LE(O.mobjinfo.doomednum),
+            spawnHealth: b.readInt32LE(O.mobjinfo.spawnhealth),
+        };
+    };
+    const infoOf = (at: number): WasmInfo => {
+        let info = infoCache.get(at);
+        if (info === undefined) {
+            info = at === 0 ? { doomednum: -1, spawnHealth: 0 } : readInfo(at);
+            infoCache.set(at, info);
         }
-        return n;
+        return info;
     };
     const things: RawThing[] = [];
     let cur = mem.bytes(head + O.thinker.next, 4).readUInt32LE(0);
     for (let i = 0; cur !== head && cur !== 0 && i < MAX_THINGS; i++) {
         const t = mem.bytes(cur, O.thinker.function + 4);
         if (t.readUInt32LE(O.thinker.function) === mobjThinker) {
-            things.push(readThing(mem, cur, doomednumOf));
+            things.push(readThing(mem, cur, infoOf));
         }
         cur = t.readUInt32LE(O.thinker.next);
     }
