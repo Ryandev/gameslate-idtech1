@@ -1,17 +1,24 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createEvaluationContext, referenceNow, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from './catalogue.js';
+import { decodeDoomSnapshot } from './decode.js';
+import { rawSnapshot } from './decode-fixture.js';
+import { doomNamesIn } from './doom-names-in.js';
 import { DOOM_MANUAL } from './manual.js';
-import { bothNames, KEY_FORMS, SKILL_LEVELS } from './manual-text.js';
+import { GAME_TITLES, KEY_FORMS, SKILL_LEVELS } from './manual-text.js';
 import { MONSTERS } from './monsters.js';
+import { DSDA_0_30_1 as O } from './offsets.js';
 import {
     AMMO_NAMES,
     BACKPACK_NAME,
+    GAME_NAMES,
     KEY_NAMES,
     PICKUP_NAMES,
     WEAPON_NAMES,
+    type GameNames,
     type Named,
 } from './names.js';
 
@@ -81,16 +88,7 @@ const MONSTER_WORDS = [
 const namesWord = (text: string, word: string) =>
     new RegExp(`(^|\\W)${word.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')}(e?s)?($|\\W)`, 'i').test(text);
 
-/*
- * Every name a thing goes by that differs between the games: the manual may draw it only as
- * bothNames gives it ("Pistol (Freedoom: Handgun)"). A Freedoom name that is another thing's
- * name in both games (a Clip is Freedoom's "Bullets") is left out of the stray check.
- */
-const SAME_IN_BOTH = new Set(
-    [...Object.values(WEAPON_NAMES), ...Object.values(AMMO_NAMES), BACKPACK_NAME]
-        .filter(n => n.doom === n.freedoom)
-        .map(n => n.doom),
-);
+/* every thing the manual names that Freedoom renames */
 const RENAMED: Named[] = [
     ...Object.values(WEAPON_NAMES),
     ...Object.values(AMMO_NAMES),
@@ -98,6 +96,60 @@ const RENAMED: Named[] = [
     ...Object.values(KEY_FORMS),
     ...SKILL_LEVELS,
 ].filter(n => n.doom !== n.freedoom);
+/* a Freedoom name that is also one of Doom's (a Clip is Freedoom's "Bullets") tells nothing */
+const DOOMS = new Set(
+    [...RENAMED, ...Object.values(AMMO_NAMES), BACKPACK_NAME].map(n => n.doom),
+);
+const FREEDOOM_ONLY = RENAMED.map(n => n.freedoom).filter(name => !DOOMS.has(name));
+/* doomNamesIn knows the pickups, weapons and ammo; the skills and key forms are the manual's own */
+const DOOM_ONLY_HERE = [...Object.values(KEY_FORMS), ...SKILL_LEVELS].map(n => n.doom);
+
+/* the entries whose text names something renamed, or speaks of one game: each game has its own */
+const PER_GAME: Readonly<Record<GameNames, string[]>> = {
+    doom: [
+        'backstory_other_games',
+        'how_skills',
+        'how_keys',
+        'how_weapons',
+        'how_ammo',
+        'how_health',
+        'how_powerups',
+    ],
+    freedoom: [
+        'backstory_freedoom',
+        'how_skills_freedoom',
+        'how_keys_freedoom',
+        'how_weapons_freedoom',
+        'how_ammo_freedoom',
+        'how_health_freedoom',
+        'how_powerups_freedoom',
+    ],
+};
+const allIds = DOOM_MANUAL.flatMap(s => s.entries.map(e => e.id));
+
+/* the manual as Ref draws it in this state; null with no state read */
+const drawnIn = (state: GameState | null) => {
+    const ctx = createEvaluationContext(catalogue, state ?? decodeDoomSnapshot(rawSnapshot()));
+    return referenceNow(catalogue.reference, state, ctx);
+};
+/* what the decoder sends in a level, on the title and in an attract demo */
+const statesOf = (names: GameNames): GameState[] =>
+    [{}, { gamestate: O.gamestate.demoscreen }, { demoPlayback: 1 }].map(over =>
+        decodeDoomSnapshot(rawSnapshot({ names, ...over })),
+    );
+/* what a player of this game reads: every drawn string but the ids and gates */
+const readIn = (names: GameNames): string =>
+    drawnIn(decodeDoomSnapshot(rawSnapshot({ names })))
+        .flatMap(s => [
+            s.title,
+            s.intro ?? '',
+            ...s.entries.flatMap(({ title, summary, rows, notes }) =>
+                stringsOf([title, summary, rows, notes]),
+            ),
+        ])
+        .join('\n');
+/* an entry's id in this game */
+const idFor = (id: string, names: GameNames) => (names === 'doom' ? id : `${id}_freedoom`);
 
 describe('the Doom manual (Ref)', () => {
     it('DOOMREF-01: Ref reads Backstory, How to Play, then the Monsters the WADs build', () => {
@@ -112,15 +164,24 @@ describe('the Doom manual (Ref)', () => {
                 'backstory_you',
                 'backstory_uac',
                 'backstory_other_games',
+                'backstory_freedoom',
             ],
             [
                 'how_new_game',
+                'how_skills',
+                'how_skills_freedoom',
                 'how_controls',
                 'how_doors',
+                'how_keys',
+                'how_keys_freedoom',
                 'how_weapons',
+                'how_weapons_freedoom',
                 'how_ammo',
+                'how_ammo_freedoom',
                 'how_health',
+                'how_health_freedoom',
                 'how_powerups',
+                'how_powerups_freedoom',
                 'how_dangers',
                 'how_secrets',
                 'how_exit',
@@ -139,10 +200,10 @@ describe('the Doom manual (Ref)', () => {
         expect(long.map(e => e.id)).toEqual([]);
     });
 
-    it('DOOMREF-02: there is no Story So Far, and every entry shows from the start', () => {
+    it('DOOMREF-02: there is no Story So Far, and every entry of the player’s game shows from the start', () => {
         expect(DOOM_MANUAL.map(s => s.id)).not.toContain('story_so_far');
-        /* no gate, and no done, item or place, which would give an entry a found state */
-        const drawnOnly = new Set(['id', 'title', 'summary', 'rows', 'notes']);
+        /* no gate but whose game it is (DOOMREF-04), and no done, item or place, which would give an entry a found state */
+        const drawnOnly = new Set(['id', 'title', 'summary', 'rows', 'notes', 'when']);
         for (const e of DOOM_MANUAL.flatMap(s => s.entries))
             expect(Object.keys(e).filter(k => !drawnOnly.has(k)), e.id).toEqual([]);
     });
@@ -194,36 +255,74 @@ describe('the Doom manual (Ref)', () => {
     it('DOOMREF-03: the Backstory says it is the first Doom’s, that Freedoom tells none, and leaves the later games out', () => {
         expect(sectionById('backstory').intro).toMatch(/^How the first Doom begins/);
         const other = textOf('backstory', 'backstory_other_games');
-        expect(other).toMatch(/Freedoom’s levels come with no story/);
+        expect(textOf('backstory', 'backstory_freedoom')).toMatch(/Freedoom’s levels come with no story: this one is Doom’s/);
         for (const game of ['Doom II', 'Final Doom', 'the add-ons’']) expect(other).toContain(game);
         expect(other).toMatch(/leaves their setups out/);
         expect(textOf('backstory', 'backstory_start')).toMatch(/Phobos/);
     });
 
-    it('DOOMREF-04: every renamed thing is drawn as Doom’s name with Freedoom’s after it, never one alone', () => {
-        let text = manualText().join('\n');
-        /* the longest first, so "Super Shotgun (…)" goes before "Shotgun (…)" */
-        const pairs = [...RENAMED].sort((a, b) => bothNames(b).length - bothNames(a).length);
-        for (const n of pairs) text = text.split(bothNames(n)).join('§');
-        const stray = RENAMED.flatMap(n => [n.doom, n.freedoom])
-            .filter(name => !SAME_IN_BOTH.has(name))
-            .filter(name => namesWord(text, name));
-        expect(stray).toEqual([]);
+    it.each(GAME_NAMES)('DOOMREF-04: a %s game draws its own entries and not the other’s', names => {
+        const others = new Set(GAME_NAMES.filter(n => n !== names).flatMap(n => PER_GAME[n]));
+        const own = allIds.filter(id => !others.has(id));
+        expect(own.length).toBe(allIds.length - others.size);
+        for (const state of statesOf(names))
+            expect(drawnIn(state).flatMap(s => s.entries.map(e => e.id)), state.phase).toEqual(own);
+    });
+
+    it('DOOMREF-04: with no state read every entry is drawn, no two with one id or one title', () => {
+        expect(drawnIn(null).flatMap(s => s.entries.map(e => e.id))).toEqual(allIds);
+        expect(new Set(allIds).size).toBe(allIds.length);
+        const entries = DOOM_MANUAL.flatMap(s => s.entries);
+        expect(new Set(entries.map(e => e.title)).size).toBe(entries.length);
+        /* and each How to Play entry of one game says whose it is */
+        for (const names of GAME_NAMES)
+            for (const id of PER_GAME[names].filter(i => i.startsWith('how_')))
+                expect(entryById('how_to_play', id).title).toMatch(new RegExp(` in ${GAME_TITLES[names]}$`));
+    });
+
+    it('DOOMREF-04: an entry is gated only on whose names the game uses, which every state carries', () => {
+        const declared = (catalogue.variants ?? []).map(v => v.id);
+        /* the titles say the game as the catalogue labels it */
+        expect(Object.fromEntries((catalogue.variants ?? []).map(v => [v.id, v.label]))).toEqual(GAME_TITLES);
+        const gates = DOOM_MANUAL.flatMap(s => [s, ...s.entries]).flatMap(x => (x.when ? [x.when] : []));
+        expect(gates).toHaveLength(PER_GAME.doom.length + PER_GAME.freedoom.length);
+        for (const gate of gates) expect(declared.map(variant => ({ variant }))).toContainEqual(gate);
+        for (const names of GAME_NAMES)
+            for (const state of statesOf(names)) expect(state.variant, state.phase).toBe(names);
+    });
+
+    it('DOOMREF-04: neither game’s manual uses the other’s name for anything', () => {
+        const [doom, freedoom] = [readIn('doom'), readIn('freedoom')];
+        expect(FREEDOOM_ONLY.filter(name => namesWord(doom, name))).toEqual([]);
+        expect(doomNamesIn(freedoom)).toEqual([]);
+        expect(DOOM_ONLY_HERE.filter(name => namesWord(freedoom, name))).toEqual([]);
+        /* each check catches the other game's text */
+        expect(FREEDOOM_ONLY.filter(name => namesWord(freedoom, name))).toContain('Handgun');
+        expect(doomNamesIn(doom)).toContain('Pistol');
+        expect(DOOM_ONLY_HERE.filter(name => namesWord(doom, name))).toEqual(DOOM_ONLY_HERE);
         /* a plural counts as the name */
         expect(namesWord('Grab Stimpacks and Keycards.', 'Stimpack') && namesWord('Keycards', 'Keycard')).toBe(true);
     });
 
-    it('DOOMREF-04: How to Play names every weapon, ammo kind, key form and the skills as both games do', () => {
-        const how = stringsOf(sectionById('how_to_play')).join('\n');
-        for (const n of [...Object.values(WEAPON_NAMES), ...Object.values(AMMO_NAMES), BACKPACK_NAME])
-            expect(how, n.doom).toContain(bothNames(n));
-        for (const form of Object.values(KEY_FORMS)) expect(how).toContain(bothNames(form));
+    it('DOOMREF-04: How to Play names every weapon, ammo kind, key form and the skills as each game does', () => {
+        for (const names of GAME_NAMES) {
+            const how = readIn(names);
+            for (const n of [
+                ...Object.values(WEAPON_NAMES),
+                ...Object.values(AMMO_NAMES),
+                ...Object.values(KEY_FORMS),
+                BACKPACK_NAME,
+            ])
+                expect(how, `${names}: ${n.doom}`).toContain(n[names]);
+            expect([...rowsOf('how_to_play', idFor('how_skills', names)).values()]).toEqual(
+                SKILL_LEVELS.map(n => n[names]),
+            );
+        }
         /* the key forms are names.ts's keys with their colour taken off */
         const forms = new Set(
             Object.values(KEY_NAMES).map(k => JSON.stringify({ doom: k.doom.split(' ').slice(1).join(' '), freedoom: k.freedoom.split(' ').slice(1).join(' ') })),
         );
         expect(forms).toEqual(new Set(Object.values(KEY_FORMS).map(f => JSON.stringify(f))));
-        expect([...rowsOf('how_to_play', 'how_new_game').values()]).toEqual(SKILL_LEVELS.map(bothNames));
         expect(SKILL_LEVELS.map(s => s.doom)).toEqual([
             "I'm Too Young To Die",
             'Hey, Not Too Rough',
@@ -258,35 +357,37 @@ describe('the Doom manual (Ref)', () => {
         expect(notes).toMatch(/Moving and turning differ/);
     });
 
-    it('DOOMREF-05: Weapons are slots 1 to 7, each with the ammo it takes', () => {
-        const rows = rowsOf('how_to_play', 'how_weapons');
+    it.each(GAME_NAMES)('DOOMREF-05: Weapons are slots 1 to 7, each with the ammo it takes (%s)', game => {
+        const rows = rowsOf('how_to_play', idFor('how_weapons', game));
         const slot = (n: string) => rows.get(n) ?? '';
         expect([...rows.keys()]).toEqual(['1', '2', '3', '4', '5', '6', '7']);
         const W = WEAPON_NAMES;
         const A = AMMO_NAMES;
         const holds: ReadonlyArray<[string, Named[], string]> = [
             ['1', [W.fist, W.chainsaw], 'No ammo'],
-            ['2', [W.pistol], bothNames(A.bullets)],
-            ['3', [W.shotgun, W.super_shotgun], bothNames(A.shells)],
-            ['4', [W.chaingun], bothNames(A.bullets)],
-            ['5', [W.rocket_launcher], bothNames(A.rockets)],
-            ['6', [W.plasma_rifle], bothNames(A.cells)],
-            ['7', [W.bfg9000], bothNames(A.cells)],
+            ['2', [W.pistol], A.bullets[game]],
+            ['3', [W.shotgun, W.super_shotgun], A.shells[game]],
+            ['4', [W.chaingun], A.bullets[game]],
+            ['5', [W.rocket_launcher], A.rockets[game]],
+            ['6', [W.plasma_rifle], A.cells[game]],
+            ['7', [W.bfg9000], A.cells[game]],
         ];
         for (const [n, weapons, ammo] of holds) {
-            for (const w of weapons) expect(slot(n), `${n}: ${w.doom}`).toContain(bothNames(w));
+            for (const w of weapons) expect(slot(n), `${n}: ${w.doom}`).toContain(w[game]);
             expect(slot(n).endsWith(`${ammo}.`), `${n}'s ammo`).toBe(true);
         }
-        expect(slot('3')).toMatch(/from Doom II \(Freedoom: Phase 2\) the Super Shotgun/);
+        expect(slot('3')).toMatch(
+            { doom: /from Doom II the Super/, freedoom: /from Phase 2 the Double-barrelled/ }[game],
+        );
     });
 
-    it('DOOMREF-05: Health and armour, and the power-ups, give each pickup its amount or time', () => {
+    it.each(GAME_NAMES)('DOOMREF-05: Health and armour, and the power-ups, give each pickup its amount or time (%s)', game => {
         const name = (type: number) => {
             const n = PICKUP_NAMES.get(type);
             if (!n) throw new Error(`no pickup ${type}`);
-            return bothNames(n);
+            return n[game];
         };
-        const health = rowsOf('how_to_play', 'how_health');
+        const health = rowsOf('how_to_play', idFor('how_health', game));
         const amounts: ReadonlyArray<[number, RegExp]> = [
             [2011, /^\+10% health, to at most 100%/],
             [2012, /^\+25% health, to at most 100%/],
@@ -295,12 +396,18 @@ describe('the Doom manual (Ref)', () => {
             [2018, /^Armour up to 100%/],
             [2019, /^Armour up to 200%/],
             [2015, /^\+1% armour, to at most 200%/],
-            [83, /^Health and armour both to 200%; new in Doom II \(Freedoom: Phase 2\)/],
+            [
+                83,
+                {
+                    doom: /^Health and armour both to 200%; new in Doom II\.$/,
+                    freedoom: /^Health and armour both to 200%; new in Phase 2\.$/,
+                }[game],
+            ],
             [2023, /^A far heavier punch until the level ends, and health raised to 100%/],
         ];
         expect([...health.keys()]).toEqual(amounts.map(([t]) => name(t)));
         for (const [t, amount] of amounts) expect(health.get(name(t)), name(t)).toMatch(amount);
-        const powerups = rowsOf('how_to_play', 'how_powerups');
+        const powerups = rowsOf('how_to_play', idFor('how_powerups', game));
         const times: ReadonlyArray<[number, RegExp]> = [
             [2025, /^1 minute: harmful floors/],
             [2024, /^1 minute: enemies find you hard to hit/],
@@ -313,10 +420,13 @@ describe('the Doom manual (Ref)', () => {
     });
 
     it('DOOMREF-05: How to Play tells the rules a level runs by', () => {
-        expect(textOf('how_to_play', 'how_new_game')).toMatch(/an episode comes before the skill/);
-        expect(textOf('how_to_play', 'how_new_game')).toMatch(/Default: 3\./);
-        expect(textOf('how_to_play', 'how_doors')).toMatch(/either one/);
-        expect(textOf('how_to_play', 'how_doors')).toMatch(/Keys stay in the level they were found in/);
+        expect(textOf('how_to_play', 'how_new_game')).toMatch(/asks for the episode, if there are several, then skill/);
+        for (const id of ['how_skills', 'how_skills_freedoom'])
+            expect(textOf('how_to_play', id)).toMatch(/Default: 3\./);
+        for (const id of ['how_keys', 'how_keys_freedoom']) {
+            expect(textOf('how_to_play', id)).toMatch(/either one/);
+            expect(textOf('how_to_play', id)).toMatch(/Keys stay in the level they were found in/);
+        }
         expect(textOf('how_to_play', 'how_exit')).toMatch(/kills, items and secrets, then your time beside par/);
         expect(textOf('how_to_play', 'how_dying')).toMatch(/no lives/i);
         expect(textOf('how_to_play', 'how_dying')).toMatch(/a death restarts the level/);

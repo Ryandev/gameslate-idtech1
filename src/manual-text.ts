@@ -2,8 +2,9 @@
  * The Ref manual's text (manual.ts lays it out), in our own words from a fact list, each fact
  * held by two sources that agree (the commit names them). Names of things only; no game text.
  *
- * Every weapon, ammo and pickup is named from names.ts, as Doom names it and, where Freedoom
- * renames it, with Freedoom's name after it, so the text holds in either game (DOOMREF-04).
+ * An entry that names a thing Freedoom renames comes twice, once in each game's own names
+ * (names.ts), each drawn only in its own game (`when`); with no game's state read both are drawn,
+ * so its title says whose it is (DOOMREF-04).
  * The keys are those the 1993 release and dsda-doom 0.30.1's own defaults share (DOOMREF-05).
  */
 import { guardNotNull, type ReferenceEntry } from '@gameslate/sdk';
@@ -11,24 +12,41 @@ import {
     AMMO_NAMES,
     BACKPACK_NAME,
     DOOM_SKILLS,
+    GAME_NAMES,
     PICKUP_NAMES,
     SKILL_NAMES,
     WEAPON_NAMES,
+    type GameNames,
     type Named,
 } from './names.js';
 
 /** An entry as written here; manual.ts gives it its section's id prefix. */
-export type DoomManualEntry = Readonly<Pick<ReferenceEntry, 'id' | 'title' | 'summary' | 'rows' | 'notes'>>;
+export type DoomManualEntry = Readonly<Pick<ReferenceEntry, 'id' | 'title' | 'summary' | 'rows' | 'notes' | 'when'>>;
 
-/** A thing as both games name it: Doom's name, then Freedoom's where it differs. */
-export const bothNames = (n: Named): string =>
-    n.doom === n.freedoom ? n.doom : `${n.doom} (Freedoom: ${n.freedoom})`;
+/** The game whose names an entry uses, as its title says it: the catalogue's variant labels. */
+export const GAME_TITLES: Readonly<Record<GameNames, string>> = { doom: 'Doom', freedoom: 'Freedoom' };
+
+/** Names a thing as one game does. */
+type NameOf = (n: Named) => string;
+
+/* one entry per game, in its own names: Doom's keeps the id, Freedoom's is its own */
+const inEachGame = (
+    id: string,
+    title: string,
+    body: (nameOf: NameOf) => Pick<DoomManualEntry, 'summary' | 'rows' | 'notes'>,
+): DoomManualEntry[] =>
+    GAME_NAMES.map(game => ({
+        id: game === 'doom' ? id : `${id}_${game}`,
+        title: `${title} in ${GAME_TITLES[game]}`,
+        when: { variant: game },
+        ...body(n => n[game]),
+    }));
 
 /* a pickup by its THINGS type; names.ts lists every one the manual names */
-function pickup(type: number): string {
+function pickup(type: number): Named {
     const named = PICKUP_NAMES.get(type);
     guardNotNull(named, `names.ts names no pickup of type ${type}`);
-    return bothNames(named);
+    return named;
 }
 
 /** The skill levels in the order New Game lists them, as each game names them. */
@@ -93,11 +111,17 @@ export const DOOM_BACKSTORY: readonly DoomManualEntry[] = [
     },
     {
         id: 'other_games',
-        title: 'Freedoom and the later games',
-        summary: 'Freedoom’s levels come with no story.',
+        title: 'The later games',
+        when: { variant: 'doom' },
         notes: [
             'Doom II and Final Doom each open where an earlier game finishes, so this tab leaves their setups out, and the add-ons’ with them.',
         ],
+    },
+    {
+        id: 'freedoom',
+        title: 'Freedoom',
+        summary: 'Freedoom’s levels come with no story: this one is Doom’s.',
+        when: { variant: 'freedoom' },
     },
 ];
 
@@ -109,17 +133,18 @@ export const DOOM_HOW_TO_PLAY: readonly DoomManualEntry[] = [
     {
         id: 'new_game',
         title: 'Starting a game',
-        summary: 'On the New Game menu, an episode comes before the skill.',
-        rows: SKILL_LEVELS.map((n, i) => ({
-            label: String(i + 1),
-            detail: bothNames(n),
-        })),
+        summary: 'New Game asks for the episode, if there are several, then skill.',
         notes: [
             'Doom’s episodes run eight levels each, and on a few levels a hidden second exit takes you to a secret one.',
+        ],
+    },
+    ...inEachGame('skills', 'Skill levels', nameOf => ({
+        rows: SKILL_LEVELS.map((n, i) => ({ label: String(i + 1), detail: nameOf(n) })),
+        notes: [
             'Default: 3. The skills differ in how many monsters a level holds.',
             '1 also softens the damage you take. 5 speeds the monsters up and brings the dead back; not for a first run.',
         ],
-    },
+    })),
     {
         id: 'controls',
         title: 'Controls',
@@ -138,72 +163,67 @@ export const DOOM_HOW_TO_PLAY: readonly DoomManualEntry[] = [
     },
     {
         id: 'doors',
-        title: 'Doors, switches and keys',
+        title: 'Doors and switches',
         rows: [
             { label: 'Doors, switches, lifts', detail: 'Press Use beside one.' },
             { label: 'Teleporter pads', detail: 'Step on one to cross the level.' },
             { label: 'Switch-locked doors', detail: 'A few have no key: a switch elsewhere works them.' },
         ],
+    },
+    ...inEachGame('keys', 'Keys', nameOf => ({
+        summary: 'A door marked blue, yellow or red needs that colour’s key.',
         notes: [
-            `A door marked blue, yellow or red needs that colour’s key: a ${bothNames(KEY_FORMS.card)} or a ${bothNames(KEY_FORMS.skull)}, either one.`,
+            `A ${nameOf(KEY_FORMS.card)} or a ${nameOf(KEY_FORMS.skull)}, either one.`,
             'Keys stay in the level they were found in. On the Map, a key’s card lists the doors it opens.',
         ],
-    },
-    {
-        id: 'weapons',
-        title: 'Weapons',
+    })),
+    ...inEachGame('weapons', 'Weapons', nameOf => ({
         summary: 'Walk over a weapon to take it. Each slot has its number key.',
         rows: [
-            { label: '1', detail: `${bothNames(W.fist)}, or the ${bothNames(W.chainsaw)}. No ammo.` },
-            { label: '2', detail: `${bothNames(W.pistol)}, the starting gun. ${bothNames(A.bullets)}.` },
+            { label: '1', detail: `${nameOf(W.fist)}, or the ${nameOf(W.chainsaw)}. No ammo.` },
+            { label: '2', detail: `${nameOf(W.pistol)}, the starting gun. ${nameOf(A.bullets)}.` },
             {
                 label: '3',
-                detail: `${bothNames(W.shotgun)}, and from ${bothNames(DOOM_II)} the ${bothNames(W.super_shotgun)}. ${bothNames(A.shells)}.`,
+                detail: `${nameOf(W.shotgun)}, and from ${nameOf(DOOM_II)} the ${nameOf(W.super_shotgun)}. ${nameOf(A.shells)}.`,
             },
-            { label: '4', detail: `${bothNames(W.chaingun)}. ${bothNames(A.bullets)}.` },
-            { label: '5', detail: `${bothNames(W.rocket_launcher)}. ${bothNames(A.rockets)}.` },
-            { label: '6', detail: `${bothNames(W.plasma_rifle)}. ${bothNames(A.cells)}.` },
-            { label: '7', detail: `${bothNames(W.bfg9000)}. ${bothNames(A.cells)}.` },
+            { label: '4', detail: `${nameOf(W.chaingun)}. ${nameOf(A.bullets)}.` },
+            { label: '5', detail: `${nameOf(W.rocket_launcher)}. ${nameOf(A.rockets)}.` },
+            { label: '6', detail: `${nameOf(W.plasma_rifle)}. ${nameOf(A.cells)}.` },
+            { label: '7', detail: `${nameOf(W.bfg9000)}. ${nameOf(A.cells)}.` },
         ],
-    },
-    {
-        id: 'ammo',
-        title: 'Ammo',
+    })),
+    ...inEachGame('ammo', 'Ammo', nameOf => ({
         summary: 'Four kinds, each counted against the most you can carry.',
         notes: [
-            `${bothNames(A.bullets)}, ${bothNames(A.shells)}, ${bothNames(A.rockets)} and ${bothNames(A.cells)}, all on the status bar.`,
+            `${nameOf(A.bullets)}, ${nameOf(A.shells)}, ${nameOf(A.rockets)} and ${nameOf(A.cells)}, all on the status bar.`,
             'Each comes in a small and a large pickup, and enemies with guns drop some.',
-            `The ${bothNames(BACKPACK_NAME)} doubles how much you can carry and holds a little of every kind.`,
+            `The ${nameOf(BACKPACK_NAME)} doubles how much you can carry and holds a little of every kind.`,
         ],
-    },
-    {
-        id: 'health',
-        title: 'Health and armour',
+    })),
+    ...inEachGame('health', 'Health and armour', nameOf => ({
         summary: 'A new game gives you 100% health and no armour.',
         rows: [
-            { label: pickup(2011), detail: '+10% health, to at most 100%.' },
-            { label: pickup(2012), detail: '+25% health, to at most 100%.' },
-            { label: pickup(2014), detail: '+1% health, to at most 200%.' },
-            { label: pickup(2013), detail: '+100% health, to at most 200%.' },
-            { label: pickup(2018), detail: 'Armour up to 100%.' },
-            { label: pickup(2019), detail: 'Armour up to 200%.' },
-            { label: pickup(2015), detail: '+1% armour, to at most 200%.' },
-            { label: pickup(83), detail: `Health and armour both to 200%; new in ${bothNames(DOOM_II)}.` },
-            { label: pickup(2023), detail: 'A far heavier punch until the level ends, and health raised to 100%.' },
+            { label: nameOf(pickup(2011)), detail: '+10% health, to at most 100%.' },
+            { label: nameOf(pickup(2012)), detail: '+25% health, to at most 100%.' },
+            { label: nameOf(pickup(2014)), detail: '+1% health, to at most 200%.' },
+            { label: nameOf(pickup(2013)), detail: '+100% health, to at most 200%.' },
+            { label: nameOf(pickup(2018)), detail: 'Armour up to 100%.' },
+            { label: nameOf(pickup(2019)), detail: 'Armour up to 200%.' },
+            { label: nameOf(pickup(2015)), detail: '+1% armour, to at most 200%.' },
+            { label: nameOf(pickup(83)), detail: `Health and armour both to 200%; new in ${nameOf(DOOM_II)}.` },
+            { label: nameOf(pickup(2023)), detail: 'A far heavier punch until the level ends, and health raised to 100%.' },
         ],
         notes: ['At 0% health you die.', 'Armour absorbs part of every hit, and is used up as it does.'],
-    },
-    {
-        id: 'powerups',
-        title: 'Power-ups',
+    })),
+    ...inEachGame('powerups', 'Power-ups', nameOf => ({
         rows: [
-            { label: pickup(2025), detail: '1 minute: harmful floors don’t hurt you.' },
-            { label: pickup(2024), detail: '1 minute: enemies find you hard to hit.' },
-            { label: pickup(2022), detail: '30 seconds: nothing can hurt you.' },
-            { label: pickup(2045), detail: '2 minutes: dark places look lit.' },
-            { label: pickup(2026), detail: 'This level: the automap shows all of it, rooms not yet visited included.' },
+            { label: nameOf(pickup(2025)), detail: '1 minute: harmful floors don’t hurt you.' },
+            { label: nameOf(pickup(2024)), detail: '1 minute: enemies find you hard to hit.' },
+            { label: nameOf(pickup(2022)), detail: '30 seconds: nothing can hurt you.' },
+            { label: nameOf(pickup(2045)), detail: '2 minutes: dark places look lit.' },
+            { label: nameOf(pickup(2026)), detail: 'This level: the automap shows all of it, rooms not yet visited included.' },
         ],
-    },
+    })),
     {
         id: 'dangers',
         title: 'Dangers and fighting',

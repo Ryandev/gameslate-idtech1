@@ -19,6 +19,7 @@ function entryOf(prefix: string, e: DoomManualEntry): ReferenceEntry {
         ...(e.summary ? { summary: e.summary } : {}),
         ...(e.rows ? { rows: e.rows.map(r => ({ ...r })) } : {}),
         ...(e.notes ? { notes: [...e.notes] } : {}),
+        ...(e.when ? { when: e.when } : {}),
     };
 }
 
@@ -33,7 +34,7 @@ export const DOOM_MANUAL: ReferenceSection[] = [
     {
         id: 'how_to_play',
         title: 'How to Play',
-        intro: 'Things go by Doom’s names, with Freedoom’s after them where it renames one.',
+        intro: 'Things go by the names your game gives them: Doom’s, or Freedoom’s.',
         entries: DOOM_HOW_TO_PLAY.map(e => entryOf('how', e)),
     },
 ];
