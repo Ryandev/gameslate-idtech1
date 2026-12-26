@@ -290,6 +290,22 @@ describe('routeLevel: the keys in order and what each exit needs', () => {
         expect(route.exit).toEqual({ kind: 'keys', colours: ['blue'] });
     });
 
+    it('DOOM-13: takes the walk’s keys over the graph’s, each exit its own, and the graph’s where the walk can’t tell', () => {
+        /* on the graph blue opens the way; the walk says yellow, then blue, whose switch it is behind */
+        const graph = corridor(['', 'blue']);
+        const at = facts({
+            keys: [key('blue_keycard', 1), key('yellow_keycard', 0)],
+            exits: [exitAt(2), exitAt(1, true)],
+        });
+        const both = routeLevel(graph, at, { exit: ['yellow_keycard', 'blue_keycard'] });
+        expect(both.exit).toEqual({ kind: 'keys', colours: ['blue', 'yellow'] });
+        expect(ids(both.keys)).toEqual(['yellow_keycard', 'blue_keycard']);
+        expect(both.secretExit).toEqual({ kind: 'keys', colours: [] });
+        const secret = routeLevel(graph, at, { secretExit: ['yellow_keycard'] });
+        expect(secret.exit).toEqual({ kind: 'keys', colours: ['blue'] });
+        expect(secret.secretExit).toEqual({ kind: 'keys', colours: ['yellow'] });
+    });
+
     it('DOOM-13: a skull key opens its colour as a keycard does', () => {
         const route = routeLevel(
             corridor(['', 'red']),

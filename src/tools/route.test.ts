@@ -3,11 +3,12 @@ import path from 'node:path';
 import type { GameState, MapLandmark } from '@gameslate/sdk';
 import { evaluate, guardNotNull } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
+import { KEY_COLOURS } from '../guide-flags.js';
 import { failWithoutWadUnderGolden } from './golden-run.js';
 import { readLevel, type Level } from './level.js';
 import { levelToLocation } from './map.js';
 import { ALL_SKILLS } from './pins.js';
-import { findRouteNext, planRoute, type LevelRoutePlan, type RouteStep } from './route.js';
+import { exitKeysOf, findRouteNext, planRoute, type LevelRoutePlan, type RouteStep } from './route.js';
 import { buildWad, twoRoomsLumps } from './synthetic-wad.js';
 import { findMaps, readWad } from './wad.js';
 
@@ -51,6 +52,7 @@ const planOf = (level: Level, skill = HMP) =>
 const pinIds = (plan: LevelRoutePlan | null) => plan?.steps.map(s => s.pinId);
 
 const SHUT = { floor: 0, ceiling: 0 };
+const SWITCH_IN_THE_WALL = { westWall: { special: RAISE_FLOOR, tag: 7 } };
 const lockedRoom = (key = BLUE_KEYCARD, flags?: number) =>
     twoRooms(SHUT, { special: BLUE_DOOR }, { things: [{ x: 32, y: 64, type: key, ...(flags ? { flags } : {}) }] });
 
@@ -67,7 +69,7 @@ describe("DOOM-36: a level's route", () => {
         const level = twoRooms(
             { floor: 64, tag: 7 },
             {},
-            { westWall: { special: RAISE_FLOOR, tag: 7 } },
+            SWITCH_IN_THE_WALL,
         );
         expect(planOf(level)?.steps).toEqual([
             { kind: 'switch', pinId: 'switch_0', done: { flag: 'm.switch_used.0' } },
@@ -104,6 +106,36 @@ describe("DOOM-36: a level's route", () => {
 it('DOOM-36: is none through a door that is only ever closed from elsewhere', () => {
     const level = twoRooms({ ...SHUT, tag: 7 }, {}, { westWall: { special: CLOSE_DOOR, tag: 7 } });
     expect(planOf(level)).toBeNull();
+});
+
+const exitRow = (level: Level): string | undefined =>
+    levelToLocation(level, { id: 'm', names: 'freedoom' }).location.objectives?.find(o => o.id === 'm.exit')?.label;
+
+describe("DOOM-13: the keys an exit's row names", () => {
+    const keysOf = (level: Level) => exitKeysOf(level, { mapId: 'm', pins: pinsOf(level, 'm') });
+
+    it('are those the walk needs, whatever other keys lie about', () => {
+        expect(keysOf(lockedRoom())).toEqual({ exit: ['blue_keycard'], secretExit: undefined });
+        const open = twoRooms({ floor: 0 }, {}, { things: [{ x: 32, y: 64, type: BLUE_KEYCARD }] });
+        expect(keysOf(open).exit).toEqual([]);
+        expect(exitRow(open)).toBe('Reach the exit (no key needed)');
+    });
+
+    it('are none, not unknown, behind a switch alone', () => {
+        expect(keysOf(twoRooms({ floor: 64, tag: 7 }, {}, SWITCH_IN_THE_WALL)).exit).toEqual([]);
+    });
+
+    it('are taken on the skills that have the key, and unknown where no skill gets there', () => {
+        expect(keysOf(lockedRoom(BLUE_KEYCARD, HMP_ONLY)).exit).toEqual(['blue_keycard']);
+        expect(keysOf(lockedRoom(YELLOW_KEYCARD)).exit).toBeUndefined();
+    });
+
+    it('are unknown for a level with no start, whose row then says nothing of keys', () => {
+        const noStart = lockedRoom();
+        noStart.things = noStart.things.filter(t => t.type !== 1);
+        expect(keysOf(noStart)).toEqual({});
+        expect(exitRow(noStart)).toBe('Reach the exit');
+    });
 });
 
 describe('DOOM-36: what is next', () => {
@@ -227,5 +259,43 @@ describe.skipIf(!WAD).each(['freedoom1', 'freedoom2'] as const)('DOOM-36: every 
         }
         expect([...new Set(problems)]).toEqual([]);
         expect(none).toEqual(NO_ROUTE[name]);
+    });
+});
+
+/* the colours "Reach the exit (needs the blue and red keys) or the secret exit (...)" gives the exit */
+const coloursIn = (row: string): string[] =>
+    KEY_COLOURS.filter(c => new RegExp(`\\b${c}\\b`).test(/^Reach the exit \(([^)]*)\)/.exec(row)?.[1] ?? ''));
+
+/* rows the route graph alone made too short: a switch it takes as used is behind a key's door */
+const WAS_SHORT = {
+    freedoom1: { E1M6: 'blue and yellow', E2M2: 'blue and red', E2M9: 'blue and red', E3M9: 'red', E4M2: 'yellow and red', E4M6: 'blue and yellow', E4M9: 'blue and red' },
+    freedoom2: { MAP10: 'blue, yellow and red', MAP15: 'yellow and red', MAP24: 'blue, yellow and red', MAP27: 'yellow and red' },
+};
+
+describe.skipIf(!WAD).each(['freedoom1', 'freedoom2'] as const)("DOOM-13: every exit's row in %s", name => {
+    it('names every key its route takes, on every skill', { timeout: 600_000 }, () => {
+        const file = path.join(path.dirname(WAD ?? ''), `${name}.wad`);
+        const short: string[] = [];
+        const rows: Record<string, string> = {};
+        let routes = 0;
+        for (const map of findMaps(readWad(fs.readFileSync(file), name))) {
+            const level = readLevel(map);
+            const pins = pinsOf(level, 'm');
+            const row = exitRow(level) ?? '';
+            rows[map.name] = row;
+            for (const skill of ALL_SKILLS) {
+                const plan = planRoute(level, { mapId: 'm', pins, skill });
+                if (!plan) continue;
+                routes++;
+                const taken = plan.steps.filter(s => s.kind === 'key').map(s => JSON.stringify(s.done));
+                const needed = KEY_COLOURS.filter(c => taken.some(t => t.includes(`key_done.${c}_`)));
+                const missing = needed.filter(c => !coloursIn(row).includes(c));
+                if (missing.length) short.push(`${map.name}, ${skill}: ${row} leaves out ${missing.join()}`);
+            }
+        }
+        expect(routes).toBeGreaterThan(100);
+        expect(short).toEqual([]);
+        for (const [map, keys] of Object.entries(WAS_SHORT[name]))
+            expect(rows[map], map).toMatch(new RegExp(`^Reach the exit \\(needs the ${keys} keys?\\)`));
     });
 });

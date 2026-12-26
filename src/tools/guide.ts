@@ -26,7 +26,7 @@ import { NO_ANCHOR } from './secrets.js';
 import { isSecretSector, lineRole, lineTrigger, type KeyColour } from './specials.js';
 import { KEY_NAMES, type GameNames } from '../names.js';
 
-type KeyId = (typeof DOOM_KEY_IDS)[number];
+export type KeyId = (typeof DOOM_KEY_IDS)[number];
 
 const PLAYER_1_START = 1;
 
@@ -194,7 +194,7 @@ function takeInOrder(
  * map's keys reaches it on the route graph. */
 export type ExitNeeds = { kind: 'keys'; colours: KeyColourName[] } | { kind: 'unknown' };
 
-function subsetsBySize<T>(items: readonly T[]): T[][] {
+export function subsetsBySize<T>(items: readonly T[]): T[][] {
     const all: T[][] = [[]];
     for (const item of items) for (const s of [...all]) all.push([...s, item]);
     return all.sort((a, b) => a.length - b.length);
@@ -229,8 +229,17 @@ export interface LevelRoute {
     secretExit: ExitNeeds | undefined;
 }
 
-/** The keys' order and each exit's needs, on the map's route graph. */
-export function routeLevel(graph: NavGraph, facts: LevelFacts): LevelRoute {
+/** The keys the walk to each exit needs, in order (route.ts): absent when it can't tell. */
+export interface ExitKeys {
+    exit?: KeyId[] | undefined;
+    secretExit?: KeyId[] | undefined;
+}
+
+/**
+ * The keys' order and each exit's needs: by the walk (`walked`) where it gets there, else on the
+ * map's route graph, which takes every switch as used and so can name too few.
+ */
+export function routeLevel(graph: NavGraph, facts: LevelFacts, walked: ExitKeys = {}): LevelRoute {
     const exitSectors = (secret: boolean) =>
         facts.exits.filter(e => e.secret === secret).flatMap(e => e.sectors);
     const { start } = facts;
@@ -243,7 +252,10 @@ export function routeLevel(graph: NavGraph, facts: LevelFacts): LevelRoute {
     const needs = (secret: boolean) => {
         const sectors = exitSectors(secret);
         if (sectors.length === 0) return { needs: undefined, order: [] };
-        const way = fewestKeysTo(graph, withStart, sectors);
+        const ids = secret ? walked.secretExit : walked.exit;
+        const way = ids
+            ? { order: ids.flatMap(id => facts.keys.filter(k => k.id === id)) }
+            : fewestKeysTo(graph, withStart, sectors);
         return way
             ? { needs: { kind: 'keys' as const, colours: coloursOf(way.order) }, order: way.order }
             : { needs: { kind: 'unknown' as const }, order: [] };
@@ -336,7 +348,7 @@ const doorsOf = (
 function keyObjectives(
     level: Level,
     keys: readonly KeyPlace[],
-    { mapId, pins, names }: Omit<GuideInputs, 'graph'>,
+    { mapId, pins, names }: Pick<GuideInputs, 'mapId' | 'pins' | 'names'>,
 ): ObjectiveMeta[] {
     const locks = doorLocks(level);
     return keys.map(key => {
@@ -398,6 +410,8 @@ export interface GuideInputs {
     graph: NavGraph;
     pins: readonly MapLandmark[];
     names: GameNames;
+    /** the keys each exit's walk needs (exitKeysOf) */
+    exitKeys: ExitKeys;
 }
 
 /**
@@ -408,7 +422,7 @@ export interface GuideInputs {
 export function levelGuide(level: Level, inputs: GuideInputs): ObjectiveMeta[] {
     const { mapId, graph, pins } = inputs;
     const facts = levelFacts(level);
-    const route = routeLevel(graph, facts);
+    const route = routeLevel(graph, facts, inputs.exitKeys);
     return [
         ...keyObjectives(level, route.keys, inputs),
         ...exitObjective(mapId, route, pins),

@@ -7,6 +7,7 @@ import {
     type MapLandmark,
 } from '@gameslate/sdk';
 import { levelGuide } from './guide.js';
+import { exitKeysOf } from './route.js';
 import type { Level } from './level.js';
 import { levelToNavGraph } from './nav.js';
 import { levelToLandmarks } from './pins.js';
@@ -81,6 +82,7 @@ export function levelToLocation(
         graph: levelToNavGraph(level),
         pins: landmarks,
         names: opts.names,
+        exitKeys: exitKeysOf(level, { mapId: id, pins: landmarks }),
     });
     const location: DoomLocation = {
         name,

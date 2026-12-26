@@ -97,7 +97,10 @@ no walkthrough text is written or committed.
   (those the exit needs first), each saying how many doors it opens (a door any key, or several
   colours, open counts for each of them); the exit, and
   the secret exit where there is one, each with the keys it needs ("no key needed"; nothing
-  said when no set of the map's keys reaches it on the graph); and each secret sector as a row,
+  said when no set of the map's keys reaches it on the graph): those the walk to it needs, by DOOM-36's
+  rule that a way opens only once something the player can get to opens it, so a key whose door hides
+  a switch on the way is named, and no row names fewer than its route takes; where that walk doesn't
+  get there, the route graph's, which takes every switch as used; and each secret sector as a row,
   numbered and placed as its pin is (DOOM-37). A key's and an exit's pins name
   their objective, so the row's "On Map" finds them. A key placed on some skills only is a row
   on those skills only. A door needs a key (its pin tinted, the route graph's way through it

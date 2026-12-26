@@ -5,14 +5,23 @@
  * already used, a way opens here only once something that opens it has been set off. Doors opened
  * by hand without a key, lines walked over and lifts are part of the walk, so they are no step.
  *
- * Nothing shows it yet: the core has no field for a level's own Next, so no asset carries it.
+ * The exit's row in Missions names the keys this way needs (exitKeysOf, DOOM-13). Nothing shows the
+ * steps yet: the core has no field for a level's own Next, so no asset carries them.
  */
-import { evaluate, type Condition, type GameState, type MapLandmark } from '@gameslate/sdk';
+import { append, evaluate, type Condition, type GameState, type MapLandmark } from '@gameslate/sdk';
 import { doorOpenedFlag, keyDoneFlag, levelFinishedFlag, switchUsedFlag, type KeyColourName } from '../guide-flags.js';
 import { distance } from './distance.js';
-import { isPinOfKey, levelFacts, type KeyPlace } from './guide.js';
+import {
+    isPinOfKey,
+    levelFacts,
+    subsetsBySize,
+    type ExitKeys,
+    type KeyId,
+    type KeyPlace,
+} from './guide.js';
 import { getSector, sideSector, type Level, type Linedef } from './level.js';
 import { levelToNavGraph, step } from './nav.js';
+import { ALL_SKILLS } from './pins.js';
 import { pressSectors } from './reach.js';
 import {
     PLAYER_HEIGHT,
@@ -151,7 +160,7 @@ class Walk {
 
     /** When they first came to one of these sectors; Infinity when they can't. */
     cameTo(at: readonly number[]): number {
-        return Math.min(...at.map(s => this.reached.get(s) ?? Infinity));
+        return at.reduce((first, s) => Math.min(first, this.reached.get(s) ?? Infinity), Infinity);
     }
 
     canDo(task: Task): boolean {
@@ -192,7 +201,7 @@ class Walk {
                         this.waiting.set(s, [...(this.waiting.get(s) ?? []), way]);
             }
             for (const o of this.world.openers.get(at) ?? [])
-                if (o.onTheWay) queue.push(...this.moveAll(o.moves));
+                if (o.onTheWay) append(queue, this.moveAll(o.moves));
         }
     }
 }
@@ -293,6 +302,12 @@ function exitTasks(level: Level, mapId: string, pins: readonly MapLandmark[]): T
     });
 }
 
+const worldOf = (level: Level, start: number, openers: readonly Opener[]): World => ({
+    start,
+    openers: under(openers, o => o.from),
+    ways: under(waysOf(level, openers), w => [w.from]),
+});
+
 /** A level's route, and what the test asks of it. */
 export interface LevelRoutePlan {
     steps: RouteStep[];
@@ -311,11 +326,7 @@ export function planRoute(
     const { start, keys } = levelFacts(level);
     if (start === undefined) return null;
     const openers = openersOf(level);
-    const world: World = {
-        start,
-        openers: under(openers, o => o.from),
-        ways: under(waysOf(level, openers), w => [w.from]),
-    };
+    const world = worldOf(level, start, openers);
     const pinned = new Set(pins.map(p => p.id));
     const tasks = [
         ...keyTasks(mapId, keys.filter(k => k.skills.includes(skill)), pins),
@@ -340,6 +351,63 @@ export function planRoute(
         },
     };
 }
+
+/**
+ * The keys the player must take to walk to the level's exit and to its secret one, one a colour, in
+ * an order the map allows: the fewest that do on any one skill, and every skill's together, so a
+ * row that names them never names too few. None for an exit the map's lines don't say how to reach.
+ */
+export function exitKeysOf(
+    level: Level,
+    { mapId, pins }: { mapId: string; pins: readonly MapLandmark[] },
+): ExitKeys {
+    const { start, keys, exits } = levelFacts(level);
+    if (start === undefined || exits.length === 0) return {};
+    const openers = openersOf(level);
+    const world = worldOf(level, start, openers);
+    const opened = openerTasks(level, mapId, openers, new Set(pins.map(p => p.id)));
+    const placed = [...new Set(ALL_SKILLS.map(s => idsOn(keys, s).join()))].map(ids =>
+        keys.filter(k => ids.split(',').includes(k.id)),
+    );
+    const keysTo = (secret: boolean): KeyId[] | undefined => {
+        const at = exits.filter(e => e.secret === secret).flatMap(e => e.sectors);
+        const goal: Task = { kind: 'exit', pinId: '', at, needs: undefined, gives: null };
+        const found = placed.map(on => fewestKeys(world, { keys: on, opened, goal }));
+        const known = found.flatMap(f => (f ? [f] : []));
+        return known.length ? [...new Set(known.flat())] : undefined;
+    };
+    return { exit: keysTo(false), secretExit: keysTo(true) };
+}
+
+const idsOn = (keys: readonly KeyPlace[], skill: string): KeyId[] =>
+    keys.filter(k => k.skills.includes(skill)).map(k => k.id);
+
+/* with every switch and door in reach used, the fewest colours that get to `goal` */
+function fewestKeys(
+    world: World,
+    { keys, opened, goal }: { keys: readonly KeyPlace[]; opened: readonly Task[]; goal: Task },
+): KeyId[] | undefined {
+    for (const colours of subsetsBySize([...new Set(keys.map(k => k.colour))])) {
+        const taking = keys
+            .filter(k => colours.includes(k.colour))
+            .map(k => ({ id: k.id, colour: k.colour, task: keyTask(k) }));
+        const order = inOrder(world, [...taking.map(t => t.task), ...opened], goal);
+        if (!order) continue;
+        const taken = taking
+            .filter(t => order.includes(t.task))
+            .sort((a, b) => order.indexOf(a.task) - order.indexOf(b.task));
+        return taken.filter((t, i) => taken.findIndex(o => o.colour === t.colour) === i).map(t => t.id);
+    }
+    return undefined;
+}
+
+const keyTask = (key: KeyPlace): Task => ({
+    kind: 'key',
+    pinId: '',
+    at: key.sectors,
+    needs: undefined,
+    gives: { key: key.colour },
+});
 
 /**
  * The next thing to do: the first step not done, whatever order the others were done in (each step
