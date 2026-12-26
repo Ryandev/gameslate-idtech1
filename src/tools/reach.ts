@@ -60,25 +60,37 @@ function midpoint(level: Level, line: Linedef): { x: number; y: number } {
 }
 
 /*
- * Where the player stands to press an exit switch: in front of it, or, when the switch sits in
- * an alcove too low to stand in, beside the alcove: across a line of the alcove that is open at
- * rest (PTR_UseTraverse stops at a closed gap) and within use range of the switch (USERANGE).
- * An alcove that is a shut door has no open line, so nothing beside it counts. DOOM-19.
+ * The sectors a switch is pressed from but its own: across a line of its alcove that is open at rest
+ * (PTR_UseTraverse stops at a closed gap) and within use range of the switch (USERANGE). An alcove
+ * that is a shut door has no open line, so nothing beside it counts. How high the alcove is above
+ * the player doesn't matter: a use looks at no height.
  */
-export function switchSectors(level: Level, exit: Linedef, front: number): number[] {
+function besideSwitch(level: Level, line: Linedef, front: number): number[] {
     const alcove = getSector(level, front);
-    if (alcove.ceiling - alcove.floor >= PLAYER_HEIGHT) return [front];
-    const at = midpoint(level, exit);
-    const beside = level.linedefs.flatMap(line => {
-        const a = sideSector(level, line, 0);
-        const b = sideSector(level, line, 1);
+    const at = midpoint(level, line);
+    return level.linedefs.flatMap(edge => {
+        const a = sideSector(level, edge, 0);
+        const b = sideSector(level, edge, 1);
         const other = a === front ? b : b === front ? a : undefined;
         if (other === undefined || other === front) return [];
         const there = getSector(level, other);
-        const gap =
-            Math.min(alcove.ceiling, there.ceiling) - Math.max(alcove.floor, there.floor);
-        if (gap <= 0 || distanceToLine(level, line, at.x, at.y) > USERANGE) return [];
+        const gap = Math.min(alcove.ceiling, there.ceiling) - Math.max(alcove.floor, there.floor);
+        if (gap <= 0 || distanceToLine(level, edge, at.x, at.y) > USERANGE) return [];
         return [other];
     });
-    return [front, ...beside].filter((s, i, all) => all.indexOf(s) === i);
+}
+
+const once = (sectors: readonly number[]) => [...new Set(sectors)];
+
+/** Where the player presses a switch from: in front of it, or beside the alcove it is in. */
+export const pressSectors = (level: Level, line: Linedef, front: number): number[] =>
+    once([front, ...besideSwitch(level, line, front)]);
+
+/*
+ * Where the player stands to press an exit switch: in front of it, or, when the switch sits in
+ * an alcove too low to stand in, beside the alcove. DOOM-19.
+ */
+export function switchSectors(level: Level, exit: Linedef, front: number): number[] {
+    const alcove = getSector(level, front);
+    return alcove.ceiling - alcove.floor >= PLAYER_HEIGHT ? [front] : pressSectors(level, exit, front);
 }

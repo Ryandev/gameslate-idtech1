@@ -128,6 +128,17 @@ no walkthrough text is written or committed.
   building on #13: the guide named no keys for 27 of Freedoom's 68 levels' exits, the start of
   Freedoom 2's MAP15 and MAP26 reached 11 and 5 sectors)_
 
+- **DOOM-36** Each level has a route to its exit, for each skill: the keys to take, the locked doors to
+  open and the switches to press that the exit can't be reached without, in an order the map
+  allows, then the exit, each with its pin and with what the game says once it's done. Unlike the
+  route graph (DOOM-19), a way opens only once something the player can get to opens it. What is
+  next is the first step not done, whatever order the others were done in, a key already held
+  included, and at every point it is within reach with what the player holds. None is given where
+  the level has no exit or start, where the map's lines don't tell how the exit is reached (a gap to
+  run across, a floor that a boss's death lowers), or while the game doesn't say whether the step is
+  done. Nothing shows it yet: the Map's and Missions' Next is a written walkthrough's, so this waits
+  for a core that takes a level's own. _(the lead's brief, 2026-12-26)_
+
 ## The player's best on each level
 
 - **DOOM-24** Missions' Main Quests tab (Side Quests until sdk 0.31.0) lists every level of the campaign under "Your best on each

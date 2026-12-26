@@ -138,7 +138,7 @@ function crossing(
 }
 
 /* a walk or a drop between floors at these heights, under the two sectors' ceilings, or neither */
-function step(
+export function step(
     a: Sector,
     b: Sector,
     floors: { from: number; to: number },
