@@ -24,9 +24,20 @@
       "rivalsOrPlayers": "dots"
     }
   },
-  "vitals": ["health", "armor", "kills", "items", "secrets", "levelSeconds"],
+  "vitals": [
+    "health",
+    "armor",
+    "kills",
+    "items",
+    "secrets",
+    "levelSeconds"
+  ],
   "icons": "rom",
-  "reference": ["backstory", "how_to_play", "monsters"],
+  "reference": [
+    "backstory",
+    "how_to_play",
+    "monsters"
+  ],
   "links": [],
   "features": {
     "map.follow": {
@@ -170,13 +181,16 @@
       "seen": "Seen in the app beside the running game, on Freedoom's levels."
     },
     "items.details": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Seen in the app on maps built from Freedoom's levels."
     },
     "items.whereToFind": {
-      "state": "no"
+      "state": "partial",
+      "note": "A weapon or key in this level can be shown on its map, but nothing says which other levels have one."
     },
     "items.showOnMap": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Seen in the app on maps built from Freedoom's levels."
     },
     "missions.main": {
       "state": "yes"
@@ -199,8 +213,8 @@
       "state": "na"
     },
     "missions.showOnMap": {
-      "state": "partial",
-      "note": "Keys and exits can be shown from the list, but secrets cannot."
+      "state": "yes",
+      "seen": "Seen in the app on maps built from Freedoom's levels."
     },
     "missions.timeline": {
       "state": "yes"
@@ -213,7 +227,8 @@
       "state": "na"
     },
     "ref.onScreen": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Seen in the app on maps built from Freedoom's levels."
     },
     "ref.howToPlay": {
       "state": "yes",

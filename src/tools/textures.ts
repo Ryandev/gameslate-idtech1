@@ -213,6 +213,21 @@ export class DoomGraphics {
     }
 }
 
+/** A picture lump by name (the status bar's, a letter), and how far left and up of its place the
+ * engine draws it; null when these WADs lack it. */
+export function findPicture(
+    wads: readonly Wad[],
+    name: string,
+): { img: Rgba; left: number; top: number } | null {
+    const lump = lastLump(wads, name);
+    if (!lump || lump.length < 8) return null;
+    const [width, height] = [lump.readInt16LE(0), lump.readInt16LE(2)];
+    if (width <= 0 || height <= 0) return null;
+    const img: Rgba = { width, height, pixels: new Uint8Array(width * height * 4) };
+    drawPatch(painter(img, paletteOf(wads)), lump, { x: 0, y: 0 });
+    return { img, left: lump.readInt16LE(4), top: lump.readInt16LE(6) };
+}
+
 /**
  * A sprite (a picture between `S_START` and `S_END`) from these WADs at its own size, or null
  * when they don't have it. Its offsets are left out: an icon is the picture alone.

@@ -11,8 +11,8 @@ import { DOOM_KEY_IDS, type DoomKeyId, type DoomWeaponId } from './decode.js';
 import { EMPTY_CATALOGUE } from './empty-catalogue.js';
 import { KEY_COLOURS, keyLyingFlag } from './guide-flags.js';
 import { itemGuideOf } from './item-guide.js';
-import { DOOM_MANUAL } from './manual.js';
-import { BESTIARY_NOTES_FILE, MONSTER_FILTERS } from './monsters.js';
+import { DOOM_MANUAL, DOOM_MANUAL_PAGES } from './manual.js';
+import { BESTIARY_NOTES_FILE, MONSTER_FILTERS, MONSTERS_SECTION_ID } from './monsters.js';
 import {
     AMMO_NAMES,
     BACKPACK_NAME,
@@ -219,6 +219,7 @@ export const catalogue: Catalogue = {
     flagSets: ['secrets'],
     /* the game's manual (manual.ts; manual.test.ts holds it, DOOMREF-01 to DOOMREF-05) */
     reference: DOOM_MANUAL,
+    manual: DOOM_MANUAL_PAGES,
     /* a tapped weapon or key says what it does (DOOM-38) */
     itemGuide: ITEM_GUIDE,
     /* whose names the IWAD goes by (names.ts): none shuffles anything */
@@ -347,7 +348,7 @@ export const catalogue: Catalogue = {
     actorNotes: {
         file: BESTIARY_NOTES_FILE,
         reference: {
-            id: 'monsters',
+            id: MONSTERS_SECTION_ID,
             title: 'Monsters',
             intro: 'Every kind of monster your levels place, read from your own WADs.',
             namesSafe: true,

@@ -8,6 +8,7 @@ import { decodeDoomSnapshot } from './decode.js';
 import { rawSnapshot } from './decode-fixture.js';
 import { doomNamesIn } from './doom-names-in.js';
 import { DOOM_MANUAL } from './manual.js';
+import { ON_SCREEN_CALLOUTS } from './on-screen-text.js';
 import { GAME_TITLES, KEY_FORMS, SKILL_LEVELS } from './manual-text.js';
 import { MONSTERS } from './monsters.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
@@ -36,7 +37,7 @@ function stringsOf(value: unknown): string[] {
 }
 
 /* Every string the manual draws, whatever field it sits in. */
-const manualText = (): string[] => stringsOf(DOOM_MANUAL);
+const manualText = (): string[] => stringsOf([DOOM_MANUAL, ON_SCREEN_CALLOUTS]);
 
 const sectionById = (id: string) => {
     const s = DOOM_MANUAL.find(x => x.id === id);
@@ -213,6 +214,7 @@ describe('the Doom manual (Ref)', () => {
         const text = [
             ...DOOM_MANUAL.flatMap(s => [s.title, s.intro ?? '']),
             ...DOOM_MANUAL.flatMap(s => s.entries.map(e => stringsOf(e).join(' '))),
+            ...ON_SCREEN_CALLOUTS.map(c => `${c.label} ${c.text}`),
         ];
         for (const [turn, pattern] of TURNS) expect(text.filter(t => pattern.test(t)), turn).toEqual([]);
     });

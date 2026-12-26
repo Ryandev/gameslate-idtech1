@@ -1,5 +1,7 @@
-import type { ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
+import type { Manual, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
 import { DOOM_BACKSTORY, DOOM_HOW_TO_PLAY, type DoomManualEntry } from './manual-text.js';
+import { MONSTERS_SECTION_ID } from './monsters.js';
+import { ON_SCREEN_CALLOUTS, ON_SCREEN_PICTURE } from './on-screen-text.js';
 
 /*
  * Ref read like the game's manual (the maintainer's Ref trial, 2026-12-21): the Backstory and How
@@ -38,3 +40,22 @@ export const DOOM_MANUAL: ReferenceSection[] = [
         entries: DOOM_HOW_TO_PLAY.map(e => entryOf('how', e)),
     },
 ];
+
+/**
+ * Ref's pages, in the order Castlevania's go (DOOMREF-06): each section above and the monsters
+ * have one, as text on no page would be lost.
+ */
+export const DOOM_MANUAL_PAGES: Manual = {
+    sections: [
+        { id: 'story', title: 'Story', kind: 'story', ref: 'backstory' },
+        {
+            id: 'on_screen',
+            title: 'On screen',
+            kind: 'onScreen',
+            picture: ON_SCREEN_PICTURE,
+            callouts: ON_SCREEN_CALLOUTS,
+        },
+        { id: 'how_to_play', title: 'How to play', kind: 'items', ref: 'how_to_play' },
+        { id: 'monsters', title: 'Monsters', kind: 'bestiary', ref: MONSTERS_SECTION_ID },
+    ],
+};

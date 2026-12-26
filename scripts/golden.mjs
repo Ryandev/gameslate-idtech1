@@ -13,6 +13,7 @@ const NAMES = 'src/tools/names.freedoom.test.ts';
 const MESH_SECRETS = 'src/tools/mesh-secrets.test.ts';
 const ROUTE = 'src/tools/route.test.ts';
 const PICKUPS = 'src/pickup-text.test.ts';
+const SCREEN = 'src/tools/on-screen.test.ts';
 const HERE = import.meta.dirname;
 
 const run = (args, options) => {
@@ -34,7 +35,7 @@ run(
     [
         path.join(HERE, '../node_modules/vitest/vitest.mjs'),
         'run',
-        ...(update ? [GOLDEN] : [GOLDEN, NAMES, MESH_SECRETS, ROUTE, PICKUPS]),
+        ...(update ? [GOLDEN] : [GOLDEN, NAMES, MESH_SECRETS, ROUTE, PICKUPS, SCREEN]),
     ],
     {
         stdio: 'inherit',

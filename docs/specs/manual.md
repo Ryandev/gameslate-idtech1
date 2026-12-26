@@ -4,7 +4,7 @@ What the maintainer's Ref trial (2026-12-21) asked of every pack: Ref read like 
 used to come with games. Doom's, after TimeSplitters 2's, Star Fox 64's and Final Fantasy
 Tactics' (the lead's brief, 2026-12-23).
 
-- **DOOMREF-01** Ref reads Backstory, How to Play, then the Monsters the player's WADs build
+- **DOOMREF-01** Ref holds Backstory, How to Play, then the Monsters the player's WADs build
   (DOOM-17), in our own words from three sources or more, every fact held by two that agree, each
   entry drawing more than its title. _(the lead's brief, 2026-12-23)_
 - **DOOMREF-02** There is no Story So Far: the pack reads no save, only the level being played,
@@ -28,3 +28,11 @@ Tactics' (the lead's brief, 2026-12-23).
   and power-up pickup with its amount or time; and the rules a level runs by: episode (where there are several) then skill,
   the default skill, either key form opening its colour's doors, keys staying in their level, the
   exit's tally, no lives, infighting. _(the lead's brief, 2026-12-23)_
+- **DOOMREF-06** Ref is drawn as pages, in the order Castlevania's go: Story, On screen, How to play,
+  Monsters, with every section on one. On screen numbers what the game draws over play on a picture
+  of it: the ammo, health, arms, face, armour, keys, each kind's ammo, the weapon held and the
+  messages, each number beside its thing and over no digit on a phone, then the screen's colours and
+  what the game never shows. The picture is put together from the player's own IWAD when their maps
+  are built, each part where the engine draws it, in a plain room of the game's own textures; an
+  IWAD that lacks a part gives none and the page has an empty frame. No note uses a name that
+  differs between Doom and Freedoom. _(the lead's brief, 2026-12-26)_

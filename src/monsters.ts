@@ -25,6 +25,9 @@
 import type { ActorFilter } from '@gameslate/sdk';
 import { getPickupName, type GameNames } from './names.js';
 
+/** Ref's list of monsters, which its page draws (manual.ts). */
+export const MONSTERS_SECTION_ID = 'monsters';
+
 /** Ref's monster list: the asset that builds it, and the notes file the catalogue names (a
  * `notes` output's path). Here, not in tools/, so the live bundle's catalogue imports no asset code. */
 export const BESTIARY_ASSET = 'enemies';

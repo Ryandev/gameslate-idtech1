@@ -12,6 +12,7 @@ import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { DOOM_CAMPAIGNS, campaignForWads, campaignMapId, wadStem } from '../campaigns.js';
 import { packAtlas } from './atlas.js';
 import { buildIcons, ICON_ASSET, iconNotes } from './icons.js';
+import { buildOnScreen } from './on-screen.js';
 import { bestiaryNotes, buildBestiary, type BestiaryCampaign } from './bestiary.js';
 import { BESTIARY_ASSET } from '../monsters.js';
 import { namesFor, type GameNames } from '../names.js';
@@ -235,7 +236,7 @@ function buildFrom(
     }
     if (id === ICON_ASSET) {
         const iwads = iwadsOf(campaigns);
-        return iwads.length ? buildIcons(iwads) : null;
+        return iwads.length ? [...buildIcons(iwads), ...buildOnScreen(iwads)] : null;
     }
     for (const c of campaigns) {
         if (id === `${ATLAS_PREFIX}${c.id}`) {
@@ -287,7 +288,7 @@ export function doomAssetExtractor(): AssetExtractor {
                 return { assets: [], notes: ['no known Doom campaign in these files', ...skipped] };
             const iwads = iwadsOf(found);
             const icons = iwads.length
-                ? [{ id: ICON_ASSET, label: "The inventory's pictures" }]
+                ? [{ id: ICON_ASSET, label: "The inventory's and Ref's pictures" }]
                 : [];
             return {
                 assets: [
