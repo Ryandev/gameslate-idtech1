@@ -1,59 +1,18 @@
----
-gameId: doom
-title: Doom (idTech 1)
-builds:
-  - id: 4c82b6ce72a4173179c49c6b13538376fe92e3e4
-    label: dsda-doom 0.30.1 (Linux x64)
-    verification: live_played
-  - id: d7571049a9455d37f275caf452832f9fee9fc7d7802128c2beffe7d9011eb2ce
-    label: Chocolate Doom (WebAssembly, the demo page's engine)
-    verification: attract_only
-map:
-  status: done
-  assetSource: local_files
-  geometry: 3d_mesh
-  layers: single
-  controls:
-    panZoom: true
-    rotate2d: true
-    tilt3d: true
-  player:
-    position: true
-    heading: true
-    roomOrFloor: false
-  actors:
-    enemies: dots
-    npcs: none
-    rivalsOrPlayers: dots
-  pins:
-    exits: true
-    collectiblesOrItems: true
-    objectives: true
-    pointsOfInterest: true
-    autoHideCollected: true
-    customNotes: true
-    wayfinding: true
-panels:
-  vitals: [health, armor, kills, items, secrets, levelSeconds]
-  inventory:
-    items: full
-    equipment: true
-    counters: true
-    icons: rom
-  missions:
-    main: true
-    side: false
-    collectibles: false
-  reference: [backstory, how_to_play, monsters]
-  timelines: true
-  ai:
-    stateFacts: true
-    chips: true
-    curatedHints: false
-    wayfindNudges: true
----
-
 # Doom (idTech 1)
+
+<!-- gameslate:game-support:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Doom (idTech 1)](README.md) | `4c82b6ce…` (live), `d7571049…` (attract) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading), enemies (dots), rivals/players | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main) | ref (3), timeline, chips, wayfind UI |
+
+**3.5 stars: 74%**
+
+Map 19 of 26, Items 5 of 8, Missions 3 of 5, Manual 4 of 10, Chat 2 of 3
+
+Not in this game: Switch floors (A level is one floor, as no room lies above another); Floor names as in the game (A level is one floor, as no room lies above another); Other floors shown faintly (A level is one floor, as no room lies above another); Whole map (Each level is its own place, and none joins the next); People (There is nobody to meet, only monsters); Tap a stair to change floor (A level is one floor, as no room lies above another); Level and experience (There are no levels or experience to gain); Side missions (Every level is part of the main game); Optional bosses (Every boss is part of the main game); Collectibles (The only things to collect are a level's secrets, which are listed with its objectives); Controls on a picture of the controller (The game is played with a keyboard and mouse); Moves, spells or songs (There are no moves, spells or songs to learn); Buttons for each move (There are no moves, spells or songs to learn); People (There is nobody to meet, only monsters)
+
+<!-- gameslate:game-support:end -->
 
 ## Builds & Asset Extraction
 
@@ -96,7 +55,7 @@ panels:
 - **Not shown:** the Outline view doesn't mark floors that hurt (nukage, lava): only the Drawn view shows them, by their own textures, and not inside a secret or past one (DOOM-35). Nor is a secret room's floor shaded: it stays purple.
 - **Not shown:** items dropped during play (a zombie's clip, a shotgun guy's shotgun) have no pins: pins come from the map's placed THINGS only.
 - **Not shown:** multiplayer-only items, and items placed on no single-player skill, have no pins (`skillGate`, `src/tools/pins.ts`).
-- **Not shown:** the map doesn't name the room or sector the player is in (front matter: `roomOrFloor: false`). Co-op's other marines, an attract demo's co-op reels included, are drawn as Player 2 and up (DOOM-16); deathmatch's are too, as partners, since the game doesn't tell a rival from a partner.
+- **Not shown:** the map doesn't name the room or sector the player is in. Co-op's other marines, an attract demo's co-op reels included, are drawn as Player 2 and up (DOOM-16); deathmatch's are too, as partners, since the game doesn't tell a rival from a partner.
 - **Not shown:** Ref has no Story So Far: the pack reads no save, only the level being played, and a part opened by the live level would close again on the title. So the Backstory tells only the first Doom's setup, up to the base's door, and neither Doom II's, Final Doom's nor the add-ons' setups (each would tell how an earlier game ends). A gate that stays open would need the levels finished: `dsda-doom` 0.30.1 does keep a count of exits per map, which Missions reads (`wad_stats`, DOOM-24), but nothing gates a Backstory part on it yet.
 - **Not shown:** How to Play gives no keys for moving and turning: the 1993 release and `dsda-doom` 0.30.1's defaults differ there, so it names only the keys the two share and points to `dsda-doom`'s options; nor a pad's buttons.
 - **Not shown:** Ref has no weapons or items section beyond How to Play (the Inventory shows each weapon's and key's picture), no written walkthrough, and the AI has no curated hints for Doom (`hints.json` is empty): Missions has the level guide the extractor generates from the map (DOOM-13) beside the kill, item and secret ratios.

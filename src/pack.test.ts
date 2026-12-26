@@ -1,5 +1,12 @@
 import fs from 'node:fs';
-import { checkCatalogue, contrast, counterByRole, mixColours, type GameState } from '@gameslate/sdk';
+import {
+    checkCatalogue,
+    contrast,
+    counterByRole,
+    mixColours,
+    parseSupportFile,
+    type GameState,
+} from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import pack from './pack.js';
 import { PICKUP_CATEGORIES } from './tools/pins.js';
@@ -72,16 +79,19 @@ describe('doom pack', () => {
         });
     });
 
-    it('ships a schema-aligned support README and top-level summary row', () => {
+    it('ships a support record, a README of the usual parts and a top-level summary row', () => {
         const gameReadme = fs.readFileSync(new URL('./README.md', import.meta.url), 'utf8');
         const repoReadme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-        const fmMatch = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(gameReadme);
-        expect(fmMatch).not.toBeNull();
-        const [, fm = '', body = ''] = fmMatch ?? [];
-        expect(fm).toContain(`gameId: ${pack.id}`);
+        const record = parseSupportFile(
+            fs.readFileSync(new URL('./support.json', import.meta.url), 'utf8'),
+        );
+        expect(record.gameId).toBe(pack.id);
+        const buildIds = record.builds.map(b => b.id);
         for (const buildId of doomPlugin.supportedBuildIds.keys()) {
-            expect(fm).toContain(`- id: ${buildId}`);
+            expect(buildIds).toContain(buildId);
         }
+        /* YAML at the README's top as well would be a second record, free to disagree */
+        expect(gameReadme).not.toMatch(/^---/);
         let lastPos = -1;
         for (const heading of [
             '## Builds & Asset Extraction',
@@ -90,7 +100,7 @@ describe('doom pack', () => {
             '## Limitations',
             '## Verification',
         ]) {
-            const idx = body.indexOf(heading);
+            const idx = gameReadme.indexOf(heading);
             expect(idx, heading).toBeGreaterThan(lastPos);
             lastPos = idx;
         }

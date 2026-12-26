@@ -1,0 +1,285 @@
+{
+  "gameId": "doom",
+  "title": "Doom (idTech 1)",
+  "builds": [
+    {
+      "id": "4c82b6ce72a4173179c49c6b13538376fe92e3e4",
+      "label": "dsda-doom 0.30.1 (Linux x64)",
+      "verification": "live_played"
+    },
+    {
+      "id": "d7571049a9455d37f275caf452832f9fee9fc7d7802128c2beffe7d9011eb2ce",
+      "label": "Chocolate Doom (WebAssembly, the demo page's engine)",
+      "verification": "attract_only"
+    }
+  ],
+  "map": {
+    "status": "done",
+    "assetSource": "local_files",
+    "geometry": "3d_mesh",
+    "layers": "single",
+    "actors": {
+      "enemies": "dots",
+      "npcs": "none",
+      "rivalsOrPlayers": "dots"
+    }
+  },
+  "vitals": ["health", "armor", "kills", "items", "secrets", "levelSeconds"],
+  "icons": "rom",
+  "reference": ["backstory", "how_to_play", "monsters"],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "map.hybrid": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "map.tilt3d": {
+      "state": "yes",
+      "seen": "Seen in the app on maps built from Freedoom's levels."
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "map.floors": {
+      "state": "na"
+    },
+    "map.floorNames": {
+      "state": "na"
+    },
+    "map.floorsBelow": {
+      "state": "na"
+    },
+    "map.wholeMap": {
+      "state": "na"
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "Every level in the player's own game files is built, checked on all of Freedoom's."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "partial",
+      "note": "What the game's own map never draws is left out, but secret rooms are shown and marked from the start."
+    },
+    "map.enemies": {
+      "state": "partial",
+      "note": "Every monster is shown live except Lost Souls and the last boss of Doom II."
+    },
+    "map.enemyPictures": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "map.enemyHealthBars": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "map.enemyTips": {
+      "state": "yes",
+      "seen": "Every monster's card has a tip, looked at in the app."
+    },
+    "map.bosses": {
+      "state": "partial",
+      "note": "The Cyberdemon, Spider Mastermind and Barons of Hell are marked, but not the last boss of Doom II."
+    },
+    "map.bossTips": {
+      "state": "partial",
+      "note": "The Cyberdemon, Spider Mastermind and Barons of Hell have a tip, but not the last boss of Doom II."
+    },
+    "map.people": {
+      "state": "na"
+    },
+    "map.rivals": {
+      "state": "yes",
+      "seen": "Other players were seen on the Map in the game's own co-op demo."
+    },
+    "map.items": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "map.exits": {
+      "state": "yes",
+      "seen": "Seen in the app on maps built from Freedoom's levels."
+    },
+    "map.stairLinks": {
+      "state": "na"
+    },
+    "map.pointsOfInterest": {
+      "state": "yes",
+      "seen": "Secrets, doors and switches were seen in the app beside the running game."
+    },
+    "map.clearsFound": {
+      "state": "yes",
+      "seen": "Seen ticking as things were picked up in the running game."
+    },
+    "map.nextMarked": {
+      "state": "no"
+    },
+    "map.routes": {
+      "state": "partial",
+      "note": "A route reaches any pin in the level, but takes every switch as already pressed and every door as opened."
+    },
+    "items.carried": {
+      "state": "yes"
+    },
+    "items.equipment": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "items.level": {
+      "state": "na"
+    },
+    "items.gamePictures": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "no"
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "yes"
+    },
+    "missions.walkthrough": {
+      "state": "partial",
+      "note": "Each level lists its keys in order, its exit and its secrets, but not the steps between them."
+    },
+    "missions.side": {
+      "state": "na"
+    },
+    "missions.optionalBosses": {
+      "state": "na"
+    },
+    "missions.requirements": {
+      "state": "yes",
+      "seen": "Each exit says which keys it needs, seen in the app beside the running game."
+    },
+    "missions.collectibles": {
+      "state": "na"
+    },
+    "missions.showOnMap": {
+      "state": "partial",
+      "note": "Keys and exits can be shown from the list, but secrets cannot."
+    },
+    "missions.timeline": {
+      "state": "yes"
+    },
+    "ref.controls": {
+      "state": "partial",
+      "note": "Only the keys that every version shares are given, not those for moving and turning."
+    },
+    "ref.controllerPicture": {
+      "state": "na"
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Seen in the app on maps built from Freedoom's levels."
+    },
+    "ref.moves": {
+      "state": "na"
+    },
+    "ref.moveButtons": {
+      "state": "na"
+    },
+    "ref.enemies": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "ref.enemyPictures": {
+      "state": "yes",
+      "seen": "Seen in the app beside the running game, on Freedoom's levels."
+    },
+    "ref.enemyWeaknesses": {
+      "state": "yes",
+      "seen": "Every monster has its health and how to fight it, taken from the game's own numbers."
+    },
+    "ref.enemyFilters": {
+      "state": "partial",
+      "note": "Monsters can be narrowed to bosses, but not to the level you are in."
+    },
+    "ref.storySoFar": {
+      "state": "no"
+    },
+    "ref.backstory": {
+      "state": "partial",
+      "note": "It tells how the first Doom begins, but not how Doom II, Final Doom or the add-ons do."
+    },
+    "ref.people": {
+      "state": "na"
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "no"
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "The chat is told the level's counts, health, armour and skill, as read from the running game."
+    },
+    "chat.suggestions": {
+      "state": "yes"
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.floors": "A level is one floor, as no room lies above another",
+    "map.floorNames": "A level is one floor, as no room lies above another",
+    "map.floorsBelow": "A level is one floor, as no room lies above another",
+    "map.wholeMap": "Each level is its own place, and none joins the next",
+    "map.people": "There is nobody to meet, only monsters",
+    "map.stairLinks": "A level is one floor, as no room lies above another",
+    "items.level": "There are no levels or experience to gain",
+    "missions.side": "Every level is part of the main game",
+    "missions.optionalBosses": "Every boss is part of the main game",
+    "missions.collectibles": "The only things to collect are a level's secrets, which are listed with its objectives",
+    "ref.controllerPicture": "The game is played with a keyboard and mouse",
+    "ref.moves": "There are no moves, spells or songs to learn",
+    "ref.moveButtons": "There are no moves, spells or songs to learn",
+    "ref.people": "There is nobody to meet, only monsters"
+  }
+}
