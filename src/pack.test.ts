@@ -28,10 +28,10 @@ describe('doom pack', () => {
         expect(checkCatalogue(pack.catalogue)).toEqual([]);
     });
 
-    /* describeSecret says which secret and where, then how it opens: the card stops before that. */
-    it("cuts a secret's card to which secret and where", () => {
+    /* the goal's line says which secret, describeSecret where, then how it opens: the card stops before that */
+    it("DOOM-37: cuts a secret's card to where it is", () => {
         const secrets = pack.catalogue.pinCategories?.find(c => c.id === 'secrets');
-        expect(secrets?.cardSentences).toBe(2);
+        expect(secrets?.cardSentences).toBe(1);
     });
 
     it('DOOM-21: calls a found secret\'s pin "Found"', () => {

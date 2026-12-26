@@ -10,7 +10,7 @@
 import { evaluate, type Condition, type GameState, type MapLandmark } from '@gameslate/sdk';
 import { doorOpenedFlag, keyDoneFlag, levelFinishedFlag, switchUsedFlag, type KeyColourName } from '../guide-flags.js';
 import { distance } from './distance.js';
-import { levelFacts, type KeyPlace } from './guide.js';
+import { isPinOfKey, levelFacts, type KeyPlace } from './guide.js';
 import { getSector, sideSector, type Level, type Linedef } from './level.js';
 import { levelToNavGraph, step } from './nav.js';
 import { pressSectors } from './reach.js';
@@ -230,10 +230,10 @@ function neededOf(level: Level, world: World, tasks: readonly Task[], goal: Task
 
 /* ---- the level's tasks ---- */
 
-function keyTasks(mapId: string, keys: readonly KeyPlace[], pinned: ReadonlySet<string>): Task[] {
+function keyTasks(mapId: string, keys: readonly KeyPlace[], pins: readonly MapLandmark[]): Task[] {
     return keys.flatMap(key => {
-        const thing = key.things.map(t => `thing_${t}`).find(id => pinned.has(id));
-        if (thing === undefined) return [];
+        const pin = pins.find(p => isPinOfKey(p, key));
+        if (!pin) return [];
         /* either form of a colour opens its doors, so holding one is having done this */
         const flags = keys
             .filter(k => k.colour === key.colour)
@@ -242,7 +242,7 @@ function keyTasks(mapId: string, keys: readonly KeyPlace[], pinned: ReadonlySet<
         return [
             {
                 kind: 'key' as const,
-                pinId: thing,
+                pinId: pin.id,
                 done: flags.length === 1 && only ? only : { any: flags },
                 at: key.sectors,
                 needs: undefined,
@@ -318,7 +318,7 @@ export function planRoute(
     };
     const pinned = new Set(pins.map(p => p.id));
     const tasks = [
-        ...keyTasks(mapId, keys.filter(k => k.skills.includes(skill)), pinned),
+        ...keyTasks(mapId, keys.filter(k => k.skills.includes(skill)), pins),
         ...openerTasks(level, mapId, openers, pinned),
     ];
     const plans = exitTasks(level, mapId, pins).flatMap(goal => {

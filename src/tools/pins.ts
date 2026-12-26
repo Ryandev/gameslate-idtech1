@@ -7,6 +7,7 @@ import { mechanismPins } from './mechanisms.js';
 import { describeSecret } from './secrets.js';
 import { isSecretSector, lineRole } from './specials.js';
 import { itemPresentFlag } from '../things.js';
+import { ITEM_THINGS, itemPinId, pickupText } from '../pickup-text.js';
 import { distance } from './distance.js';
 import { getPickupName, skillIdsOf, type DoomSkill, type GameNames } from '../names.js';
 
@@ -135,7 +136,7 @@ const PICKUP_MERGE_DISTANCE = 64;
 const EXIT_MERGE_DISTANCE = 128;
 
 /** An equivalent pin (same label and skill gating) already within `within`, if any. */
-function twinNear(pins: MapLandmark[], pin: MapLandmark, within: number): MapLandmark | undefined {
+function twinNear(pins: readonly MapLandmark[], pin: MapLandmark, within: number): MapLandmark | undefined {
     const gating = JSON.stringify(pin.hiddenWhen);
     return pins.find(
         p =>
@@ -145,7 +146,7 @@ function twinNear(pins: MapLandmark[], pin: MapLandmark, within: number): MapLan
     );
 }
 
-const hasTwinNear = (pins: MapLandmark[], pin: MapLandmark, within: number): boolean =>
+const hasTwinNear = (pins: readonly MapLandmark[], pin: MapLandmark, within: number): boolean =>
     twinNear(pins, pin, within) !== undefined;
 
 /* A merged pin is collected once every item it stands for is. */
@@ -156,8 +157,13 @@ function alsoCollectedBy(pin: MapLandmark, condition: Condition): void {
     else pin.collectedBy = { all: [existing, condition] };
 }
 
+interface PlacedPin {
+    pin: MapLandmark;
+    thing: Level['things'][number];
+}
+
 function pickups(level: Level, names: GameNames): MapLandmark[] {
-    const pins: MapLandmark[] = [];
+    const placed: PlacedPin[] = [];
     level.things.forEach((thing, index) => {
         const pickup = PICKUPS.get(thing.type);
         const gate = skillGate(thing.flags);
@@ -174,12 +180,19 @@ function pickups(level: Level, names: GameNames): MapLandmark[] {
             ...(tint ? { tint } : {}),
             collectedBy: pickedUp(thing),
         };
+        const text = pickupText(thing.type, names);
+        if (text) pin.context = text;
         if (gate.kind === 'gated') pin.hiddenWhen = gate.hiddenWhen;
-        const twin = twinNear(pins, pin, PICKUP_MERGE_DISTANCE);
+        const twin = twinNear(
+            placed.map(p => p.pin),
+            pin,
+            PICKUP_MERGE_DISTANCE,
+        );
         if (twin) alsoCollectedBy(twin, pickedUp(thing));
-        else pins.push(pin);
+        else placed.push({ pin, thing });
     });
-    return pins;
+    nameItemPins(level, placed);
+    return placed.map(p => p.pin);
 }
 
 function exits(level: Level): MapLandmark[] {
@@ -234,6 +247,20 @@ function secrets(level: Level, edges: Edge[][], named: readonly MapLandmark[]): 
     });
 }
 
+/* Each item the player can hold has one pin on a map under that id, for its card to find: one that is there
+ * on as many skills as any, and outside a secret where there is a choice. The rest keep their THINGS index. */
+function nameItemPins(level: Level, pins: readonly PlacedPin[]): void {
+    const isSecret = ({ pin }: PlacedPin) =>
+        isSecretSector(getSector(level, getSectorAt(level, pin.world[0], pin.world[2])).special);
+    const rank = (p: PlacedPin) => spawnSkills(p.thing.flags).length * 2 + (isSecret(p) ? 0 : 1);
+    for (const [type, item] of ITEM_THINGS) {
+        const [best] = pins
+            .filter(p => p.thing.type === type)
+            .sort((a, b) => rank(b) - rank(a));
+        if (best) best.pin.id = itemPinId(item);
+    }
+}
+
 /* An item lying inside a secret says so (its secret's pin explains how to get in). */
 function noteItemsInSecrets(
     level: Level,
@@ -242,10 +269,10 @@ function noteItemsInSecrets(
 ): void {
     for (const item of items) {
         const sector = getSectorAt(level, item.world[0], item.world[2]);
-        const secret = secretPins.find(p => p.id === `secret_${sector}`);
-        const ordinal = secret?.context?.match(/^Secret (\d+) of/)?.[1];
-        if (ordinal)
-            item.context = `Inside secret ${ordinal} (sector ${sector}); that secret's pin says how to get in.`;
+        const index = secretPins.findIndex(p => p.id === `secret_${sector}`);
+        if (index < 0) continue;
+        const inside = `Inside secret ${index + 1} (sector ${sector}); that secret's pin says how to get in.`;
+        item.context = [item.context, inside].filter(Boolean).join(' ');
     }
 }
 

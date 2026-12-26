@@ -166,20 +166,28 @@ function heightSentence(c: SecretCtx): string | undefined {
 /* where, when the map has no notable pin outside the secret to place it by */
 export const NO_ANCHOR = 'No notable pin outside it to place it by; its marker shows where.';
 
-/** The sentences for one secret: which one, where, its height, how it opens. */
+const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** "About 9 m north of the Shotgun", for the secret's row; undefined with nothing to place it by. */
+export function secretWhere(point: Vertex, named: readonly MapLandmark[]): string | undefined {
+    const where = relativeTo(point, named);
+    return where === undefined ? undefined : capitalised(where);
+}
+
+/** The sentences for one secret: where, which one, its height, how it opens. */
 export function describeSecret(
     level: Level,
     secret: { sector: number; ordinal: number; total: number; point: Vertex },
     named: readonly MapLandmark[],
 ): string {
     const c: SecretCtx = { level, sector: secret.sector, named };
-    const where = relativeTo(secret.point, named);
+    const where = secretWhere(secret.point, named);
     const access = [...doorsInto(c), ...remoteTriggers(c), ...teleportersInto(c)].slice(0, 3);
     return [
+        /* always the first sentence: the card's goal line says which secret, and the pack's
+         * `secrets` category cuts the pin's own text after one, before how it opens */
+        where ? `${where}.` : NO_ANCHOR,
         `Secret ${secret.ordinal} of ${secret.total} on this map (sector ${secret.sector}).`,
-        /* always a second sentence: the pack's `secrets` category cuts the card after two, and
-         * what follows says how it opens */
-        where ? `It's ${where}.` : NO_ANCHOR,
         heightSentence(c),
         ...access,
     ]

@@ -98,7 +98,7 @@ no walkthrough text is written or committed.
   colours, open counts for each of them); the exit, and
   the secret exit where there is one, each with the keys it needs ("no key needed"; nothing
   said when no set of the map's keys reaches it on the graph); and each secret sector as a row,
-  numbered as its pin is and placed by its pin's description. A key's and an exit's pins name
+  numbered and placed as its pin is (DOOM-37). A key's and an exit's pins name
   their objective, so the row's "On Map" finds them. A key placed on some skills only is a row
   on those skills only. A door needs a key (its pin tinted, the route graph's way through it
   locked) only while nothing unlocked opens or moves it too: then any of its locked openers'
@@ -138,6 +138,16 @@ no walkthrough text is written or committed.
   run across, a floor that a boss's death lowers), or while the game doesn't say whether the step is
   done. Nothing shows it yet: the Map's and Missions' Next is a written walkthrough's, so this waits
   for a core that takes a level's own. _(the lead's brief, 2026-12-26)_
+- **DOOM-37** Every secret's row in Missions has "On Map": on every level its pin names the row's
+  objective. The row reads "Find secret 2 of 4", which its pin is then called on the Map, with the
+  place on the line under it ("About 8 m south-west of the Stimpack"): the place may name an item
+  the player hasn't found, which a pin's name must not. Its card says which secret and where, and
+  not how it opens. _(the lead's brief, 2026-12-26)_
+- **DOOM-38** A tap says something: a weapon or key in Items opens one or two sentences on what it
+  does, in our own words and its own game's names, naming no other item, and while the player lacks
+  it a button to one of its pins, where the level places it on their skill. That pin is one there
+  on as many skills as any, and outside a secret where there is a choice. On the Map the card of every weapon,
+  key, power-up, health and armour pickup says what it does. _(the lead's brief, 2026-12-26)_
 
 ## The player's best on each level
 

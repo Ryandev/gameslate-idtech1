@@ -7,7 +7,7 @@ import {
     levelFacts,
     needsText,
     routeLevel,
-    secretObjectiveLabel,
+    secretDetail,
     type ExitNeeds,
     type KeyPlace,
     type LevelFacts,
@@ -394,34 +394,18 @@ describe("the guide's templates", () => {
         );
     });
 
-    it("DOOM-13: a secret says where it is from its pin's description, when that places it", () => {
-        expect(
-            secretObjectiveLabel(
-                2,
-                5,
-                "Secret 2 of 5 on this map (sector 40). It's about 12 m west of the Medikit. Through a door (press Use).",
-            ),
-        ).toBe('Find secret 2 of 5, about 12 m west of the Medikit');
-        expect(
-            secretObjectiveLabel(
-                1,
-                1,
-                "Secret 1 of 1 on this map (sector 3). It's right by the Shotgun.",
-            ),
-        ).toBe('Find secret 1 of 1, right by the Shotgun');
-        expect(
-            secretObjectiveLabel(
-                1,
-                2,
-                'Secret 1 of 2 on this map (sector 3). No notable pin outside it to place it by; its marker shows where.',
-            ),
-        ).toBe('Find secret 1 of 2');
-    });
+    it.each([
+        ['About 12 m west of the Medikit. Secret 2 of 5 on this map (sector 40). Through a door (press Use).', 'About 12 m west of the Medikit'],
+        ['Right by the Shotgun. Secret 1 of 1 on this map (sector 3).', 'Right by the Shotgun'],
+        ['No notable pin outside it to place it by; its marker shows where. Secret 1 of 2 on this map (sector 3).', undefined],
+    ])("DOOM-37: a secret's row says where it is from its pin's description: %s", (context, detail) =>
+        expect(secretDetail(context)).toBe(detail),
+    );
 
-    it("DOOM-13: fails loud when a secret's description no longer says where it is", () => {
-        expect(() =>
-            secretObjectiveLabel(1, 1, 'Secret 1 of 1 on this map (sector 3). Somewhere.'),
-        ).toThrow(/doesn't say where/);
+    it("DOOM-37: fails loud when a secret's description no longer says where it is", () => {
+        expect(() => secretDetail('Somewhere. Secret 1 of 1 on this map (sector 3).')).toThrow(
+            /doesn't say where/,
+        );
     });
 });
 
@@ -448,11 +432,11 @@ describe("a map's location carries its guide", () => {
             },
             {
                 id: 'freedoom2.map01.secret.0',
-                label: expect.stringMatching(/^Find secret 1 of 1/),
+                label: 'Find secret 1 of 1',
                 completedByFlags: ['freedoom2.map01.secret_found.0'],
             },
         ]);
-        /* "On Map" finds the key's and the exit's pins by their objective */
+        /* DOOM-37: "On Map" finds every row's pin by its objective */
         expect(
             pinsOf(loc)
                 .filter(p => p.requiresObjective)
@@ -460,6 +444,7 @@ describe("a map's location carries its guide", () => {
         ).toEqual([
             ['Blue Skull Key', 'freedoom2.map01.key.blue_skull'],
             ['Secret Exit', 'freedoom2.map01.exit'],
+            ['Secret', 'freedoom2.map01.secret.0'],
         ]);
     });
 

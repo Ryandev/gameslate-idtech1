@@ -13,21 +13,18 @@ import {
     BACKPACK_NAME,
     DOOM_SKILLS,
     GAME_NAMES,
-    PICKUP_NAMES,
     SKILL_NAMES,
     WEAPON_NAMES,
     type GameNames,
     type Named,
 } from './names.js';
+import { PICKUP_EFFECTS, pickupNamed as pickup, type NameOf } from './pickup-text.js';
 
 /** An entry as written here; manual.ts gives it its section's id prefix. */
 export type DoomManualEntry = Readonly<Pick<ReferenceEntry, 'id' | 'title' | 'summary' | 'rows' | 'notes' | 'when'>>;
 
 /** The game whose names an entry uses, as its title says it: the catalogue's variant labels. */
 export const GAME_TITLES: Readonly<Record<GameNames, string>> = { doom: 'Doom', freedoom: 'Freedoom' };
-
-/** Names a thing as one game does. */
-type NameOf = (n: Named) => string;
 
 /* one entry per game, in its own names: Doom's keeps the id, Freedoom's is its own */
 const inEachGame = (
@@ -42,12 +39,12 @@ const inEachGame = (
         ...body(n => n[game]),
     }));
 
-/* a pickup by its THINGS type; names.ts lists every one the manual names */
-function pickup(type: number): Named {
-    const named = PICKUP_NAMES.get(type);
-    guardNotNull(named, `names.ts names no pickup of type ${type}`);
-    return named;
-}
+/* a health, armour or power-up pickup's row: its name, and what its card on the Map says */
+const effectRow = (nameOf: NameOf, type: number) => {
+    const detail = PICKUP_EFFECTS.get(type);
+    guardNotNull(detail, `pickup-text.ts says nothing of type ${type}`);
+    return { label: nameOf(pickup(type)), detail };
+};
 
 /** The skill levels in the order New Game lists them, as each game names them. */
 export const SKILL_LEVELS: readonly Named[] = DOOM_SKILLS.map(s => SKILL_NAMES[s]);
@@ -203,26 +200,17 @@ export const DOOM_HOW_TO_PLAY: readonly DoomManualEntry[] = [
     ...inEachGame('health', 'Health and armour', nameOf => ({
         summary: 'A new game gives you 100% health and no armour.',
         rows: [
-            { label: nameOf(pickup(2011)), detail: '+10% health, to at most 100%.' },
-            { label: nameOf(pickup(2012)), detail: '+25% health, to at most 100%.' },
-            { label: nameOf(pickup(2014)), detail: '+1% health, to at most 200%.' },
-            { label: nameOf(pickup(2013)), detail: '+100% health, to at most 200%.' },
-            { label: nameOf(pickup(2018)), detail: 'Armour up to 100%.' },
-            { label: nameOf(pickup(2019)), detail: 'Armour up to 200%.' },
-            { label: nameOf(pickup(2015)), detail: '+1% armour, to at most 200%.' },
-            { label: nameOf(pickup(83)), detail: `Health and armour both to 200%; new in ${nameOf(DOOM_II)}.` },
-            { label: nameOf(pickup(2023)), detail: 'A far heavier punch until the level ends, and health raised to 100%.' },
+            ...[2011, 2012, 2014, 2013, 2018, 2019, 2015].map(type => effectRow(nameOf, type)),
+            {
+                label: nameOf(pickup(83)),
+                detail: `${effectRow(nameOf, 83).detail.slice(0, -1)}; new in ${nameOf(DOOM_II)}.`,
+            },
+            effectRow(nameOf, 2023),
         ],
         notes: ['At 0% health you die.', 'Armour absorbs part of every hit, and is used up as it does.'],
     })),
     ...inEachGame('powerups', 'Power-ups', nameOf => ({
-        rows: [
-            { label: nameOf(pickup(2025)), detail: '1 minute: harmful floors don’t hurt you.' },
-            { label: nameOf(pickup(2024)), detail: '1 minute: enemies find you hard to hit.' },
-            { label: nameOf(pickup(2022)), detail: '30 seconds: nothing can hurt you.' },
-            { label: nameOf(pickup(2045)), detail: '2 minutes: dark places look lit.' },
-            { label: nameOf(pickup(2026)), detail: 'This level: the automap shows all of it, rooms not yet visited included.' },
-        ],
+        rows: [2025, 2024, 2022, 2045, 2026].map(type => effectRow(nameOf, type)),
     })),
     {
         id: 'dangers',

@@ -7,7 +7,7 @@
  * (guide-flags.ts, DOOM-15).
  */
 import type { GameState, MapLandmark, NavGraph, ObjectiveMeta } from '@gameslate/sdk';
-import { evaluate } from '@gameslate/sdk';
+import { evaluate, guardNotNull } from '@gameslate/sdk';
 import { DOOM_KEY_IDS } from '../decode.js';
 import {
     KEY_COLOURS,
@@ -21,6 +21,7 @@ import { KEY_THINGS } from '../things.js';
 import { getSectorAt, sideSector, type Level } from './level.js';
 import { pickupSectors, switchSectors } from './reach.js';
 import { ALL_SKILLS, spawnSkills } from './pins.js';
+import { itemPinId } from '../pickup-text.js';
 import { NO_ANCHOR } from './secrets.js';
 import { isSecretSector, lineRole, lineTrigger, type KeyColour } from './specials.js';
 import { KEY_NAMES, type GameNames } from '../names.js';
@@ -34,7 +35,7 @@ export interface KeyPlace {
     colour: KeyColourName;
     /** the sectors it can be picked up from (a map may place the same key more than once) */
     sectors: number[];
-    /** its THINGS indices, as the map's pins name them (`thing_<index>`) */
+    /** its THINGS indices: each pin but one is named by it (isPinOfKey) */
     things: number[];
     /** the skills any of them spawns on (state.difficulty values) */
     skills: string[];
@@ -56,6 +57,10 @@ export interface LevelFacts {
     /** the secret sectors, in sector order (the pins' numbering) */
     secrets: number[];
 }
+
+/** Whether a map's pin stands for this key: the one its card shows, or another by its index. */
+export const isPinOfKey = (pin: Pick<MapLandmark, 'id'>, key: KeyPlace): boolean =>
+    pin.id === itemPinId(key.id) || key.things.some(t => pin.id === `thing_${t}`);
 
 /** The keys a single-player game places, in the inventory's key order. */
 function keyPlaces(level: Level): KeyPlace[] {
@@ -292,19 +297,21 @@ export function keyObjectiveLabel(id: KeyId, doors: number, names: GameNames): s
     return doors > 0 ? `${get} (opens ${plural(doors, 'door')})` : get;
 }
 
-/* "It's about 9 m north of the Shotgun." or "It's right by the Shotgun.": describeSecret's second
- * sentence (secrets.ts), which always says where when the map has a pin to place it by */
-const SECRET_WHERE =
-    /^Secret \d+ of \d+ on this map \(sector \d+\)\. It's ((?:about|right by) [^.]+)\./;
+/* its number among the level's, as its pin's description gives it */
+const secretLabel = (ordinal: number, total: number): string => `Find secret ${ordinal} of ${total}`;
 
-export function secretObjectiveLabel(ordinal: number, total: number, context: string): string {
+/** Where a secret is, for the line under its row: its pin's first sentence (describeSecret), or
+ * none when the map has nothing to place it by. */
+export function secretDetail(context: string): string | undefined {
+    if (context.startsWith(NO_ANCHOR)) return undefined;
     const where = SECRET_WHERE.exec(context)?.[1];
     /* describeSecret's wording changed under this reader: say so rather than drop the where */
-    if (!where && !context.includes(NO_ANCHOR))
-        throw new Error(`secret ${ordinal}: its pin's description doesn't say where: ${context}`);
-    const which = `Find secret ${ordinal} of ${total}`;
-    return where ? `${which}, ${where}` : which;
+    guardNotNull(where, () => `a secret's description doesn't say where it is: ${context}`);
+    return where;
 }
+
+/* "About 9 m north of the Shotgun." or "Right by the Shotgun." */
+const SECRET_WHERE = /^((?:About|Right by) [^.]+)\./;
 
 /* ---- the objectives and their pins ---- */
 
@@ -338,7 +345,7 @@ function keyObjectives(
         /* a key placed on some skills only is a row on those only (DOOM-13); its pin names no
          * objective, since the core would hide it wherever the skill isn't read (a demo) */
         const gated = key.skills.length < ALL_SKILLS.length;
-        for (const pin of pins.filter(p => key.things.some(t => p.id === `thing_${t}`))) {
+        for (const pin of pins.filter(p => isPinOfKey(p, key))) {
             if (!gated) pin.requiresObjective = id;
             for (const door of doors) {
                 addLink(pin, 'Opens', door.id);
@@ -368,11 +375,17 @@ function secretObjectives(
     pins: readonly MapLandmark[],
 ): ObjectiveMeta[] {
     return secrets.map((sector, i) => {
-        const context = pins.find(p => p.id === `secret_${sector}`)?.context;
-        if (context === undefined) throw new Error(`${mapId}: secret ${sector} has no pin`);
+        const pin = pins.find(p => p.id === `secret_${sector}`);
+        guardNotNull(pin?.context, () => `${mapId}: secret ${sector} has no pin`);
+        const id = `${mapId}.secret.${sector}`;
+        pin.requiresObjective = id;
+        const detail = secretDetail(pin.context);
         return {
-            id: `${mapId}.secret.${sector}`,
-            label: secretObjectiveLabel(i + 1, secrets.length, context),
+            id,
+            /* the Map names the pin by this label, so the place, which may name an item the player
+             * hasn't found, stays out of it (SPOILERS-07) */
+            label: secretLabel(i + 1, secrets.length),
+            ...(detail ? { detail } : {}),
             completedByFlags: [secretFoundFlag(mapId, sector)],
         };
     });
@@ -389,8 +402,8 @@ export interface GuideInputs {
 
 /**
  * The map's objectives: its keys in order, its exit, its secrets. Marks the pins they point at
- * (in place): a key's and an exit's pins name their objective, so Missions' "On Map" finds them,
- * and a key links to the doors it opens.
+ * (in place): a key's, an exit's and a secret's pins name their objective, so Missions' "On Map"
+ * finds them, and a key links to the doors it opens.
  */
 export function levelGuide(level: Level, inputs: GuideInputs): ObjectiveMeta[] {
     const { mapId, graph, pins } = inputs;

@@ -10,6 +10,7 @@ import { ATTRACT_DEMO_FLAG, TITLE_LOCATION_ID } from './campaigns.js';
 import { DOOM_KEY_IDS, type DoomKeyId, type DoomWeaponId } from './decode.js';
 import { EMPTY_CATALOGUE } from './empty-catalogue.js';
 import { KEY_COLOURS, keyLyingFlag } from './guide-flags.js';
+import { itemGuideOf } from './item-guide.js';
 import { DOOM_MANUAL } from './manual.js';
 import { BESTIARY_NOTES_FILE, MONSTER_FILTERS } from './monsters.js';
 import {
@@ -164,6 +165,8 @@ const COUNTERS: CatalogueCounter[] = [
 const KEYS: CatalogueItem[] = KEY_HOLDABLES.flatMap(itemsOf);
 const WEAPONS: CatalogueItem[] = WEAPON_HOLDABLES.flatMap(itemsOf);
 
+const ITEM_GUIDE = [...KEY_HOLDABLES, ...WEAPON_HOLDABLES].flatMap(itemGuideOf);
+
 const KEY_CHIPS: CatalogueChip[] = KEYS.map(k => ({
     id: `use_${k.id}`,
     label: `Which door needs the ${k.label}?`,
@@ -216,6 +219,8 @@ export const catalogue: Catalogue = {
     flagSets: ['secrets'],
     /* the game's manual (manual.ts; manual.test.ts holds it, DOOMREF-01 to DOOMREF-05) */
     reference: DOOM_MANUAL,
+    /* a tapped weapon or key says what it does (DOOM-38) */
+    itemGuide: ITEM_GUIDE,
     /* whose names the IWAD goes by (names.ts): none shuffles anything */
     variants: [
         { id: 'doom', label: 'Doom' },
@@ -261,14 +266,14 @@ export const catalogue: Catalogue = {
      * lands.
      */
     pinCategories: [
-        /* a secret's card says which one and where (describeSecret's first two sentences); how it
-         * opens waits for the player to ask */
+        /* a secret's card says where it is (describeSecret's first sentence), after its goal's line
+         * says which one; how it opens waits for the player to ask */
         {
             id: 'secrets',
             label: 'Secrets',
             shownByDefault: true,
             icon: 'secret',
-            cardSentences: 2,
+            cardSentences: 1,
             doneWord: 'Found',
         },
         /* a door is gone through again: once opened it keeps its route and its line in the AI's list */

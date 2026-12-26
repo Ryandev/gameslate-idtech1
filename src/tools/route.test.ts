@@ -57,7 +57,7 @@ const lockedRoom = (key = BLUE_KEYCARD, flags?: number) =>
 describe("DOOM-36: a level's route", () => {
     it('is the key, its door, then the exit', () => {
         expect(planOf(lockedRoom())?.steps).toEqual([
-            { kind: 'key', pinId: 'thing_1', done: { flag: 'm.key_done.blue_keycard' } },
+            { kind: 'key', pinId: 'item_blue_keycard', done: { flag: 'm.key_done.blue_keycard' } },
             { kind: 'door', pinId: 'door_1', done: { flag: 'm.door_opened.1' } },
             { kind: 'exit', pinId: 'exit_5', done: { flag: 'm.finished' } },
         ]);

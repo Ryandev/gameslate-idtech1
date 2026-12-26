@@ -129,7 +129,7 @@ describe('DOOM-18: item pins are named as the game being played names them', () 
     }));
     const labels = (names: GameNames) =>
         (squareRoom(every, {}, names).location.map?.layers[0]?.landmarks ?? [])
-            .filter(p => p.id.startsWith('thing_') && p.kind !== 'entry')
+            .filter(p => /^(thing|item)_/.test(p.id) && p.kind !== 'entry')
             .map(p => p.label);
 
     it("names each by Freedoom's name in a Freedoom game", () => {
@@ -176,7 +176,7 @@ describe('levelToLocation on a square room', () => {
     it('pins the start, the gated keycard, the exit and the secret; skips enemies and multiplayer things', () => {
         expect(landmarks.map(l => [l.id, l.label, l.kind])).toEqual([
             ['thing_0', 'Player Start', 'entry'],
-            ['thing_1', 'Blue Keycard', 'objective'],
+            ['item_blue_keycard', 'Blue Keycard', 'objective'],
             ['exit_1', 'Exit', 'exit'],
             ['secret_0', 'Secret', 'poi'],
         ]);
