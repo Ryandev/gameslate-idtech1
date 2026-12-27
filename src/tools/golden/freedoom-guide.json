@@ -17,7 +17,7 @@
       },
       {
         "id": "freedoom1.e1m1.secret.52",
-        "label": "Find secret 1 of 4",
+        "label": "Secret 1 of 4",
         "detail": "About 8 m north-west of the Strength Symbiote",
         "completedByFlags": [
           "freedoom1.e1m1.secret_found.52"
@@ -25,7 +25,7 @@
       },
       {
         "id": "freedoom1.e1m1.secret.86",
-        "label": "Find secret 2 of 4",
+        "label": "Secret 2 of 4",
         "detail": "About 8 m south-west of the Small Health Refill",
         "completedByFlags": [
           "freedoom1.e1m1.secret_found.86"
@@ -33,7 +33,7 @@
       },
       {
         "id": "freedoom1.e1m1.secret.128",
-        "label": "Find secret 3 of 4",
+        "label": "Secret 3 of 4",
         "detail": "About 30 m east of the Pump-action Shotgun",
         "completedByFlags": [
           "freedoom1.e1m1.secret_found.128"
@@ -41,7 +41,7 @@
       },
       {
         "id": "freedoom1.e1m1.secret.132",
-        "label": "Find secret 4 of 4",
+        "label": "Secret 4 of 4",
         "detail": "About 3 m north of the Force Field Armor Vest",
         "completedByFlags": [
           "freedoom1.e1m1.secret_found.132"
@@ -174,7 +174,7 @@
       },
       {
         "id": "freedoom2.map01.secret.85",
-        "label": "Find secret 1 of 3",
+        "label": "Secret 1 of 3",
         "detail": "About 13 m east of the Exit",
         "completedByFlags": [
           "freedoom2.map01.secret_found.85"
@@ -182,7 +182,7 @@
       },
       {
         "id": "freedoom2.map01.secret.130",
-        "label": "Find secret 2 of 3",
+        "label": "Secret 2 of 3",
         "detail": "About 5 m north of the Force Field Armor Vest",
         "completedByFlags": [
           "freedoom2.map01.secret_found.130"
@@ -190,7 +190,7 @@
       },
       {
         "id": "freedoom2.map01.secret.175",
-        "label": "Find secret 3 of 3",
+        "label": "Secret 3 of 3",
         "detail": "About 23 m south-east of the Small Health Refill",
         "completedByFlags": [
           "freedoom2.map01.secret_found.175"
@@ -276,7 +276,7 @@
       },
       {
         "id": "freedoom1.e1m2.secret.156",
-        "label": "Find secret 1 of 7",
+        "label": "Secret 1 of 7",
         "detail": "Right by the Backpack",
         "completedByFlags": [
           "freedoom1.e1m2.secret_found.156"
@@ -284,7 +284,7 @@
       },
       {
         "id": "freedoom1.e1m2.secret.173",
-        "label": "Find secret 2 of 7",
+        "label": "Secret 2 of 7",
         "detail": "About 15 m north-east of the Large Health Refill",
         "completedByFlags": [
           "freedoom1.e1m2.secret_found.173"
@@ -292,7 +292,7 @@
       },
       {
         "id": "freedoom1.e1m2.secret.206",
-        "label": "Find secret 3 of 7",
+        "label": "Secret 3 of 7",
         "detail": "About 5 m north-west of the Small Health Refill",
         "completedByFlags": [
           "freedoom1.e1m2.secret_found.206"
@@ -300,7 +300,7 @@
       },
       {
         "id": "freedoom1.e1m2.secret.259",
-        "label": "Find secret 4 of 7",
+        "label": "Secret 4 of 7",
         "detail": "About 7 m north-east of the Force Field Armor Vest",
         "completedByFlags": [
           "freedoom1.e1m2.secret_found.259"
@@ -308,7 +308,7 @@
       },
       {
         "id": "freedoom1.e1m2.secret.308",
-        "label": "Find secret 5 of 7",
+        "label": "Secret 5 of 7",
         "detail": "About 20 m west of the Pump-action Shotgun",
         "completedByFlags": [
           "freedoom1.e1m2.secret_found.308"
@@ -316,7 +316,7 @@
       },
       {
         "id": "freedoom1.e1m2.secret.335",
-        "label": "Find secret 6 of 7",
+        "label": "Secret 6 of 7",
         "detail": "Right by the Area Survey Map",
         "completedByFlags": [
           "freedoom1.e1m2.secret_found.335"
@@ -324,7 +324,7 @@
       },
       {
         "id": "freedoom1.e1m2.secret.358",
-        "label": "Find secret 7 of 7",
+        "label": "Secret 7 of 7",
         "detail": "About 4 m north-west of the Yellow Passcard",
         "completedByFlags": [
           "freedoom1.e1m2.secret_found.358"
@@ -531,7 +531,7 @@
       },
       {
         "id": "freedoom1.e4m3.secret.246",
-        "label": "Find secret 1 of 11",
+        "label": "Secret 1 of 11",
         "detail": "Right by the Attuned Force Field Armor Vest",
         "completedByFlags": [
           "freedoom1.e4m3.secret_found.246"
@@ -539,7 +539,7 @@
       },
       {
         "id": "freedoom1.e4m3.secret.249",
-        "label": "Find secret 2 of 11",
+        "label": "Secret 2 of 11",
         "detail": "About 15 m west of the Small Health Refill",
         "completedByFlags": [
           "freedoom1.e4m3.secret_found.249"
@@ -547,7 +547,7 @@
       },
       {
         "id": "freedoom1.e4m3.secret.263",
-        "label": "Find secret 3 of 11",
+        "label": "Secret 3 of 11",
         "detail": "About 7 m east of the Small Health Refill",
         "completedByFlags": [
           "freedoom1.e4m3.secret_found.263"
@@ -555,7 +555,7 @@
       },
       {
         "id": "freedoom1.e4m3.secret.270",
-        "label": "Find secret 4 of 11",
+        "label": "Secret 4 of 11",
         "detail": "About 4 m south of the Polaric Energy Weapon",
         "completedByFlags": [
           "freedoom1.e4m3.secret_found.270"
@@ -563,7 +563,7 @@
       },
       {
         "id": "freedoom1.e4m3.secret.276",
-        "label": "Find secret 5 of 11",
+        "label": "Secret 5 of 11",
         "detail": "About 14 m north-east of the Small Health Refill",
         "completedByFlags": [
           "freedoom1.e4m3.secret_found.276"
@@ -571,7 +571,7 @@
       },
       {
         "id": "freedoom1.e4m3.secret.289",
-        "label": "Find secret 6 of 11",
+        "label": "Secret 6 of 11",
         "detail": "About 14 m south of the Yellow Passcard",
         "completedByFlags": [
           "freedoom1.e4m3.secret_found.289"
@@ -579,7 +579,7 @@
       },
       {
         "id": "freedoom1.e4m3.secret.322",
-        "label": "Find secret 7 of 11",
+        "label": "Secret 7 of 11",
         "detail": "Right by the Blue Passcard",
         "completedByFlags": [
           "freedoom1.e4m3.secret_found.322"
@@ -587,7 +587,7 @@
       },
       {
         "id": "freedoom1.e4m3.secret.362",
-        "label": "Find secret 8 of 11",
+        "label": "Secret 8 of 11",
         "detail": "About 7 m east of the Small Health Refill",
         "completedByFlags": [
           "freedoom1.e4m3.secret_found.362"
@@ -595,7 +595,7 @@
       },
       {
         "id": "freedoom1.e4m3.secret.378",
-        "label": "Find secret 9 of 11",
+        "label": "Secret 9 of 11",
         "detail": "About 23 m north-east of the Small Health Refill",
         "completedByFlags": [
           "freedoom1.e4m3.secret_found.378"
@@ -603,7 +603,7 @@
       },
       {
         "id": "freedoom1.e4m3.secret.393",
-        "label": "Find secret 10 of 11",
+        "label": "Secret 10 of 11",
         "detail": "About 6 m east of the Low-Light Goggles",
         "completedByFlags": [
           "freedoom1.e4m3.secret_found.393"
@@ -611,7 +611,7 @@
       },
       {
         "id": "freedoom1.e4m3.secret.395",
-        "label": "Find secret 11 of 11",
+        "label": "Secret 11 of 11",
         "detail": "About 7 m south of the Case of Bullets",
         "completedByFlags": [
           "freedoom1.e4m3.secret_found.395"
@@ -851,7 +851,7 @@
       },
       {
         "id": "freedoom2.map26.secret.4",
-        "label": "Find secret 1 of 6",
+        "label": "Secret 1 of 6",
         "detail": "About 5 m west of the Player Start",
         "completedByFlags": [
           "freedoom2.map26.secret_found.4"
@@ -859,7 +859,7 @@
       },
       {
         "id": "freedoom2.map26.secret.63",
-        "label": "Find secret 2 of 6",
+        "label": "Secret 2 of 6",
         "detail": "About 7 m west of the Case of Bullets",
         "completedByFlags": [
           "freedoom2.map26.secret_found.63"
@@ -867,7 +867,7 @@
       },
       {
         "id": "freedoom2.map26.secret.102",
-        "label": "Find secret 3 of 6",
+        "label": "Secret 3 of 6",
         "detail": "About 6 m north-west of the Large Health Refill",
         "completedByFlags": [
           "freedoom2.map26.secret_found.102"
@@ -875,7 +875,7 @@
       },
       {
         "id": "freedoom2.map26.secret.132",
-        "label": "Find secret 4 of 6",
+        "label": "Secret 4 of 6",
         "detail": "About 21 m south-east of the Case of Bullets",
         "completedByFlags": [
           "freedoom2.map26.secret_found.132"
@@ -883,7 +883,7 @@
       },
       {
         "id": "freedoom2.map26.secret.202",
-        "label": "Find secret 5 of 6",
+        "label": "Secret 5 of 6",
         "detail": "About 15 m south of the Case of Bullets",
         "completedByFlags": [
           "freedoom2.map26.secret_found.202"
@@ -891,7 +891,7 @@
       },
       {
         "id": "freedoom2.map26.secret.331",
-        "label": "Find secret 6 of 6",
+        "label": "Secret 6 of 6",
         "detail": "About 11 m south-east of the Small Health Refill",
         "completedByFlags": [
           "freedoom2.map26.secret_found.331"

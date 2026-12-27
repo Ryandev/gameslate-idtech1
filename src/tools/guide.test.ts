@@ -448,7 +448,7 @@ describe("a map's location carries its guide", () => {
             },
             {
                 id: 'freedoom2.map01.secret.0',
-                label: 'Find secret 1 of 1',
+                label: 'Secret 1 of 1',
                 completedByFlags: ['freedoom2.map01.secret_found.0'],
             },
         ]);

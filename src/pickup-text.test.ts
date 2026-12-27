@@ -144,7 +144,7 @@ describe.skipIf(!WAD).each(['freedoom1', 'freedoom2'] as const)('every level of 
                 secrets += 1;
                 const [pin] = pins;
                 if (pins.length !== 1 || pin?.id !== `secret_${sector}`) problems.push(`${row.id}: ${pins.map(p => p.id).join()}`);
-                const number = /^Find (secret \d+ of \d+)$/.exec(row.label)?.[1];
+                const number = /^Secret \d+ of \d+$/.exec(row.label)?.[0].toLowerCase();
                 if (!number || !pin?.context?.toLowerCase().includes(`${number} on this map (sector ${sector})`))
                     problems.push(`${row.id}: "${row.label}" is not its pin's`);
                 if (row.detail ? !pin?.context?.startsWith(`${row.detail}.`) : !pin?.context?.startsWith('No notable pin'))

@@ -310,7 +310,7 @@ export function keyObjectiveLabel(id: KeyId, doors: number, names: GameNames): s
 }
 
 /* its number among the level's, as its pin's description gives it */
-const secretLabel = (ordinal: number, total: number): string => `Find secret ${ordinal} of ${total}`;
+const secretLabel = (ordinal: number, total: number): string => `Secret ${ordinal} of ${total}`;
 
 /** Where a secret is, for the line under its row: its pin's first sentence (describeSecret), or
  * none when the map has nothing to place it by. */
