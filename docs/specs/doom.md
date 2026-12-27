@@ -143,7 +143,7 @@ no walkthrough text is written or committed.
   for a core that takes a level's own. _(the lead's brief, 2026-12-26)_
 - **DOOM-37** Every secret's row in Missions has "On Map": on every level its pin names the row's
   objective. The row reads "Secret 2 of 4", which its pin is then called on the Map, so that a core
-  that draws an objective's number (core MAP-510) puts the same 2 on both, with the
+  that draws an objective's number (core MAP-512) puts the same 2 on both, with the
   place on the line under it ("About 8 m south-west of the Stimpack"): the place may name an item
   the player hasn't found, which a pin's name must not. Its card says which secret and where, and
   not how it opens. _(the lead's brief, 2026-12-26; "Find secret 2 of 4" until the maintainer asked
