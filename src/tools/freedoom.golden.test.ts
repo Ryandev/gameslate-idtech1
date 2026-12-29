@@ -104,6 +104,8 @@ function hashOf(o: AssetOutput): string {
             return sha(o.json);
         case 'labels':
             return sha(JSON.stringify(o.missions));
+        case 'sharedLayers':
+            return sha(JSON.stringify(o.layers));
     }
 }
 

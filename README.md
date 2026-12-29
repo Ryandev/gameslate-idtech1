@@ -76,7 +76,14 @@ GameSlate checks that URL for updates.
 
 ## Licence
 
-MIT. Freedoom (BSD) is used by the golden tests and the pictures' contrast test; its WADs are
+Copyright (C) 2026 Ryan Powell. This plugin is free software under the GNU General Public License,
+version 3 or later (`LICENSE`), and comes with no warranty, to the extent the law allows. Releases up
+to 0.10.21 stay under the MIT licence they came with. GameSlate itself is under the same licence, with
+an added permission that lets a plugin carry any licence
+([PLUGIN-EXCEPTION.md](https://github.com/Ryandev/gameslate/blob/main/PLUGIN-EXCEPTION.md)). Other
+people's work keeps its own licence (`THIRD_PARTY_NOTICES.md`).
+
+Freedoom (BSD) is used by the golden tests and the pictures' contrast test; its WADs are
 never committed, and `src/tools/golden/freedoom-guide.json` holds the level guide generated
 from five of its maps (`THIRD_PARTY_NOTICES.md`).
 
