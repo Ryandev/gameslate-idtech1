@@ -95,6 +95,38 @@ describe('DOOM-11: a fresh extractor builds from a folder of more than WADs', ()
         expect(notes).toContain('Common.kpf is not a WAD: left out');
     });
 
+    /* the manifest asks for every .wad (DOOM-42): one that is no campaign is never opened */
+    it('DOOM-42: a folder’s WAD of no known campaign is not opened, listed or built, beside known ones or alone', () => {
+        const opened: string[] = [];
+        const watched = (name: string): InputFile => {
+            const wad = inputOf(name, buildWad([PLAYPAL, ...squareRoomLumps([])], 'IWAD'));
+            return {
+                ...wad,
+                read: (o, l) => {
+                    opened.push(name);
+                    return wad.read(o, l);
+                },
+            };
+        };
+        const strangers = ['dsda-doom.wad', 'mymod.wad', 'freedm.wad'];
+        const inputs = [...folder(), ...strangers.map(watched), watched('Plutonia.WAD')];
+        const { assets, notes } = doomAssetExtractor().listAssets(inputs, 'folder');
+        const ids = assets.map(a => a.id).join(' ');
+        expect(ids).toContain('doom2.map01');
+        expect(ids).toContain('plutonia.map01');
+        expect(ids).not.toMatch(/dsda|mymod|freedm/);
+        expect(notes.join(' ')).not.toMatch(/dsda|mymod|freedm/);
+        const built = ['doom2.map01', 'plutonia.map01', 'atlas.doom2'];
+        for (const id of built) doomAssetExtractor().buildAsset(id, inputs);
+        /* the watch works: the known WAD beside them was read through it */
+        expect(new Set(opened)).toEqual(new Set(['Plutonia.WAD']));
+        expect(doomAssetExtractor().listAssets(strangers.map(watched), 'folder')).toEqual({
+            assets: [],
+            notes: ['no known Doom campaign in these files'],
+        });
+        expect(new Set(opened)).toEqual(new Set(['Plutonia.WAD']));
+    });
+
     it('stops on an asset none of the files holds, naming it', () => {
         expect(() => doomAssetExtractor().buildAsset('plutonia.map01', folder())).toThrow(
             'no asset plutonia.map01',

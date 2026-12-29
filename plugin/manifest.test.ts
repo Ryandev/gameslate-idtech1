@@ -79,26 +79,23 @@ describe('plugin manifest', () => {
         expect(own?.folders).toEqual(['~/Games/Doom/wads']);
     });
 
-    /* one file more, such as `*.wad`, and a folder with only the port's own dsda-doom.wad in it is
-     * asked about, and the build the player said yes to finds no campaign */
-    it('DOOM-40: asks for exactly the WADs a folder build reads, and the archive that names their levels', () => {
-        const [own, steam, ...more] = manifest.games.flatMap(g => g.inputs).map(i => i.files ?? ['*']);
-        expect(more).toEqual([]);
-        const wadsOf = (campaigns: typeof DOOM_CAMPAIGNS) => [...new Set(campaigns.flatMap(c => c.wads))];
-        const lower = (files: readonly string[] = []) => files.map(f => f.toLowerCase()).sort();
-        expect(lower(own)).toEqual([...wadsOf(DOOM_CAMPAIGNS), MENU_ARCHIVE].sort());
-        expect(lower(steam)).toEqual(
-            [...wadsOf(DOOM_CAMPAIGNS.filter(c => !c.id.startsWith('freedoom'))), MENU_ARCHIVE].sort(),
-        );
+    /* the player is told "every .wad file", which is quicker to read and to judge than eleven names (the
+     * maintainer, 2026-12-29); a build still reads only the campaigns it knows (assets.test.ts) */
+    it('DOOM-40, DOOM-42: asks for the WADs by their kind, and the archive that names their levels, and nothing else', () => {
+        const asked = manifest.games.flatMap(g => g.inputs).map(i => i.files);
+        expect(asked).toEqual([
+            ['*.wad', 'Common.kpf'],
+            ['*.wad', 'Common.kpf'],
+        ]);
+        for (const name of [...DOOM_CAMPAIGNS.flatMap(c => c.wads), 'DOOM.WAD', MENU_ARCHIVE])
+            expect(asked.every(files => declaresFile(files ?? [], '', name)), name).toBe(true);
     });
 
-    it.each(['dsda-doom.wad', 'mymod.wad', 'freedm.wad', 'savegame.dsg'])(
-        'DOOM-40: asks about no folder for %s alone',
+    it.each(['savegame.dsg', 'dsda-doom.cfg', 'dsda-doom', 'doom.wad.txt'])(
+        'DOOM-42: asks for no %s',
         name => {
             const inputs = manifest.games.flatMap(g => g.inputs);
             expect(inputs.filter(i => declaresFile(i.files ?? ['*'], '', name))).toEqual([]);
-            /* and the case a file is in is no matter: the re-release's are upper or lower */
-            expect(inputs.filter(i => declaresFile(i.files ?? ['*'], '', 'DOOM.WAD'))).toHaveLength(2);
         },
     );
 });

@@ -236,11 +236,16 @@ no walkthrough text is written or committed.
   failed with "Common.kpf: not a WAD")_
 - **DOOM-40** Freedoom's maps build from a folder: `freedoom1.wad` and `freedoom2.wad` are known
   campaigns as id's are, with Freedoom's names, and the folder the game runs from, whatever the player
-  calls it, is offered when it holds them or id's WADs, and for no other file: not for the port's own
-  `dsda-doom.wad` or a mod's. A `Common.kpf` beside them names their levels. A build from such a folder drops no maps built from Steam's. Where one
+  calls it, is offered when it holds a WAD (DOOM-42). A `Common.kpf` beside them names their levels. A build from such a folder drops no maps built from Steam's. Where one
   folder holds both games' WADs, Ref's monsters and the pictures are id's alone, never a mix. _(#20,
   2026-12-29: with the game running from its own folder, the page found no game files, and
   `--input-dir` said "no known Doom campaign in these files")_
+- **DOOM-42** The plugin asks for every `.wad` file and `Common.kpf`, in place of eleven WADs by name, and for
+  nothing else; a folder build opens only the WADs of the campaigns it knows, so another's (a mod's, the
+  port's own `dsda-doom.wad`) is never read, listed or built. The price, against DOOM-40 as it was: a folder
+  the game runs from with only such a WAD in it is offered too, and its build says "no known Doom campaign
+  in these files". _(the maintainer, 2026-12-29: "maybe it would also be easier if the plugin just asked for
+  all .wad files instead of doom.wad explicitly")_
 
 - **DOOM-22** A level goes by its name wherever the player's own files give one: its WAD's lumps
   (UMAPINFO, DEHACKED), else, in the Steam re-release's folder, the level list of the re-release's
