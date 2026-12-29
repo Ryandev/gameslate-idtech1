@@ -8,12 +8,15 @@ Doom II, Final Doom, SIGIL, No Rest for the Living, the Master Levels and Legacy
   `dsda-doom-0.30.2-linux-x86_64.appimage`, and one 0.30.1 build of ours. No other build works: not
   another version, a distribution's package (Ubuntu's, the AUR's), one you compile, Windows or
   macOS. It reads the position, health, armour, keys, weapons, kills/items/secrets, live monsters
-  and collected items
-  at memory offsets verified with a probe compiled against dsda-doom's own headers
+  and collected items, at memory offsets verified with a probe compiled against dsda-doom's own headers
   (`src/tools/probe-offsets.c`; for the downloads, `src/tools/build-official-dsda-doom.sh`), pinned
   by build id.
 - **Maps and pictures:** builds floorplans, pins (keys, secrets, items, doors, switches), route
-  graphs, 3D meshes and the inventory's pictures from **your own WADs**. Nothing from the games
+  graphs, 3D meshes and the inventory's pictures from **your own WADs**: Steam's DOOM + DOOM II, or a
+  folder such as `~/Games/Doom` with the WADs (Freedoom's, or id's) beside dsda-doom, which the page
+  asks about once the game runs from it. From a terminal, name that folder:
+  `gameslate extract-assets doom --input-dir ~/Games/Doom`. Without one, the first of the plugin's
+  listed folders that exists is used. Nothing from the games
   is in this repository.
 
 Doom's registry entry (difficulties and item names, `plugin/registry/games/doom/`) ships in the

@@ -14,8 +14,7 @@
         {
           "label": "Freedoom, or your own Doom WADs",
           "folders": [
-            "~/Games/Freedoom",
-            "~/Games/freedoom"
+            "~/Games/Doom/wads"
           ],
           "files": [
             "freedoom1.wad",
@@ -28,7 +27,8 @@
             "masterlevels.wad",
             "sigil.wad",
             "sigil2.wad",
-            "id1.wad"
+            "id1.wad",
+            "Common.kpf"
           ],
           "partial": true
         },
@@ -39,7 +39,15 @@
             "~/.steam/steam/steamapps/common/Ultimate Doom/rerelease"
           ],
           "files": [
-            "*.wad",
+            "doom.wad",
+            "doom2.wad",
+            "tnt.wad",
+            "plutonia.wad",
+            "nerve.wad",
+            "masterlevels.wad",
+            "sigil.wad",
+            "sigil2.wad",
+            "id1.wad",
             "Common.kpf"
           ]
         }

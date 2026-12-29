@@ -7,7 +7,7 @@
  */
 
 /** Campaigns the extractor looks for in a WAD folder (the Steam re-release's, or the player's own
- * beside dsda-doom), by file name; the manifest's own-folder input lists the same files. */
+ * beside dsda-doom), by file name; the manifest's inputs name the same files (manifest.test.ts). */
 export const DOOM_CAMPAIGNS: ReadonlyArray<{ id: string; title: string; wads: readonly string[] }> =
     [
         { id: 'doom', title: 'The Ultimate Doom', wads: ['doom.wad'] },

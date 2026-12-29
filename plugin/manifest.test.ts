@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { declaresFile, takesAnyType } from '@gameslate/sdk';
+import { declaresFile } from '@gameslate/sdk';
 import { DOOM_CAMPAIGNS } from '../src/campaigns.js';
 import { MENU_ARCHIVE } from '../src/tools/menu-titles.js';
 import assets from './assets.js';
@@ -20,7 +20,7 @@ const manifest = z
                 id: z.string(),
                 builds: z.array(z.object({ id: z.string(), version: z.string().optional() })),
                 inputs: z
-                    .array(z.object({ files: z.array(z.string()).optional(), partial: z.boolean().optional() }))
+                    .array(z.object({ folders: z.array(z.string()), files: z.array(z.string()).optional(), partial: z.boolean().optional() }))
                     .default([]),
             }),
         ),
@@ -67,25 +67,38 @@ describe('plugin manifest', () => {
         ]);
     });
 
-    /* the core asks "Build maps from it?" about the folder a game runs from only for an input that
-     * names its files (its GAMEDIR-06), and takes the first that does, so the player's own comes
-     * before Steam's: it names one WAD per campaign the extractor finds in a folder, neither asking
-     * for nothing nor leaving one out. `partial`, or a build there would drop Steam's maps */
-    it("DOOM-40: offers a folder of the player's own for exactly the WADs a folder build reads", () => {
+    /* the core asks "Build the maps for Doom?" about the folder a game runs from only for an input
+     * that names its files (its GAMEDIR-06), and reads an agreed folder as the first input holding
+     * some, so the player's own comes before Steam's: `partial`, or a build there would drop Steam's
+     * maps. A listed folder is never asked about, so none is one the game may sit in (2026-12-29:
+     * `~/Games/Freedoom`, listed, was the one folder there never offered). The core wants one and
+     * refuses dsda-doom's own (`~/.local/share/games/doom`), so it is a folder for WADs alone */
+    it("DOOM-40: offers the player's own folder, whatever they call it, and drops none of Steam's maps", () => {
         const [own] = manifest.games.flatMap(g => g.inputs);
-        expect([...(own?.files ?? [])].sort()).toEqual(
-            [...new Set(DOOM_CAMPAIGNS.flatMap(c => c.wads))].sort(),
-        );
         expect(own?.partial).toBe(true);
+        expect(own?.folders).toEqual(['~/Games/Doom/wads']);
     });
 
-    /* the question shows every input's files for the folder it found: "every file" would ask for
-     * more than any build reads */
-    it("DOOM-40: asks for WADs and the re-release's menu, never for every file", () => {
-        const patterns = manifest.games.flatMap(g => g.inputs).flatMap(i => i.files ?? ['*']);
-        expect(patterns.filter(p => takesAnyType(p))).toEqual([]);
-        const steam = manifest.games.flatMap(g => g.inputs)[1]?.files ?? [];
-        for (const name of [...DOOM_CAMPAIGNS.flatMap(c => c.wads), 'DOOM.WAD', MENU_ARCHIVE])
-            expect(declaresFile(steam, '', name), name).toBe(true);
+    /* one file more, such as `*.wad`, and a folder with only the port's own dsda-doom.wad in it is
+     * asked about, and the build the player said yes to finds no campaign */
+    it('DOOM-40: asks for exactly the WADs a folder build reads, and the archive that names their levels', () => {
+        const [own, steam, ...more] = manifest.games.flatMap(g => g.inputs).map(i => i.files ?? ['*']);
+        expect(more).toEqual([]);
+        const wadsOf = (campaigns: typeof DOOM_CAMPAIGNS) => [...new Set(campaigns.flatMap(c => c.wads))];
+        const lower = (files: readonly string[] = []) => files.map(f => f.toLowerCase()).sort();
+        expect(lower(own)).toEqual([...wadsOf(DOOM_CAMPAIGNS), MENU_ARCHIVE].sort());
+        expect(lower(steam)).toEqual(
+            [...wadsOf(DOOM_CAMPAIGNS.filter(c => !c.id.startsWith('freedoom'))), MENU_ARCHIVE].sort(),
+        );
     });
+
+    it.each(['dsda-doom.wad', 'mymod.wad', 'freedm.wad', 'savegame.dsg'])(
+        'DOOM-40: asks about no folder for %s alone',
+        name => {
+            const inputs = manifest.games.flatMap(g => g.inputs);
+            expect(inputs.filter(i => declaresFile(i.files ?? ['*'], '', name))).toEqual([]);
+            /* and the case a file is in is no matter: the re-release's are upper or lower */
+            expect(inputs.filter(i => declaresFile(i.files ?? ['*'], '', 'DOOM.WAD'))).toHaveLength(2);
+        },
+    );
 });

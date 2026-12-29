@@ -24,6 +24,12 @@ TAG=$1
 OFFICIAL=$2
 SRC=$3
 RUN_PATH=${4:-}
+# the two downloads named above; another version is added here with its own, then proved
+case $TAG in
+    v0.30.1) COMMIT=8ed581ad5c868b4dba1c39eb21d29e4ddbed9fad BUILD_ID=dcd412d2aaff34498f5af3070a5de2a5e0bea520 ;;
+    v0.30.2) COMMIT=f981b6d7b04bc6e513fe3aa49a65f006fd7eef68 BUILD_ID=7cfc07a44f9ad7a4c9f31425e9877c716078e6a7 ;;
+    *) echo "$TAG: not a version this proves"; exit 1 ;;
+esac
 TOOLS=$(cd "$(dirname "$0")" && pwd)
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 command -v ninja >/dev/null || { apt-get -qq update && apt-get -y -qq install gcc g++ ca-certificates cmake git ninja-build \
@@ -31,10 +37,14 @@ command -v ninja >/dev/null || { apt-get -qq update && apt-get -y -qq install gc
     libportmidi-dev libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libvorbis-dev libsndfile1-dev \
     libzip-dev zipcmp zipmerge ziptool >/dev/null; }
 
+found=$(readelf -n "$OFFICIAL" | sed -n 's/.*Build ID: //p')
+[ "$found" = "$BUILD_ID" ] || { echo "$OFFICIAL is build ${found:-(none)}, not $TAG's $BUILD_ID"; exit 1; }
 [ ! -e "$SRC" ] || { echo "$SRC is already there: use a fresh container"; exit 1; }
 mkdir -p "$(dirname "$SRC")"
 git -c advice.detachedHead=false clone -q --depth 1 --branch "$TAG" https://github.com/kraflab/dsda-doom.git "$SRC"
-echo "commit $(git -C "$SRC" rev-parse HEAD)"
+at=$(git -C "$SRC" rev-parse HEAD)
+[ "$at" = "$COMMIT" ] || { echo "$TAG is now at $at, not $COMMIT"; exit 1; }
+echo "commit $at, build $found"
 export CC=/usr/bin/gcc CXX=/usr/bin/g++ CFLAGS=-g CXXFLAGS=-g
 [ -z "$RUN_PATH" ] || export LDFLAGS="-Wl,-rpath,$RUN_PATH"
 cd "$SRC"

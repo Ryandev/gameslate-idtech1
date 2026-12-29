@@ -235,8 +235,9 @@ no walkthrough text is written or committed.
   named in the list's notes and left out. _(found 2026-12-16: on the PC every asset of 0.8.4
   failed with "Common.kpf: not a WAD")_
 - **DOOM-40** Freedoom's maps build from a folder: `freedoom1.wad` and `freedoom2.wad` are known
-  campaigns as id's are, with Freedoom's names, and the folder the game runs from is offered when it
-  holds them or id's WADs. A build from such a folder drops no maps built from Steam's. Where one
+  campaigns as id's are, with Freedoom's names, and the folder the game runs from, whatever the player
+  calls it, is offered when it holds them or id's WADs, and for no other file: not for the port's own
+  `dsda-doom.wad` or a mod's. A `Common.kpf` beside them names their levels. A build from such a folder drops no maps built from Steam's. Where one
   folder holds both games' WADs, Ref's monsters and the pictures are id's alone, never a mix. _(#20,
   2026-12-29: with the game running from its own folder, the page found no game files, and
   `--input-dir` said "no known Doom campaign in these files")_

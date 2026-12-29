@@ -11,7 +11,7 @@
  * 22.04, gcc 11.4, Release) with debug info added, gives the download's own code, data and symbol
  * table byte for byte (.text, .rodata, .data, .data.rel.ro, .eh_frame; 0.30.2 with a run path set,
  * as its CI's SDL sets one). So that debug info describes the download: each struct below has one
- * size and one layout in every one of its 244 compile units, and the probe compiled with the same
+ * size in every one of its 244 compile units, and the probe compiled with the same
  * flags prints every value here. How to repeat it: tools/build-official-dsda-doom.sh.
  */
 export const DSDA_0_30_1 = {
