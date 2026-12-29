@@ -294,6 +294,13 @@ no walkthrough text is written or committed.
   that works when another is found. Any other build is refused. _(#20, 2026-12-29: a newcomer's run
   found that only a build of ours was read, while the README said "dsda-doom v0.30.1")_
 
+- **DOOM-41** Reading a level costs few calls out of the sandbox, however many objects it has: the
+  first sample one for each page of memory they lie on, those after it one for them all. What is
+  said of them is the same as when each was read by itself; a page that can't be read, and a list
+  caught mid-change, drop the sample. _(#21, 2026-12-29: at two calls an object a sample outlasted
+  the engine's step and was made three times over, and while maps were built the core stopped the
+  live view for running over its time)_
+
 ## What the AI and the status strip are told
 
 - **DOOM-06** The AI is never told an armour figure the game didn't give: with health read and

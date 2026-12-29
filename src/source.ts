@@ -9,7 +9,8 @@ import { findDoors, readDoors, type LevelDoor } from './doors-live.js';
 import { readLevelLines } from './level-lines.js';
 import { findOneTimeSwitches, readSwitches } from './switches-live.js';
 import { readLevelRecords } from './records.js';
-import { presentItems, readThings } from './things.js';
+import { PagedMemory, ReadFailed } from './pages.js';
+import { presentItems, readThings, type RawThing } from './things.js';
 
 /** What a session remembers about the current level. */
 interface LevelMemo {
@@ -39,14 +40,15 @@ const SAVE_AHEAD_TICS = 35;
 
 type SymbolName = (typeof O.symbols)[number];
 
-/* A read that fails mid-frame (map change, process exiting) drops that poll, nothing more. */
-class ReadFailed extends Error {}
-
 class DsdaMemory {
+    private readonly paged: PagedMemory;
+
     constructor(
         private readonly reader: GameMemory,
         private readonly addrs: ReadonlyMap<SymbolName, bigint>,
-    ) {}
+    ) {
+        this.paged = new PagedMemory(reader);
+    }
 
     static open(reader: GameMemory): DsdaMemory | null {
         const addrs = new Map<SymbolName, bigint>();
@@ -68,6 +70,11 @@ class DsdaMemory {
         const buf = this.reader.read(addr, length);
         if (!buf) throw new ReadFailed(`read ${length} bytes at 0x${addr.toString(16)}`);
         return buf;
+    }
+
+    /** The level's map objects, read by the page (pages.ts). */
+    things(): RawThing[] {
+        return this.paged.sample(bytes => readThings({ addr: name => this.addr(name), bytes }));
     }
 
     i32(name: SymbolName): number {
@@ -171,7 +178,7 @@ function readOthers(mem: DsdaMemory, consolePlayer: number): DoomRawSnapshot['ot
 
 function readSnapshot(mem: DsdaMemory, level: LevelMemo, levelTimeTics: number): DoomRawSnapshot {
     const { campaign, names, secretSectors, itemsSeen } = level;
-    const things = mem.i32('gamestate') === O.gamestate.level ? readThings(mem) : [];
+    const things = mem.i32('gamestate') === O.gamestate.level ? mem.things() : [];
     for (const key of presentItems(things)) itemsSeen.add(key);
     const consolePlayer = mem.i32('consoleplayer');
     const playerAddr = mem.addr('players') + BigInt(consolePlayer * O.player.sizeof);

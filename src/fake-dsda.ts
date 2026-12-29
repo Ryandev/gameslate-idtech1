@@ -3,6 +3,7 @@ import type { GameMemory } from '@gameslate/sdk/plugin';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
 /* A fake dsda-doom process: globals, one player, its mobj and three sectors, laid out per offsets.ts. */
+const PAGE_BYTES = 4096n;
 const BASE = 0x400000n;
 const PLAYERS = 0x500000n;
 const MOBJ = 0x600000n;
@@ -73,16 +74,42 @@ export class FakeMemory {
             refreshMappings: () => undefined,
             isValidRange: () => true,
             resolveSymbol: name => this.symbols.get(name) ?? null,
-            read: (address, length) => {
-                const r = this.regions.find(
-                    x => address >= x.at && address + BigInt(length) <= x.at + BigInt(x.buf.length),
-                );
-                if (!r) return null;
-                const start = Number(address - r.at);
-                return new Bytes(Uint8Array.from(r.buf.subarray(start, start + length)));
-            },
+            read: (address, length) => this.read(address, length),
+            readMany: (addresses, length) => addresses.map(at => this.read(at, length)),
         };
     }
+
+    /* memory is mapped by the page: one any region touches is readable to its end, 0 where nothing
+     * was laid, and one none does fails the read */
+    private read(address: bigint, length: number): Bytes | null {
+        const end = address + BigInt(length);
+        for (let page = address - (address % PAGE_BYTES); page < end; page += PAGE_BYTES)
+            if (!this.regions.some(r => r.at < page + PAGE_BYTES && r.at + BigInt(r.buf.length) > page))
+                return null;
+        const out = new Uint8Array(length);
+        /* the oldest first, so the newest lies over it */
+        for (const { at, buf } of [...this.regions].reverse()) {
+            const from = at > address ? at : address;
+            const to = at + BigInt(buf.length) < end ? at + BigInt(buf.length) : end;
+            if (from < to)
+                out.set(buf.subarray(Number(from - at), Number(to - at)), Number(from - address));
+        }
+        return new Bytes(out);
+    }
+}
+
+/** `memory` with one address no read can cover, and how often one tried. */
+export function unreadableAt(memory: GameMemory, at: bigint): { memory: GameMemory; tries: () => number } {
+    let tries = 0;
+    const read: GameMemory['read'] = (address, length) => {
+        if (at < address || at >= address + BigInt(length)) return memory.read(address, length);
+        tries++;
+        return null;
+    };
+    return {
+        memory: { ...memory, read, readMany: (all, length) => all.map(a => read(a, length)) },
+        tries: () => tries,
+    };
 }
 
 export function fakeDoom(): FakeMemory {
@@ -153,7 +180,6 @@ export function fakeDoom(): FakeMemory {
     return mem;
 }
 
-const PAGE_BYTES = 4096n;
 /* the bytes from an address to the end of its page */
 const pageRest = (at: bigint): number => Number((PAGE_BYTES - (at % PAGE_BYTES)) % PAGE_BYTES);
 
@@ -295,6 +321,35 @@ function addThings(mem: FakeMemory): void {
     const states = mem.region(STATES, STATE_COUNT * O.state.sizeof);
     for (let i = 0; i < STATE_COUNT; i++)
         states.writeBigUInt64LE(i < 2 ? LOOK_FN : CHASE_FN, i * O.state.sizeof + O.state.action);
+}
+
+const CROWD = 0x10000000n;
+/* as dsda-doom's heap lays them: 512 bytes apart, so one in eight runs over a page's end, and one
+ * in ten far from the rest */
+const CROWD_STRIDE = 512n;
+const CROWD_FIRST = 0x128n;
+const FAR = 0x1000000n;
+/** Where the crowd's nth monster is. */
+export const crowdAt = (n: number): bigint =>
+    CROWD + CROWD_FIRST + BigInt(n) * CROWD_STRIDE + (n % 10 === 9 ? FAR : 0n);
+
+/** Puts `count` more Imps in the level, no two alike in place or health, before the one it has. */
+export function addCrowd(mem: FakeMemory, count: number): void {
+    for (let n = 0; n < count; n++) {
+        const imp = mem.region(crowdAt(n), O.mobj.readBytes);
+        imp.set(mem.at(IMP, O.mobj.readBytes));
+        imp.writeInt32LE(n * 65536 + 7, O.mobj.x);
+        imp.writeInt32LE(1 + (n % 60), O.mobj.health);
+        /* the map halves every other one's health: a field near the object's end */
+        imp.writeInt32LE(n % 2 === 0 ? 65536 : 32768, O.mobj.spawnHealth);
+        linkThing(mem, crowdAt(n), n + 1 < count ? crowdAt(n + 1) : IMP);
+    }
+    linkThing(mem, HEAD, crowdAt(0));
+}
+
+/** Makes `next` what follows a thing (or the list's HEAD). */
+export function linkThing(mem: FakeMemory, at: bigint, next: bigint): void {
+    mem.at(at + BigInt(O.thinker.next), 8).writeBigUInt64LE(next);
 }
 
 /** Makes the level's Imp another kind of monster, with what it has left and began with. */

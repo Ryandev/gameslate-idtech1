@@ -3,6 +3,7 @@ import type { KeyColourName } from './guide-flags.js';
 import { findMonster, isBossOn, monsterName } from './monsters.js';
 import type { GameNames } from './names.js';
 import { DSDA_0_30_1 as O } from './offsets.js';
+import { ReadFailed } from './pages.js';
 
 /*
  * The level's live map objects (dsda-doom's thinker list): monsters still alive become live enemy
@@ -99,7 +100,11 @@ function readThing(
     };
 }
 
-/** Every map object on the all-thinkers list (others, e.g. moving floors, are skipped). */
+/**
+ * Every map object on the all-thinkers list (others, e.g. moving floors, are skipped). The list
+ * runs in a ring from its head back to it: one that comes back to an object before its head was
+ * caught mid-change, and the sample is dropped, as it is when a link leads nowhere (0 can't be read).
+ */
 export function readThings(mem: ThingMemory): RawThing[] {
     const head = mem.addr('thinkerclasscap') + BigInt(O.thinker.classAll * O.thinker.sizeof);
     const mobjThinker = mem.addr('P_MobjThinker');
@@ -114,7 +119,10 @@ export function readThings(mem: ThingMemory): RawThing[] {
     };
     const things: RawThing[] = [];
     let cur = mem.bytes(head + BigInt(O.thinker.next), 8).readBigUInt64LE(0);
-    for (let i = 0; cur !== head && cur !== 0n && i < MAX_THINGS; i++) {
+    const passed = new Set<bigint>();
+    while (cur !== head && passed.size < MAX_THINGS) {
+        if (passed.has(cur)) throw new ReadFailed('the thinker list is torn');
+        passed.add(cur);
         const t = mem.bytes(cur, O.thinker.function + 8);
         if (t.readBigUInt64LE(O.thinker.function) === mobjThinker) {
             things.push(readThing(mem, cur, infoOf));

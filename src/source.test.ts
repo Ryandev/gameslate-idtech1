@@ -1,3 +1,4 @@
+import { guardNotNull } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { DSDA_0_30_1 as O } from './offsets.js';
 import { doomPlugin } from './source.js';
@@ -14,6 +15,7 @@ import {
     setMonsterShare,
     setMonsterState,
     setWads,
+    unreadableAt,
 } from './fake-dsda.js';
 
 /* the item and demo flags these tests are about; the level guide's flags have decode.test.ts */
@@ -185,17 +187,10 @@ describe('dsda-doom source', () => {
                 'the state it waits in': STATES + action,
             };
             for (const [what, at] of Object.entries(reads)) {
-                let blocked = 0;
-                const session = doomPlugin.createSession({
-                    ...memory,
-                    read: (address, length) => {
-                        if (address !== at) return memory.read(address, length);
-                        blocked++;
-                        return null;
-                    },
-                });
-                expect(session?.poll(), what).toBeNull();
-                expect(blocked, what).toBeGreaterThan(0);
+                guardNotNull(at, `no address for ${what}`);
+                const blocked = unreadableAt(memory, at);
+                expect(doomPlugin.createSession(blocked.memory)?.poll(), what).toBeNull();
+                expect(blocked.tries(), what).toBeGreaterThan(0);
             }
         });
     });
