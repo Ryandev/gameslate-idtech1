@@ -1,5 +1,7 @@
 import { ActorNotesFileSchema, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
+import { campaignForWads, campaignMapId } from '../campaigns.js';
+import { DOOM_ICON_SPRITES } from '../icons.js';
 import { doomAssetExtractor } from './assets.js';
 import { menuKpf } from './synthetic-kpf.js';
 import { buildWad, spriteLumps, squareRoomLumps } from './synthetic-wad.js';
@@ -235,5 +237,69 @@ describe('DOOM-23: the level being played builds first', () => {
         /* the place its build writes is the one it was listed under */
         const built = extractor.buildAsset('doom2.map01', [doom2]);
         expect(built.flatMap(o => (o.kind === 'location' ? [o.id] : []))).toEqual(['doom2.map01']);
+    });
+});
+
+/* A newcomer's folder: the port and Freedoom's WADs, no Steam re-release (#20). "No known Doom
+ * campaign in these files" was all it said until 2026-12-29. */
+describe("DOOM-40: Freedoom's maps build from a folder", () => {
+    const PLAYPAL = { name: 'PLAYPAL', data: Buffer.alloc(768) };
+    /* every picture's sprite but the Pistol's, which only Freedoom's IWADs carry (DOOM-09) */
+    const sprites = Object.values(DOOM_ICON_SPRITES).filter(s => s !== DOOM_ICON_SPRITES.pistol);
+    const iwad = (name: string, extra: string[] = []) =>
+        inputOf(
+            name,
+            buildWad(
+                [
+                    PLAYPAL,
+                    ...spriteLumps([...sprites, ...extra, 'TROOA1']),
+                    ...squareRoomLumps([{ x: 32, y: 32, type: 3001 }]),
+                ],
+                'IWAD',
+            ),
+        );
+    const freedoom1 = () => iwad('freedoom1.wad', [DOOM_ICON_SPRITES.pistol]);
+    const freedoom2 = () => iwad('FREEDOOM2.WAD', [DOOM_ICON_SPRITES.pistol]);
+    const locationsIn = (files: InputFile[]) =>
+        doomAssetExtractor()
+            .listAssets(files, 'folder')
+            .assets.flatMap(a => a.locations ?? []);
+    /* each monster and the levels its card names */
+    const actorsIn = (files: InputFile[]) =>
+        doomAssetExtractor()
+            .buildAsset('enemies.folder', files)
+            .flatMap(o =>
+                o.kind === 'notes'
+                    ? Object.entries(ActorNotesFileSchema.parse(JSON.parse(o.json)).actors)
+                    : [],
+            )
+            .map(([id, facts]) => [id, facts.where]);
+    const iconsIn = (files: InputFile[]) =>
+        doomAssetExtractor()
+            .buildAsset('icons', files)
+            .flatMap(o => (o.kind === 'image' ? [o.id] : []));
+
+    it('lists both phases, by the ids the live source gives them', () => {
+        expect(locationsIn([freedoom1(), freedoom2()])).toEqual([
+            campaignMapId(campaignForWads(['/home/user/Games/Freedoom/freedoom1.wad']), 'MAP01'),
+            campaignMapId(campaignForWads(['/home/user/Games/Freedoom/FREEDOOM2.WAD']), 'MAP01'),
+        ]);
+    });
+
+    it("builds one, with Freedoom's monsters", () => {
+        const out = doomAssetExtractor().buildAsset('freedoom1.map01', [freedoom1()]);
+        expect(out.map(o => o.kind)).toEqual(['floorplan', 'location', 'nav', 'mesh']);
+        expect(actorsIn([freedoom1()])).toEqual([['serpentipede', ['MAP01']]]);
+        expect(iconsIn([freedoom1()])).toContain('pistol');
+    });
+
+    it("builds id's maps too where both are, with Ref's monsters and the pictures id's alone", () => {
+        const both = [freedoom1(), iwad('doom2.wad')];
+        expect(locationsIn(both)).toEqual(['doom2.map01', 'freedoom1.map01']);
+        expect(actorsIn(both)).toEqual([['imp', ['MAP01']]]);
+        /* Freedoom's own Handgun isn't lent to Doom's Pistol */
+        expect(iconsIn(both)).not.toContain('pistol');
+        const { notes } = doomAssetExtractor().listAssets(both, 'folder');
+        expect(notes.join()).toContain('no picture of the pistol');
     });
 });

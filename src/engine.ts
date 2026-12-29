@@ -47,7 +47,7 @@ function findBase(pid: number, exe: string): bigint | undefined {
 }
 
 /**
- * Starts `dir`'s dsda-doom (with its `lib/` and dsda-doom.wad beside it) on this WAD, its settings
+ * Starts `dir`'s dsda-doom (any libraries this machine lacks in its `lib/`) on this WAD, its settings
  * and stats under `home`, and waits until it is loaded. It plays the WAD's demos in turn, or only
  * the lump `demo` names (then it ends). With `found` it isn't told the WAD: it finds it by itself,
  * in the folder DOOMWADDIR names.

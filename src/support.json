@@ -3,8 +3,18 @@
   "title": "Doom (idTech 1)",
   "builds": [
     {
+      "id": "dcd412d2aaff34498f5af3070a5de2a5e0bea520",
+      "label": "dsda-doom 0.30.1, the project's Linux download (AppImage)",
+      "verification": "attract_only"
+    },
+    {
+      "id": "7cfc07a44f9ad7a4c9f31425e9877c716078e6a7",
+      "label": "dsda-doom 0.30.2, the project's Linux download (AppImage)",
+      "verification": "attract_only"
+    },
+    {
       "id": "4c82b6ce72a4173179c49c6b13538376fe92e3e4",
-      "label": "dsda-doom 0.30.1 (Linux x64)",
+      "label": "dsda-doom 0.30.1, our own Linux x64 build",
       "verification": "live_played"
     },
     {

@@ -272,8 +272,10 @@ describe('dsda-doom source', () => {
         expect(session?.poll()).toBeNull();
     });
 
-    it('only attaches to the pinned dsda-doom 0.30.1 build and the demo engine build', () => {
+    it("DOOM-39: attaches to dsda-doom's own Linux downloads, our build of it and the demo engine's, and no other", () => {
         expect([...doomPlugin.supportedBuildIds.keys()]).toEqual([
+            'dcd412d2aaff34498f5af3070a5de2a5e0bea520',
+            '7cfc07a44f9ad7a4c9f31425e9877c716078e6a7',
             '4c82b6ce72a4173179c49c6b13538376fe92e3e4',
             'd7571049a9455d37f275caf452832f9fee9fc7d7802128c2beffe7d9011eb2ce',
         ]);

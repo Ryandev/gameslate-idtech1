@@ -3,10 +3,14 @@
 A [GameSlate](https://www.npmjs.com/package/@gameslate/sdk) plugin for **idTech 1** games: Doom,
 Doom II, Final Doom, SIGIL, No Rest for the Living, the Master Levels and Legacy of Rust.
 
-- **Live:** reads the game from [dsda-doom](https://github.com/kraflab/dsda-doom) v0.30.1
-  (position, health, armour, keys, weapons, kills/items/secrets, live monsters, collected items)
+- **Live:** reads the game from [dsda-doom](https://github.com/dsda-org/dsda-doom) on Linux: the
+  project's own downloads `dsda-doom-0.30.1-linux-x86_64.appimage` and
+  `dsda-doom-0.30.2-linux-x86_64.appimage`, and one 0.30.1 build of ours. No other build works: not
+  another version, a distribution's package (Ubuntu's, the AUR's), one you compile, Windows or
+  macOS. It reads (position, health, armour, keys, weapons, kills/items/secrets, live monsters, collected items)
   at memory offsets verified with a probe compiled against dsda-doom's own headers
-  (`src/tools/probe-offsets.c`), pinned by build id.
+  (`src/tools/probe-offsets.c`; for the downloads, `src/tools/build-official-dsda-doom.sh`), pinned
+  by build id.
 - **Maps and pictures:** builds floorplans, pins (keys, secrets, items, doors, switches), route
   graphs, 3D meshes and the inventory's pictures from **your own WADs**. Nothing from the games
   is in this repository.
@@ -23,7 +27,7 @@ sandbox, validates what it returns and owns the UI.
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Doom (idTech 1)](src/README.md) | `4c82b6ce…` (live), `d7571049…` (attract) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading), enemies (dots), rivals/players | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main) | ref (3), timeline, chips, wayfind UI |
+| [Doom (idTech 1)](src/README.md) | `dcd412d2…` (attract), `7cfc07a4…` (attract), `4c82b6ce…` (live), `d7571049…` (attract) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading), enemies (dots), rivals/players | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main) | ref (3), timeline, chips, wayfind UI |
 
 <!-- gameslate:support-table:end -->
 

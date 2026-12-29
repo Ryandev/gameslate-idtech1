@@ -200,17 +200,21 @@ function buildMap(c: Campaign, m: CampaignMap): AssetOutput[] {
     ];
 }
 
-/* every campaign's IWAD, in campaign order: the pictures are the game's, not one campaign's */
-const iwadsOf = (campaigns: readonly Campaign[]): Wad[] =>
-    campaigns.flatMap(c => c.wads.filter(w => w.kind === 'IWAD'));
-
-/* Ref and the asset list name things one way, by the first campaign's IWAD: a pick of files is
- * one campaign, and a folder's are all id's (DOOM_CAMPAIGNS), so they never disagree */
+/* Ref and the asset list name things one way, by the first campaign's IWAD */
 const namesOf = (campaigns: readonly Campaign[]): GameNames =>
     namesFor(campaigns[0]?.iwadName ?? null);
 
+/* the campaigns named as the first is: Ref's monsters and the pictures are one set for them all, so
+ * in a folder holding id's WADs and Freedoom's they are id's, never a mix (DOOM-40) */
+const sharingNames = (campaigns: readonly Campaign[]): Campaign[] =>
+    campaigns.filter(c => namesFor(c.iwadName) === namesOf(campaigns));
+
+/* every such campaign's IWAD, in campaign order: the pictures are the game's, not one campaign's */
+const iwadsOf = (campaigns: readonly Campaign[]): Wad[] =>
+    sharingNames(campaigns).flatMap(c => c.wads.filter(w => w.kind === 'IWAD'));
+
 const bestiaryCampaigns = (campaigns: readonly Campaign[]): BestiaryCampaign[] =>
-    campaigns.map(c => ({
+    sharingNames(campaigns).map(c => ({
         title: c.title ?? c.id,
         wads: c.wads,
         maps: c.maps.map(m => ({ name: m.map.name, things: parseThings(m.map) })),

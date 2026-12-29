@@ -1,10 +1,18 @@
 /*
- * dsda-doom v0.30.1 (commit 8ed581ad5c868b4dba1c39eb21d29e4ddbed9fad), x86-64 Linux.
+ * dsda-doom v0.30.1 (commit 8ed581ad5c868b4dba1c39eb21d29e4ddbed9fad), x86-64 Linux, and v0.30.2
+ * (f981b6d7b04bc6e513fe3aa49a65f006fd7eef68), whose probe prints the same.
  * Every value printed by tools/probe-offsets.c compiled against that commit's headers
  * (gcc 13.3, -m64): offsetof/sizeof of the real structs, and the enum values.
  *
- * Globals are resolved by symbol name, so the binary must keep its symbol table (a self-built
- * or distro build that isn't stripped). The build id is pinned in plugin.ts once installed.
+ * Globals are resolved by symbol name, so the binary must keep its symbol table (one that isn't
+ * stripped). The build ids are pinned in source.ts.
+ *
+ * The project's own AppImages (2026-12-29): each tag, compiled as its CI workflow does (Ubuntu
+ * 22.04, gcc 11.4, Release) with debug info added, gives the download's own code, data and symbol
+ * table byte for byte (.text, .rodata, .data, .data.rel.ro, .eh_frame; 0.30.2 with a run path set,
+ * as its CI's SDL sets one). So that debug info describes the download: each struct below has one
+ * size and one layout in every one of its 244 compile units, and the probe compiled with the same
+ * flags prints every value here. How to repeat it: tools/build-official-dsda-doom.sh.
  */
 export const DSDA_0_30_1 = {
     symbols: [

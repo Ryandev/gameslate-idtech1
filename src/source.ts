@@ -295,12 +295,15 @@ export const doomPlugin: GamePlugin = {
     stateSchemaVersion: 1,
     capabilities: ['location', 'map_2d', 'inventory', 'stats', 'chat_chips', 'objectives'],
     /*
-     * dsda-doom v0.30.1 at commit 8ed581ad (the commit offsets.ts was probed against), built on the
-     * PC in an Arch container with its symbol table (RelWithDebInfo). Any other build refuses to
-     * attach (memory-offsets.md).
+     * dsda-doom's own Linux downloads (the AppImages on its releases page) and one build of ours,
+     * v0.30.1 at commit 8ed581ad made on the PC in an Arch container (RelWithDebInfo). All three
+     * keep their symbol table and lay every struct out as offsets.ts says, which says how that was
+     * proved. Any other build refuses to attach (memory-offsets.md).
      */
     supportedBuildIds: new Map([
-        ['4c82b6ce72a4173179c49c6b13538376fe92e3e4', { region: 'dsda-doom 0.30.1' }],
+        ['dcd412d2aaff34498f5af3070a5de2a5e0bea520', { region: 'dsda-doom 0.30.1' }],
+        ['7cfc07a44f9ad7a4c9f31425e9877c716078e6a7', { region: 'dsda-doom 0.30.2' }],
+        ['4c82b6ce72a4173179c49c6b13538376fe92e3e4', { region: 'dsda-doom 0.30.1 (our build)' }],
         [CHOCOLATE_DOOM_WASM32_BUILD, { region: 'Chocolate Doom (WebAssembly, the demo page)' }],
     ]),
     executableHints: ['dsda-doom'],

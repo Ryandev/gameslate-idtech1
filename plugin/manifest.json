@@ -12,14 +12,51 @@
       "title": "Doom",
       "inputs": [
         {
+          "label": "Freedoom, or your own Doom WADs",
+          "folders": [
+            "~/Games/Freedoom",
+            "~/Games/freedoom"
+          ],
+          "files": [
+            "freedoom1.wad",
+            "freedoom2.wad",
+            "doom.wad",
+            "doom2.wad",
+            "tnt.wad",
+            "plutonia.wad",
+            "nerve.wad",
+            "masterlevels.wad",
+            "sigil.wad",
+            "sigil2.wad",
+            "id1.wad"
+          ],
+          "partial": true
+        },
+        {
           "label": "Steam DOOM + DOOM II (all nine campaigns)",
           "folders": [
             "~/.local/share/Steam/steamapps/common/Ultimate Doom/rerelease",
             "~/.steam/steam/steamapps/common/Ultimate Doom/rerelease"
+          ],
+          "files": [
+            "*.wad",
+            "Common.kpf"
           ]
         }
       ],
       "builds": [
+        {
+          "id": "dcd412d2aaff34498f5af3070a5de2a5e0bea520",
+          "name": "dsda-doom",
+          "kind": "program",
+          "version": "0.30.1"
+        },
+        {
+          "id": "7cfc07a44f9ad7a4c9f31425e9877c716078e6a7",
+          "name": "dsda-doom",
+          "kind": "program",
+          "version": "0.30.2"
+        },
         {
           "id": "4c82b6ce72a4173179c49c6b13538376fe92e3e4",
           "name": "dsda-doom",

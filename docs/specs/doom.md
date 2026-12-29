@@ -234,6 +234,12 @@ no walkthrough text is written or committed.
   builds the same in a builder that never listed the folder. A picked file that isn't a WAD is
   named in the list's notes and left out. _(found 2026-12-16: on the PC every asset of 0.8.4
   failed with "Common.kpf: not a WAD")_
+- **DOOM-40** Freedoom's maps build from a folder: `freedoom1.wad` and `freedoom2.wad` are known
+  campaigns as id's are, with Freedoom's names, and the folder the game runs from is offered when it
+  holds them or id's WADs. A build from such a folder drops no maps built from Steam's. Where one
+  folder holds both games' WADs, Ref's monsters and the pictures are id's alone, never a mix. _(#20,
+  2026-12-29: with the game running from its own folder, the page found no game files, and
+  `--input-dir` said "no known Doom campaign in these files")_
 
 - **DOOM-22** A level goes by its name wherever the player's own files give one: its WAD's lumps
   (UMAPINFO, DEHACKED), else, in the Steam re-release's folder, the level list of the re-release's
@@ -279,6 +285,13 @@ no walkthrough text is written or committed.
   between them stands. Floors whose textures differ where the automap has no line to hide are drawn
   as the game lays them. _(found 2026-12-25: the view the Map opens on drew closets, secrets and a
   secret's teleporter in their own textures; the lead's brief)_
+
+## The game it reads
+
+- **DOOM-39** dsda-doom's own Linux downloads are read: the 0.30.1 and 0.30.2 AppImages on the
+  project's releases page, as our own 0.30.1 build is, and each is named to the player as a version
+  that works when another is found. Any other build is refused. _(#20, 2026-12-29: a newcomer's run
+  found that only a build of ours was read, while the README said "dsda-doom v0.30.1")_
 
 ## What the AI and the status strip are told
 

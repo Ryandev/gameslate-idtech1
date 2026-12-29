@@ -6,7 +6,8 @@
  * the extractor from its --wad list, so the two always agree.
  */
 
-/** Campaigns the extractor looks for in a WAD folder (e.g. the Steam re-release's), by file name. */
+/** Campaigns the extractor looks for in a WAD folder (the Steam re-release's, or the player's own
+ * beside dsda-doom), by file name; the manifest's own-folder input lists the same files. */
 export const DOOM_CAMPAIGNS: ReadonlyArray<{ id: string; title: string; wads: readonly string[] }> =
     [
         { id: 'doom', title: 'The Ultimate Doom', wads: ['doom.wad'] },
@@ -18,6 +19,8 @@ export const DOOM_CAMPAIGNS: ReadonlyArray<{ id: string; title: string; wads: re
         { id: 'sigil', title: 'SIGIL', wads: ['doom.wad', 'sigil.wad'] },
         { id: 'sigil2', title: 'SIGIL II', wads: ['doom.wad', 'sigil2.wad'] },
         { id: 'id1', title: 'Legacy of Rust', wads: ['doom2.wad', 'id1.wad'] },
+        { id: 'freedoom1', title: 'Freedoom: Phase 1', wads: ['freedoom1.wad'] },
+        { id: 'freedoom2', title: 'Freedoom: Phase 2', wads: ['freedoom2.wad'] },
     ];
 
 /** A WAD's file name without its folder or extension, lower case: `doom2`. */
