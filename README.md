@@ -7,7 +7,8 @@ Doom II, Final Doom, SIGIL, No Rest for the Living, the Master Levels and Legacy
   project's own downloads `dsda-doom-0.30.1-linux-x86_64.appimage` and
   `dsda-doom-0.30.2-linux-x86_64.appimage`, and one 0.30.1 build of ours. No other build works: not
   another version, a distribution's package (Ubuntu's, the AUR's), one you compile, Windows or
-  macOS. It reads (position, health, armour, keys, weapons, kills/items/secrets, live monsters, collected items)
+  macOS. It reads the position, health, armour, keys, weapons, kills/items/secrets, live monsters
+  and collected items
   at memory offsets verified with a probe compiled against dsda-doom's own headers
   (`src/tools/probe-offsets.c`; for the downloads, `src/tools/build-official-dsda-doom.sh`), pinned
   by build id.
