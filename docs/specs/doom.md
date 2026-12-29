@@ -241,8 +241,9 @@ no walkthrough text is written or committed.
   2026-12-29: with the game running from its own folder, the page found no game files, and
   `--input-dir` said "no known Doom campaign in these files")_
 - **DOOM-42** The plugin asks for every `.wad` file and `Common.kpf`, in place of eleven WADs by name, and for
-  nothing else; a folder build opens only the WADs of the campaigns it knows, so another's (a mod's, the
-  port's own `dsda-doom.wad`) is never read, listed or built. The price, against DOOM-40 as it was: a folder
+  nothing else. The plugin's code opens only the WADs of the campaigns it knows, so another's (a mod's, the
+  port's own `dsda-doom.wad`) is not opened by it, listed or built; GameSlate itself checks each file for
+  changes. The price, against DOOM-40 as it was: a folder
   the game runs from with only such a WAD in it is offered too, and its build says "no known Doom campaign
   in these files". _(the maintainer, 2026-12-29: "maybe it would also be easier if the plugin just asked for
   all .wad files instead of doom.wad explicitly")_
