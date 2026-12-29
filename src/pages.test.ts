@@ -9,6 +9,7 @@ import {
     crowdAt,
     fakeDoom,
     linkThing,
+    setGlobal,
     unreadableAt,
     type FakeMemory,
 } from './fake-dsda.js';
@@ -128,6 +129,46 @@ describe("DOOM-41: the level's objects are read by the page", () => {
             now = mem.memory();
             expect(session?.poll()?.enemies).toHaveLength(41);
         }
+    });
+
+    describe("when the engine's clock moves while the objects are read", () => {
+        /* each of the first `moves` page reads after the first poll ends with the clock a step on
+         * and the Imp's health changed: 11 after one, 12 after two */
+        const moving = (moves: number) => {
+            const mem = crowded(20);
+            const memory = mem.memory();
+            let moved = 0;
+            let started = false;
+            const session = doomPlugin.createSession({
+                ...memory,
+                readMany: (all, length) => {
+                    const pages = memory.readMany?.(all, length) ?? [];
+                    if (started && moved < moves) {
+                        moved++;
+                        setGlobal(mem, 'leveltime', 700 + moved);
+                        mem.at(IMP + BigInt(O.mobj.health), 4).writeInt32LE(10 + moved);
+                    }
+                    return pages;
+                },
+            });
+            const before = enemyAt(session?.poll(), IMP)?.health?.left;
+            started = true;
+            return { before, state: session?.poll(), moved: () => moved };
+        };
+
+        it('drops the poll when it moves every time', () => {
+            const { before, state, moved } = moving(Infinity);
+            expect(before).toBeGreaterThan(12);
+            expect(state).toBeNull();
+            expect(moved()).toBeGreaterThan(1);
+        });
+
+        it('takes the second try when it moves once, never the first', () => {
+            const { before, state, moved } = moving(1);
+            expect(before).toBeGreaterThan(12);
+            expect(moved()).toBe(1);
+            expect(enemyAt(state, IMP)?.health?.left).toBe(11);
+        });
     });
 
     it.each([
