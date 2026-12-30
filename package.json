@@ -1,6 +1,6 @@
 {
   "name": "mabelguide-idtech1",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "private": true,
   "description": "Mabel plugin for idTech 1 games: Doom, read live from dsda-doom, with maps built from the player's own WADs.",
   "license": "GPL-3.0-or-later",
