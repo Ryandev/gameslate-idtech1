@@ -27,7 +27,7 @@ The Freedoom names of the monsters, in `src/monsters.ts`, and of the weapons, ke
 other pickup, in `src/names.ts`, follow Freedoom's manual and its IWADs' own DEHACKED strings, and
 ship in the plugin (Ref's monsters, the Map's dots and pins, the Inventory, the level guide and
 the chips). `src/tools/bestiary.freedoom.test.ts` and `src/tools/names.freedoom.test.ts` check
-them against the IWADs, which they read from `GAMESLATE_FREEDOOM1_WAD` and `FREEDOOM2_WAD`. Its skill level names, in `src/manual-text.ts` (Ref's How to Play), follow its manual's New Game table.
+them against the IWADs, which they read from `MABEL_FREEDOOM1_WAD` and `FREEDOOM2_WAD`. Its skill level names, in `src/manual-text.ts` (Ref's How to Play), follow its manual's New Game table.
 
 ```text
 Copyright © 2001-2024

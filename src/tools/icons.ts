@@ -4,7 +4,7 @@
  * (data-licensing.md). Only IWADs are read, so a campaign's PWAD that redraws a pickup doesn't
  * change the game-wide picture.
  */
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { DOOM_ICON_SPRITES, OPTIONAL_ICONS, type DoomIconId } from '../icons.js';
 import { findSprite, type Rgba } from './textures.js';
 import type { Wad } from './wad.js';

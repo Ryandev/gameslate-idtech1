@@ -1,5 +1,5 @@
-import type { Condition, NavGraph } from '@gameslate/sdk';
-import { guardNotNull } from '@gameslate/sdk';
+import type { Condition, NavGraph } from '@mabelguide/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import {
     exitLabel,

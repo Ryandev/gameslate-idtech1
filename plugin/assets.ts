@@ -1,4 +1,4 @@
-import type { PluginAssetsModule } from '@gameslate/sdk/plugin';
+import type { PluginAssetsModule } from '@mabelguide/sdk/plugin';
 import { doomAssetExtractor } from '../src/tools/assets.js';
 
 /* Maps, meshes and route graphs from the player's WADs, built in the core's sandbox. */

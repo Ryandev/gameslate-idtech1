@@ -1,4 +1,4 @@
-import { guardNotNull } from '@gameslate/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { DSDA_0_30_1 as O } from './offsets.js';
 import { doomPlugin } from './source.js';

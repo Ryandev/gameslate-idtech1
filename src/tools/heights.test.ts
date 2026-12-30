@@ -1,4 +1,4 @@
-import { decodeHeights, heightsProblem } from '@gameslate/sdk';
+import { decodeHeights, heightsProblem } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { HEIGHTS_REACH, shadedFloors } from './heights.js';
 import { readLevel, type Level, type Vertex } from './level.js';

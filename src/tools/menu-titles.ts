@@ -5,7 +5,7 @@
  * the names in one JSON literal: {"maps":{"doom":{"1":[{"name":"E1M1: …","lump":"E1M1"},…]}}}.
  * Read from the player's file, so no list of names is committed.
  */
-import { Bytes, guard, type InputFile } from '@gameslate/sdk';
+import { Bytes, guard, type InputFile } from '@mabelguide/sdk';
 import { z } from 'zod';
 
 export const MENU_ARCHIVE = 'common.kpf';

@@ -1,5 +1,5 @@
-import { Bytes } from '@gameslate/sdk';
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import { Bytes } from '@mabelguide/sdk';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 import { describe, expect, it } from 'vitest';
 import { CHOCOLATE_DOOM_WASM32 as O, CHOCOLATE_DOOM_WASM32_BUILD } from './offsets-wasm32.js';
 import { doomPlugin } from './source.js';

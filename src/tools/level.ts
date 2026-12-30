@@ -1,5 +1,5 @@
 /* Doom-format (vanilla/Boom) map lumps → typed records, plus the engine's point → sector lookup. */
-import type { Bytes } from '@gameslate/sdk';
+import type { Bytes } from '@mabelguide/sdk';
 import type { WadMap } from './wad.js';
 
 const THING_BYTES = 10;

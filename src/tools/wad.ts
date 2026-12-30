@@ -3,7 +3,7 @@
  * Reads by range: the directory up front, each lump only when something asks for its bytes, so a
  * whole IWAD never has to be in memory (or copied into the plugin sandbox) at once.
  */
-import { Bytes } from '@gameslate/sdk';
+import { Bytes } from '@mabelguide/sdk';
 
 const HEADER_BYTES = 12;
 const DIR_ENTRY_BYTES = 16;

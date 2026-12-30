@@ -6,8 +6,8 @@
  * shows as its place's card (DOOM-13), ticking from map-scoped flags the live source streams
  * (guide-flags.ts, DOOM-15).
  */
-import type { GameState, MapLandmark, NavGraph, ObjectiveMeta } from '@gameslate/sdk';
-import { evaluate, guardNotNull } from '@gameslate/sdk';
+import type { GameState, MapLandmark, NavGraph, ObjectiveMeta } from '@mabelguide/sdk';
+import { evaluate, guardNotNull } from '@mabelguide/sdk';
 import { DOOM_KEY_IDS } from '../decode.js';
 import {
     KEY_COLOURS,

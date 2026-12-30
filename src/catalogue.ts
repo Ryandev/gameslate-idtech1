@@ -4,8 +4,8 @@ import type {
     CatalogueCounter,
     CatalogueItem,
     CatalogueSlot,
-} from '@gameslate/sdk';
-import { guard } from '@gameslate/sdk';
+} from '@mabelguide/sdk';
+import { guard } from '@mabelguide/sdk';
 import { ATTRACT_DEMO_FLAG, TITLE_LOCATION_ID } from './campaigns.js';
 import { DOOM_KEY_IDS, type DoomKeyId, type DoomWeaponId } from './decode.js';
 import { EMPTY_CATALOGUE } from './empty-catalogue.js';

@@ -6,7 +6,7 @@ import {
     mixColours,
     parseSupportFile,
     type GameState,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import pack from './pack.js';
 import { PICKUP_CATEGORIES } from './tools/pins.js';
@@ -105,7 +105,7 @@ describe('doom pack', () => {
             lastPos = idx;
         }
         expect(repoReadme).toMatch(
-            /<!-- gameslate:support-table:start -->[\s\S]*\(src\/README\.md\)[\s\S]*<!-- gameslate:support-table:end -->/,
+            /<!-- mabel:support-table:start -->[\s\S]*\(src\/README\.md\)[\s\S]*<!-- mabel:support-table:end -->/,
         );
     });
 });

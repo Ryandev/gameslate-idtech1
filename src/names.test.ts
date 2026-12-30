@@ -7,7 +7,7 @@ import {
     layoutCounterIds,
     layoutSlotViews,
     type GameState,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from './catalogue.js';
 import { decodeDoomSnapshot } from './decode.js';

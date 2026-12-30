@@ -1,6 +1,6 @@
 #!/bin/sh
 # Plays a Doom campaign from Steam's DOOM + DOOM II re-release WADs in dsda-doom, through the
-# GameSlate wrapper (so the daemon can read it). Installed on the PC as ~/Games/Doom/play.sh.
+# Mabel wrapper (so the daemon can read it). Installed on the PC as ~/Games/Doom/play.sh.
 #
 #   play.sh <campaign> [%command%]     e.g. as a Steam launch option: ~/Games/Doom/play.sh doom %command%
 #
@@ -24,5 +24,5 @@ cd "$HOME/Games/Doom"
 # Gamepad on: dsda-doom ships with it off and rewrites its config on exit, so set it every launch.
 CFG="$HOME/.local/share/dsda-doom/dsda-doom.cfg"
 [ -f "$CFG" ] && sed -i "s/^use_game_controller .*/use_game_controller             1/" "$CFG"
-exec "$HOME/.local/share/gameslate/node/bin/node" "$HOME/.local/share/gameslate/gameslate.mjs" \
+exec "$HOME/.local/share/mabel/node/bin/node" "$HOME/.local/share/mabel/mabel.mjs" \
     run -- "$HOME/Games/Doom/dsda-doom" "$@"

@@ -2,7 +2,7 @@
  * Where the player can reach a thing or a switch from: the sectors the level guide counts as
  * reaching a key or an exit (guide.ts), by the engine's own reach rules. DOOM-19.
  */
-import { guardNotNull } from '@gameslate/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import { distance } from './distance.js';
 import { getSector, getSectorAt, sideSector, type Level, type Linedef, type Thing } from './level.js';
 import { PLAYER_HEIGHT } from './specials.js';

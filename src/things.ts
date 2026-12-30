@@ -1,4 +1,4 @@
-import type { Bytes, EnemyActor } from '@gameslate/sdk';
+import type { Bytes, EnemyActor } from '@mabelguide/sdk';
 import type { KeyColourName } from './guide-flags.js';
 import { findMonster, isBossOn, monsterName } from './monsters.js';
 import type { GameNames } from './names.js';
@@ -230,7 +230,7 @@ export function lyingKeyColours(things: readonly RawThing[]): Set<KeyColourName>
 
 /**
  * Item flags for the pins: true while an item is there, false once an item seen this level is
- * gone. An item never seen (taken before GameSlate attached) stays unknown, not "collected".
+ * gone. An item never seen (taken before Mabel attached) stays unknown, not "collected".
  */
 export function itemFlags(
     seen: ReadonlySet<string>,

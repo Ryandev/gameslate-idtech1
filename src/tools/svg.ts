@@ -1,5 +1,5 @@
 /* Automap-style floorplan, styled like the registry's schematic floorplans (dark, cyan walls). */
-import { extent, type FloorplanDrawingOutput, type FloorplanLayer } from '@gameslate/sdk';
+import { extent, type FloorplanDrawingOutput, type FloorplanLayer } from '@mabelguide/sdk';
 import { levelHeights } from './heights.js';
 import { getSector, sideSector, type Level, type Linedef, type Vertex } from './level.js';
 import { edgesToLoops, type Edge } from './sectors.js';

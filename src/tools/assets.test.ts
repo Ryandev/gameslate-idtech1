@@ -1,4 +1,4 @@
-import { ActorNotesFileSchema, type InputFile } from '@gameslate/sdk';
+import { ActorNotesFileSchema, type InputFile } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { campaignForWads, campaignMapId } from '../campaigns.js';
 import { DOOM_ICON_SPRITES } from '../icons.js';

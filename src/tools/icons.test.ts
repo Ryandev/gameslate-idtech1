@@ -7,7 +7,7 @@ import {
     slotIconContrast,
     type AssetOutput,
     type InputFile,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from '../catalogue.js';
 import { DOOM_ICON_SPRITES, OPTIONAL_ICONS } from '../icons.js';

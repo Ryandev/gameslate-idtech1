@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guardNotNull } from '@gameslate/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import { rawSnapshot } from './decode-fixture.js';
 import { decodeDoomSnapshot } from './decode.js';
 import { fakeDoom, loadLine, setFrontSideSpecial, setGlobal, setLineSpecial, setSectorFlags, type FakeMemory } from './fake-dsda.js';

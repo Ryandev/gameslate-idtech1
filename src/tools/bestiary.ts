@@ -6,7 +6,7 @@
  * player's own WADs. Built on the player's PC; the levels and the pictures are never committed
  * (data-licensing.md).
  */
-import { actorLabelToSlug, type ActorFacts, type AssetOutput } from '@gameslate/sdk';
+import { actorLabelToSlug, type ActorFacts, type AssetOutput } from '@mabelguide/sdk';
 import {
     BESTIARY_ASSET,
     BOSS_CHOICE,

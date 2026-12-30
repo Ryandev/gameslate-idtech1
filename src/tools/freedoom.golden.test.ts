@@ -6,7 +6,7 @@ import {
     type AssetOutput,
     type FloorplanDrawingOutput,
     type InputFile,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { doomAssetExtractor } from './assets.js';
 import { floorTriangles } from './floor-triangles.js';

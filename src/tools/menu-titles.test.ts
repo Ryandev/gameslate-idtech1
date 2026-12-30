@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { InputFile } from '@gameslate/sdk';
+import type { InputFile } from '@mabelguide/sdk';
 import { MENU_ARCHIVE, readMenuTitles } from './menu-titles.js';
 import { buildKpf, menuKpf, menuScript } from './synthetic-kpf.js';
 

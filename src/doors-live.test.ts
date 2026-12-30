@@ -123,7 +123,7 @@ describe('DOOM-32: doors opened', () => {
         const mem = level(DR_BLUE, true);
         const poll = doorsOn(mem.memory());
         expect(poll()).toEqual({ [DOOR]: false });
-        /* without its key, or with it before GameSlate saw the level: no telling */
+        /* without its key, or with it before Mabel saw the level: no telling */
         countUse(mem, LINE);
         expect(poll()).toEqual({});
         rise(mem);

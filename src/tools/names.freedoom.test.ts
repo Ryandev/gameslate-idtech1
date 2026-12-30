@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { AssetOutput, InputFile, MapLandmark } from '@gameslate/sdk';
+import type { AssetOutput, InputFile, MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from '../catalogue.js';
 import { doomNamesIn, FREEDOOM_NAMES } from '../doom-names-in.js';
@@ -14,10 +14,10 @@ import { readWad } from './wad.js';
  * (the Map's pins, their notes and links, the level guide's rows, Ref's monsters, the asset
  * list's notes) names no Doom thing, and every item pin is named by a Freedoom name; and the
  * names table against the IWADs' own DEHACKED strings, read at test time. Skipped unless
- * GAMESLATE_FREEDOOM1_WAD names freedoom1.wad (the demo page's IWAD); Phase 2 runs too when
+ * MABEL_FREEDOOM1_WAD names freedoom1.wad (the demo page's IWAD); Phase 2 runs too when
  * FREEDOOM2_WAD names it (`yarn golden` fetches it).
  */
-const PHASE_1 = process.env.GAMESLATE_FREEDOOM1_WAD;
+const PHASE_1 = process.env.MABEL_FREEDOOM1_WAD;
 const PHASE_2 = process.env.FREEDOOM2_WAD;
 const WADS = [PHASE_1, PHASE_2].filter((f): f is string => Boolean(f));
 

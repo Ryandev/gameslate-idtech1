@@ -8,8 +8,8 @@ import {
     type AssetOutput,
     type GameState,
     type InputFile,
-} from '@gameslate/sdk';
-import { buildPlugin } from '@gameslate/sdk/build';
+} from '@mabelguide/sdk';
+import { buildPlugin } from '@mabelguide/sdk/build';
 import {
     AssetSandbox,
     InputSet,
@@ -17,7 +17,7 @@ import {
     loadQuickJs,
     readPluginManifest,
     type InspectedPlugin,
-} from '@gameslate/sdk/host';
+} from '@mabelguide/sdk/host';
 import { beforeAll, describe, expect, it } from 'vitest';
 import doomPack from '../src/pack.js';
 import { doomPlugin } from '../src/source.js';

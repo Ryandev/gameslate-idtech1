@@ -9,7 +9,7 @@
  * where they name the thing (TAG_SHOTGUN, GOTBLUECARD), which names.freedoom.test.ts checks on the
  * real WADs.
  */
-import { guardNotNull } from '@gameslate/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import type { DoomKeyId, DoomWeaponId } from './decode.js';
 import type { KeyColourName } from './guide-flags.js';
 

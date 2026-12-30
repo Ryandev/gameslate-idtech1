@@ -1,4 +1,4 @@
-import { actorFilterEntryProblems, ActorNotesFileSchema, type AssetOutput } from '@gameslate/sdk';
+import { actorFilterEntryProblems, ActorNotesFileSchema, type AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from '../catalogue.js';
 import { BESTIARY_ASSET, BESTIARY_NOTES_FILE } from '../monsters.js';

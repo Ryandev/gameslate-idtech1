@@ -4,7 +4,7 @@
  * one game only, so none uses a name that differs between Doom and Freedoom. Where each thing is
  * and when it shows: the engine's `st_stuff.c`, `hu_stuff.c` and `p_user.c`.
  */
-import type { ManualCallout } from '@gameslate/sdk';
+import type { ManualCallout } from '@mabelguide/sdk';
 
 /** The picture among the built icons: absent from maps built before there was one, where the page
  * has an empty frame. */
@@ -69,7 +69,7 @@ export const ON_SCREEN: readonly OnScreenThing[] = [
     },
     {
         label: 'What it never shows',
-        text: 'How much health an enemy has left. GameSlate’s Map shows that.',
+        text: 'How much health an enemy has left. Mabel’s Map shows that.',
     },
     {
         label: 'Where this picture comes from',

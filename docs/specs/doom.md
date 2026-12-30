@@ -71,7 +71,7 @@
   game's is ever drawn; the Ammo card shows only the game's own four kinds, so on the title, where
   no ammo is read (DOOM-02), it is left out. A locked door opens to either game's key of its
   colour. _(the maintainer, 2026-12-20, on the demo page: "the Inventory still shows Doom's item
-  and weapon names when the game is Freedoom"; the skill level, gameslate-idtech1#17, 2026-12-23)_
+  and weapon names when the game is Freedoom"; the skill level, mabelguide-idtech1#17, 2026-12-23)_
 
 ## Co-op
 
@@ -160,7 +160,7 @@ no walkthrough text is written or committed.
   level", with the most kills, items and secrets the player has finished it with, on the hardest
   skill they finished it on: `now` for the level being played, whatever its best, else `done` at
   100%, `missed` with something left, `later` when not finished yet. dsda-doom keeps these itself (its `stats.txt`), so
-  levels finished before GameSlate was installed count, and a demo's run never does; the list holds
+  levels finished before Mabel was installed count, and a demo's run never does; the list holds
   on the title and while a demo plays. A kill count the engine doesn't keep (Nightmare's) is left
   out, never shown as 0. The heading counts what the rows say: levels finished, and how many are
   short of 100% (the rows that read `missed`, and the level being played if it is). A finish with a count the engine didn't keep reads
@@ -188,7 +188,7 @@ no walkthrough text is written or committed.
 
 - **DOOM-25** The pin of a switch (or a wall that is shot) that works once reads "Activated" once it
   has been used, and is unticked again when the level starts again or a save from before is loaded.
-  One used before GameSlate first saw the level is ticked too: the engine keeps what each line was
+  One used before Mabel first saw the level is ticked too: the engine keeps what each line was
   loaded as, but for a line sharing its side with a later line of another kind (a packed WAD), which
   then says nothing. While a level loads, no switch is said to be used or not. A switch that works
   again and again has no tick. With spoilers at "Only what I've found", a one-time switch is drawn
@@ -200,9 +200,9 @@ no walkthrough text is written or committed.
   through again. What counts, decided from the engine's own source:
   - **A door that shuts again by itself** stays ticked: "Opened" says it has been opened, not that
     it's open now. The engine counts every line a player presses or walks over, in its saves too, so
-    this holds for a door opened before GameSlate saw the level.
+    this holds for a door opened before Mabel saw the level.
   - **A locked door** ticks when it opens, never at a press without its key. The engine counts both
-    alike, so one that opens again and again and was opened before GameSlate saw the level has no
+    alike, so one that opens again and again and was opened before Mabel saw the level has no
     tick until it's next seen open; one that opens once only is always known.
   - **A door opened from elsewhere**, by a switch, a line walked over or a wall that is shot, ticks
     as the door, not only its switch. Pressing a line that is to be walked over, or a switch from
@@ -211,7 +211,7 @@ no walkthrough text is written or committed.
     shots aren't counted. (A line that works once, pressed by the player and then set off by a
     monster, counts as the player's.)
   - **A door that opens from one side only** ticks like any other: it says nothing of the way back.
-  - **A door already open** when GameSlate first sees the level is ticked if it stands open with
+  - **A door already open** when Mabel first sees the level is ticked if it stands open with
     nothing moving it (the player fits under it), whoever opened it. One the level starts with open is
     never ticked: nobody opened it.
   - **A door a monster opens** for a while isn't ticked by that. It is once the player walks through
@@ -225,7 +225,7 @@ no walkthrough text is written or committed.
 
 - **DOOM-04** A map build from WADs picked one by one builds: the files the core hands in beside
   them (its registry manifest, downloads) aren't read as WADs. _(found 2026-12-06 running
-  `gameslate extract-assets doom --input freedoom2.wad`)_
+  `mabel extract-assets doom --input freedoom2.wad`)_
 - **DOOM-05** Any map builds in the core's sandbox, however many vertices or edges it has: no
   call spreads more arguments than the sandbox takes (65,535). _(found 2026-12-06 when sdk
   0.3.25's build refused spread arguments)_
@@ -242,7 +242,7 @@ no walkthrough text is written or committed.
   `--input-dir` said "no known Doom campaign in these files")_
 - **DOOM-42** The plugin asks for every `.wad` file and `Common.kpf`, in place of eleven WADs by name, and for
   nothing else. The plugin's code opens only the WADs of the campaigns it knows, so another's (a mod's, the
-  port's own `dsda-doom.wad`) is not opened by it, listed or built; GameSlate itself checks each file for
+  port's own `dsda-doom.wad`) is not opened by it, listed or built; Mabel itself checks each file for
   changes. The price, against DOOM-40 as it was: a folder
   the game runs from with only such a WAD in it is offered too, and its build says "no known Doom campaign
   in these files". _(the maintainer, 2026-12-29: "maybe it would also be easier if the plugin just asked for

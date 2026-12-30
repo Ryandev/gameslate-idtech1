@@ -1,4 +1,4 @@
-import { Bytes } from '@gameslate/sdk';
+import { Bytes } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { buildWad, squareRoomLumps } from './synthetic-wad.js';
 import { findLump, findMaps, mergeMaps, readWad } from './wad.js';

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { decodeHeights } from '@gameslate/sdk';
+import { decodeHeights } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { packAtlas } from './atlas.js';
 import { failWithoutWadUnderGolden } from './golden-run.js';

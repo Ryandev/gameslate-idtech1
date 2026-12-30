@@ -4,8 +4,8 @@
  * state carries it as counters named by map (`record.E1M3.kills`), and the pack draws it as
  * Missions' "Your best on each level" (DOOM-24).
  */
-import type { Bytes, GameState, PackViewContext, TimelineView } from '@gameslate/sdk';
-import { guard, readCounter } from '@gameslate/sdk';
+import type { Bytes, GameState, PackViewContext, TimelineView } from '@mabelguide/sdk';
+import { guard, readCounter } from '@mabelguide/sdk';
 import { ATTRACT_DEMO_FLAG, campaignMapId, findCampaign, mapNameOf } from './campaigns.js';
 import { DOOM_SKILLS, SKILL_NAMES, type GameNames } from './names.js';
 import { DSDA_0_30_1 as O } from './offsets.js';

@@ -1,5 +1,5 @@
 /* Sector outlines from linedef sides: closed loops for floor fills, interior points for pins. */
-import { extent } from '@gameslate/sdk';
+import { extent } from '@mabelguide/sdk';
 import { sideSector, type Level, type Vertex } from './level.js';
 
 export interface Edge {

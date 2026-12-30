@@ -3,7 +3,7 @@ import {
     type Condition,
     FloorplanDrawingSchema,
     floorplanToSvg,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { readLevel } from './level.js';
 import { levelToLocation } from './map.js';

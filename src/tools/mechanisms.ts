@@ -3,7 +3,7 @@
  * one per switch or shootable trigger, labelled by what it moves. Their descriptions tell the AI
  * what opens a door elsewhere, and what a switch opens and where.
  */
-import type { MapLandmark } from '@gameslate/sdk';
+import type { MapLandmark } from '@mabelguide/sdk';
 import { doorOpenedFlag, switchUsedFlag } from '../guide-flags.js';
 import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef, type Vertex } from './level.js';
 import { doorLocks, doorTint } from './door-locks.js';

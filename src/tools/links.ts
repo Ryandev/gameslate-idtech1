@@ -3,7 +3,7 @@
  * gives access to a secret, a secret is reached through a door. The card shows these and the AI
  * gets them with pin ids, so "how do I open that secret door?" can name the switch and route to it.
  */
-import type { MapLandmark } from '@gameslate/sdk';
+import type { MapLandmark } from '@mabelguide/sdk';
 import { NO_SIDE, type Level } from './level.js';
 import { lineTrigger, type TriggerAction } from './specials.js';
 

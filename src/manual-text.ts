@@ -7,7 +7,7 @@
  * so its title says whose it is (DOOMREF-04).
  * The keys are those the 1993 release and dsda-doom 0.30.1's own defaults share (DOOMREF-05).
  */
-import { guardNotNull, type ReferenceEntry } from '@gameslate/sdk';
+import { guardNotNull, type ReferenceEntry } from '@mabelguide/sdk';
 import {
     AMMO_NAMES,
     BACKPACK_NAME,

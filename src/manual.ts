@@ -1,4 +1,4 @@
-import type { Manual, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
+import type { Manual, ReferenceEntry, ReferenceSection } from '@mabelguide/sdk';
 import { DOOM_BACKSTORY, DOOM_HOW_TO_PLAY, type DoomManualEntry } from './manual-text.js';
 import { MONSTERS_SECTION_ID } from './monsters.js';
 import { ON_SCREEN_CALLOUTS, ON_SCREEN_PICTURE } from './on-screen-text.js';

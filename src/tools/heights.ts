@@ -3,8 +3,8 @@
  * by its height relative to the player (the core's MAP-65 to MAP-92, DOOM-28 to DOOM-30). A sector's
  * floor is one height, so the shading is the level's own flat steps.
  */
-import { encodeHeights, HEIGHTS_MAX_TRIANGLES, HEIGHTS_MAX_WALLS } from '@gameslate/sdk';
-import type { FloorplanDrawingOutput } from '@gameslate/sdk';
+import { encodeHeights, HEIGHTS_MAX_TRIANGLES, HEIGHTS_MAX_WALLS } from '@mabelguide/sdk';
+import type { FloorplanDrawingOutput } from '@mabelguide/sdk';
 import { floorTriangles } from './floor-triangles.js';
 import {
     getSector,

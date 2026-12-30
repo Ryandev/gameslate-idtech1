@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPackViewContext, type GameState } from '@gameslate/sdk';
+import { createPackViewContext, type GameState } from '@mabelguide/sdk';
 import { rawSnapshot } from './decode-fixture.js';
 import { decodeDoomSnapshot } from './decode.js';
 import { fakeDoom, setMapStats } from './fake-dsda.js';

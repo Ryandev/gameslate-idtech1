@@ -1,6 +1,6 @@
-import type { GameMemory, GamePlugin, PluginSession } from '@gameslate/sdk/plugin';
-import { seqlockSample } from '@gameslate/sdk/plugin';
-import type { Bytes, GameState } from '@gameslate/sdk';
+import type { GameMemory, GamePlugin, PluginSession } from '@mabelguide/sdk/plugin';
+import { seqlockSample } from '@mabelguide/sdk/plugin';
+import type { Bytes, GameState } from '@mabelguide/sdk';
 import { campaignForWads } from './campaigns.js';
 import { readLoadedWads } from './loaded-wads.js';
 import { namesFor, type GameNames } from './names.js';
@@ -318,12 +318,12 @@ export const doomPlugin: GamePlugin = {
         {
             /* Steam's DOOM + DOOM II launches the KEX re-release under Proton */
             executable: 'doom.exe',
-            reason: "DOOM + DOOM II (the KEX re-release) is closed source, so GameSlate can't read it. Play the same WADs in dsda-doom instead.",
+            reason: "DOOM + DOOM II (the KEX re-release) is closed source, so Mabel can't read it. Play the same WADs in dsda-doom instead.",
         },
         {
             /* Steam's DOOM 64 is the same closed-source KEX engine */
             executable: 'DOOM64_x64.exe',
-            reason: "DOOM 64 (the KEX release) is closed source, so GameSlate can't read it.",
+            reason: "DOOM 64 (the KEX release) is closed source, so Mabel can't read it.",
         },
     ],
     createSession,

@@ -1,4 +1,4 @@
-import type { GamePhase, GameState } from '@gameslate/sdk';
+import type { GamePhase, GameState } from '@mabelguide/sdk';
 import { ATTRACT_DEMO_FLAG, campaignFlag, campaignMapId, TITLE_LOCATION_ID } from './campaigns.js';
 import { itemFlags, liveEnemies, lyingKeyColours, presentItems, type RawThing } from './things.js';
 import {

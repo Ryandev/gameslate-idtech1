@@ -3,8 +3,8 @@
  * the player lacks it, a button to its pin on the level's map (pins.ts gives one pin of each the
  * same id on every map; where a level has none, the core draws no button).
  */
-import type { ReferenceEntry } from '@gameslate/sdk';
-import { guardNotNull } from '@gameslate/sdk';
+import type { ReferenceEntry } from '@mabelguide/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import { GAME_NAMES, idIn, type GameNames, type Named } from './names.js';
 import { ITEM_THINGS, KEY_TEXT, WEAPON_TEXT, itemPinId, type NameOf } from './pickup-text.js';
 

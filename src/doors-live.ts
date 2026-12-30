@@ -1,7 +1,7 @@
 /*
  * Which of the level's doors have been opened (DOOM-32), for the Map's door pins. Most doors shut
  * again by themselves, so a door's height says little: the engine counts each line a player presses or
- * walks over, and saves the counts, so a door opened before GameSlate saw the level is known too. A
+ * walks over, and saves the counts, so a door opened before Mabel saw the level is known too. A
  * use that may have done nothing (a lock, a press on a line that is to be walked over) counts only
  * once the door has been seen open.
  */

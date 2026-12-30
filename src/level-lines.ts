@@ -3,7 +3,7 @@
  * doors-live.ts). The engine clears a one-time line's special as it is used, but the front side
  * keeps the one the level was loaded with.
  */
-import type { Bytes } from '@gameslate/sdk';
+import type { Bytes } from '@mabelguide/sdk';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
 /** What the readers need from the game's memory (source.ts provides it). */

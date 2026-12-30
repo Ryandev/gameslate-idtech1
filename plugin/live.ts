@@ -1,4 +1,4 @@
-import type { PluginModule } from '@gameslate/sdk/plugin';
+import type { PluginModule } from '@mabelguide/sdk/plugin';
 import doomPack from '../src/pack.js';
 import { doomPlugin } from '../src/source.js';
 

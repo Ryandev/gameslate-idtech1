@@ -1,5 +1,5 @@
-import { Bytes, guard } from '@gameslate/sdk';
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import { Bytes, guard } from '@mabelguide/sdk';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 
 /*
  * The level's objects are read by the page they lie on, not one by one. Each read crosses the

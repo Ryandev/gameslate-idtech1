@@ -22,7 +22,7 @@
  * A PWAD's DEHACKED patch can change any of them: Ref then shows the stock figures (README).
  */
 
-import type { ActorFilter } from '@gameslate/sdk';
+import type { ActorFilter } from '@mabelguide/sdk';
 import { getPickupName, type GameNames } from './names.js';
 
 /** Ref's list of monsters, which its page draws (manual.ts). */

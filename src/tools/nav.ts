@@ -6,7 +6,7 @@
  * doors only a locked switch opens);
  * walk-over teleporters link to their destination; damaging floors cost more to cross.
  */
-import type { Condition, NavGraph, NavLink } from '@gameslate/sdk';
+import type { Condition, NavGraph, NavLink } from '@mabelguide/sdk';
 import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef, type Sector } from './level.js';
 import { edgesToLoops, sectorEdges } from './sectors.js';
 import { doorLocks } from './door-locks.js';

@@ -5,8 +5,8 @@
  * it (`st_stuff.c`'s ST_*X and ST_*Y, `r_things.c`'s R_DrawPSprite). Facts, not code. The numbers
  * and the message are an example of ours.
  */
-import type { AssetOutput } from '@gameslate/sdk';
-import { guardNotNull } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import { DOOM_SCREEN, ON_SCREEN_PICTURE } from '../on-screen-text.js';
 import { DoomGraphics, findPicture, type Rgba } from './textures.js';
 import type { Wad } from './wad.js';

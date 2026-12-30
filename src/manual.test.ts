@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createEvaluationContext, referenceNow, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, referenceNow, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from './catalogue.js';
 import { decodeDoomSnapshot } from './decode.js';

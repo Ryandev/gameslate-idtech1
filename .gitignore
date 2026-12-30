@@ -17,7 +17,7 @@ release/
 *.wad
 *.WAD
 freedoom*/
-# frames from gameslate-plugin verify: game-derived, keep them local
+# frames from mabel-plugin verify: game-derived, keep them local
 verify/*.png
 # guides, sources and drafts: never committed (data-licensing.md)
 private/

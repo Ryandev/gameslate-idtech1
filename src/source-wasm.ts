@@ -1,6 +1,6 @@
-import { seqlockSample } from '@gameslate/sdk/plugin';
-import type { GameMemory, PluginSession } from '@gameslate/sdk/plugin';
-import type { Bytes, GameState } from '@gameslate/sdk';
+import { seqlockSample } from '@mabelguide/sdk/plugin';
+import type { GameMemory, PluginSession } from '@mabelguide/sdk/plugin';
+import type { Bytes, GameState } from '@mabelguide/sdk';
 import { campaignForWads, wadsFromCommandLine } from './campaigns.js';
 import { namesFor, type GameNames } from './names.js';
 import { decodeDoomSnapshot, type DoomRawSnapshot } from './decode.js';

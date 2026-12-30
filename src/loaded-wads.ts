@@ -2,7 +2,7 @@
  * The WADs dsda-doom has loaded (DOOM-27), from its own list: right however it was started, by
  * `-iwad`, by a file dropped on it, or with an IWAD it found by itself.
  */
-import type { Bytes } from '@gameslate/sdk';
+import type { Bytes } from '@mabelguide/sdk';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
 /** What the reader needs from the game's memory (source.ts provides it). */

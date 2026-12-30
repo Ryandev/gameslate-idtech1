@@ -1,5 +1,5 @@
-import { Bytes } from '@gameslate/sdk';
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import { Bytes } from '@mabelguide/sdk';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 import { DSDA_0_30_1 as O } from './offsets.js';
 
 /* A fake dsda-doom process: globals, one player, its mobj and three sectors, laid out per offsets.ts. */

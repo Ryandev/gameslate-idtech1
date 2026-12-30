@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { GameState, MapLandmark } from '@gameslate/sdk';
-import { evaluate, guardNotNull } from '@gameslate/sdk';
+import type { GameState, MapLandmark } from '@mabelguide/sdk';
+import { evaluate, guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { KEY_COLOURS } from '../guide-flags.js';
 import { failWithoutWadUnderGolden } from './golden-run.js';

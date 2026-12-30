@@ -48,7 +48,7 @@ describe('yarn golden', () => {
                 [path.join(ROOT, 'node_modules/vitest/vitest.mjs'), 'run', file],
                 {
                     cwd: ROOT,
-                    env: { ...env, FREEDOOM2_WAD: '', GAMESLATE_GOLDEN: '1' },
+                    env: { ...env, FREEDOOM2_WAD: '', MABEL_GOLDEN: '1' },
                     encoding: 'utf8',
                 },
             );

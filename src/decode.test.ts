@@ -1,4 +1,4 @@
-import { createEvaluationContext, evaluate, getActiveChips, readCounter } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, getActiveChips, readCounter } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import type { DoomRawSnapshot } from './decode.js';
 import type { RawThing } from './things.js';

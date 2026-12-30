@@ -4,7 +4,7 @@
  * ordinary door, a switch or line elsewhere, a lift, a teleporter). Plain sentences, Doom's
  * compass (north is +y).
  */
-import { extent, type MapLandmark } from '@gameslate/sdk';
+import { extent, type MapLandmark } from '@mabelguide/sdk';
 import { NO_SIDE, getSector, getSectorAt, type Level, type Linedef, type Vertex } from './level.js';
 import { ML_SECRET, lineTrigger, type Activation, type LineTrigger } from './specials.js';
 import { distance } from './distance.js';

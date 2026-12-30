@@ -3,7 +3,7 @@ import path from 'node:path';
 
 /*
  * `yarn golden`: the tests on Freedoom's WADs, with the archive fetched first; `--update` rewrites
- * the golden files instead. A fetch that fails stops it, and GAMESLATE_GOLDEN makes a test that
+ * the golden files instead. A fetch that fails stops it, and MABEL_GOLDEN makes a test that
  * would skip for want of its WAD fail (src/tools/golden-run.ts). Why: as `FREEDOOM2_WAD=$(node
  * scripts/fetch-freedoom.mjs) vitest run …` a failed download left the variable empty, every test
  * skipped, and CI, the release and the pre-push hook read that as a pass (2026-12-23).
@@ -42,7 +42,7 @@ run(
         env: {
             ...process.env,
             FREEDOOM2_WAD: wad,
-            GAMESLATE_GOLDEN: '1',
+            MABEL_GOLDEN: '1',
             ...(update ? { UPDATE_GOLDEN: '1' } : {}),
         },
     },

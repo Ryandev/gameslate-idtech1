@@ -6,9 +6,9 @@
  * (campaigns.ts), the same way the live source names them. The inventory's pictures come from
  * the IWADs among them (icons.ts).
  */
-import type { AssetList, AssetOutput, InputFile, InputPick } from '@gameslate/sdk';
-import { Bytes, isCoreInput } from '@gameslate/sdk';
-import type { AssetExtractor } from '@gameslate/sdk/plugin';
+import type { AssetList, AssetOutput, InputFile, InputPick } from '@mabelguide/sdk';
+import { Bytes, isCoreInput } from '@mabelguide/sdk';
+import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { DOOM_CAMPAIGNS, campaignForWads, campaignMapId, wadStem } from '../campaigns.js';
 import { packAtlas } from './atlas.js';
 import { buildIcons, ICON_ASSET, iconNotes } from './icons.js';

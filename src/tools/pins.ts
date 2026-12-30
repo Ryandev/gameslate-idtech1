@@ -1,5 +1,5 @@
 /* Map pins (registry landmarks) from THINGS, exit lines and secret sectors. */
-import type { Condition, LandmarkKind, MapLandmark } from '@gameslate/sdk';
+import type { Condition, LandmarkKind, MapLandmark } from '@mabelguide/sdk';
 import { getSector, getSectorAt, sideSector, type Level, type Vertex } from './level.js';
 import { interiorPoint, type Edge } from './sectors.js';
 import { linkPins } from './links.js';

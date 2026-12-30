@@ -8,7 +8,7 @@
  * The exit's row in Missions names the keys this way needs (exitKeysOf, DOOM-13). Nothing shows the
  * steps yet: the core has no field for a level's own Next, so no asset carries them.
  */
-import { append, evaluate, type Condition, type GameState, type MapLandmark } from '@gameslate/sdk';
+import { append, evaluate, type Condition, type GameState, type MapLandmark } from '@mabelguide/sdk';
 import { doorOpenedFlag, keyDoneFlag, levelFinishedFlag, switchUsedFlag, type KeyColourName } from '../guide-flags.js';
 import { distance } from './distance.js';
 import {

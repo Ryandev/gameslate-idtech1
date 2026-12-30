@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { guardNotNull, type GameState, type InputFile, type MapLandmark } from '@gameslate/sdk';
-import type { PluginSession } from '@gameslate/sdk/plugin';
+import { guardNotNull, type GameState, type InputFile, type MapLandmark } from '@mabelguide/sdk';
+import type { PluginSession } from '@mabelguide/sdk/plugin';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startEngine, type Engine } from './engine.js';
 import { levelRecordsView } from './records.js';
@@ -13,11 +13,11 @@ import { PLAYER_HEIGHT } from './tools/specials.js';
 
 /*
  * The live source against the pinned dsda-doom itself, playing Freedoom 1's attract demos with no
- * input. Skipped unless DSDA_DOOM_DIR (the engine's folder) and GAMESLATE_FREEDOOM1_WAD are set.
+ * input. Skipped unless DSDA_DOOM_DIR (the engine's folder) and MABEL_FREEDOOM1_WAD are set.
  * The timeouts have room for a loaded machine; none is a budget.
  */
 const DIR = process.env.DSDA_DOOM_DIR;
-const WAD = process.env.GAMESLATE_FREEDOOM1_WAD;
+const WAD = process.env.MABEL_FREEDOOM1_WAD;
 const POLL_MS = 100;
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));

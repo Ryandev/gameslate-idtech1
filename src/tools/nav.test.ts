@@ -1,4 +1,4 @@
-import { evaluate, NavGraphSchema, type Condition } from '@gameslate/sdk';
+import { evaluate, NavGraphSchema, type Condition } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { readLevel } from './level.js';
 import { levelToNavGraph } from './nav.js';

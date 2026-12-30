@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ActorNotesFileSchema, type AssetOutput, type InputFile } from '@gameslate/sdk';
+import { ActorNotesFileSchema, type AssetOutput, type InputFile } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { dropName, findMonster, MONSTERS, monsterName } from '../monsters.js';
 import { doomAssetExtractor } from './assets.js';
@@ -10,10 +10,10 @@ import { mergeMaps, readWad } from './wad.js';
 /*
  * DOOM-17 on Freedoom's own IWADs (BSD): Ref's monsters as the extractor builds them, checked
  * against the WAD's own THINGS and its cast strings at test time, with no count or level written
- * here. Skipped unless GAMESLATE_FREEDOOM1_WAD names freedoom1.wad (the demo page's IWAD); Phase 2
+ * here. Skipped unless MABEL_FREEDOOM1_WAD names freedoom1.wad (the demo page's IWAD); Phase 2
  * runs too when FREEDOOM2_WAD names it (`yarn golden` fetches it).
  */
-const PHASE_1 = process.env.GAMESLATE_FREEDOOM1_WAD;
+const PHASE_1 = process.env.MABEL_FREEDOOM1_WAD;
 const PHASE_2 = process.env.FREEDOOM2_WAD;
 const WADS = [PHASE_1, PHASE_2].filter((f): f is string => Boolean(f));
 

@@ -5,7 +5,7 @@ import {
     type FloorplanDrawingOutput,
     type LocalManifest,
     type MapLandmark,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { levelGuide } from './guide.js';
 import { exitKeysOf } from './route.js';
 import type { Level } from './level.js';

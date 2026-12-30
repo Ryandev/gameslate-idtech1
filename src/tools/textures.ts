@@ -3,7 +3,7 @@
  * TEXTURE1/TEXTURE2, PNAMES). Later WADs override earlier ones, as in the engine. Local tier only:
  * the images come from the player's files and never leave the PC.
  */
-import type { Bytes } from '@gameslate/sdk';
+import type { Bytes } from '@mabelguide/sdk';
 import type { Wad } from './wad.js';
 
 export interface Rgba {

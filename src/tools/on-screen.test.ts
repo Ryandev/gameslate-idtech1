@@ -6,7 +6,7 @@ import {
     manualProblems,
     manualReachProblems,
     type InputFile,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from '../catalogue.js';
 import { DOOM_ICON_SPRITES } from '../icons.js';

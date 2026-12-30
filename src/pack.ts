@@ -1,5 +1,5 @@
-import type { GamePack, GameState, StatusStripView } from '@gameslate/sdk';
-import { mixColours, readCounter, themeFromSeeds } from '@gameslate/sdk';
+import type { GamePack, GameState, StatusStripView } from '@mabelguide/sdk';
+import { mixColours, readCounter, themeFromSeeds } from '@mabelguide/sdk';
 import { catalogue } from './catalogue.js';
 import { ATTRACT_DEMO_FLAG, mapNameOf } from './campaigns.js';
 import { findSkillLabel } from './names.js';

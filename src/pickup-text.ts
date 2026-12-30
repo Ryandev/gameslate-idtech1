@@ -7,7 +7,7 @@
  * The numbers are the engine's (dsda-doom 0.30.1): pellets, ammo a shot and slowing down in
  * `p_pspr.c`, amounts and times in `p_inter.c` and `doomdef.h`.
  */
-import { guardNotNull } from '@gameslate/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import type { DoomWeaponId } from './decode.js';
 import type { KeyColourName } from './guide-flags.js';
 import { AMMO_NAMES, PICKUP_NAMES, type GameNames, type Named } from './names.js';

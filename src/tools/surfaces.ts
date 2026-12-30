@@ -1,5 +1,5 @@
 /* How a map looks: sidedef textures and offsets, sector flats and light (the floorplan ignores these). */
-import type { Bytes } from '@gameslate/sdk';
+import type { Bytes } from '@mabelguide/sdk';
 import type { WadMap } from './wad.js';
 
 const SIDEDEF_BYTES = 30;

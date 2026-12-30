@@ -7,7 +7,7 @@ import {
     type GameState,
     type MapLandmark,
     type ReferenceEntry,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from './catalogue.js';
 import { GAME_NAMES, PICKUP_NAMES, type GameNames } from './names.js';
